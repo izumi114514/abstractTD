@@ -12,6 +12,12 @@
 
 ## 2026-08-18
 
+### 23:33:40｜soyo 部署立绘位置上调
+
+- 将 `Art Materials/Friend Units/friend-units.css` 中 `.soyo-sprite` 的垂直定位由 `top: -15%; bottom: 15%` 调整为 `top: -33%; bottom: 33%`：保持立绘盒子高度（1 格）不变，整体上移 18%，按一格约 96px 逻辑尺寸折算约上移 17px（满足 15–20px 需求）。
+- 同步更新 `tests/rendered-html.test.mjs` 中 `.soyo-sprite` 定位的回归断言为新值。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 23:19:44｜修复启动器未自动打开浏览器
 
 - 修复 `启动游戏.bat` 自动打开浏览器失效：原实现用 PowerShell `TcpClient` 探测 `127.0.0.1:3000`，但本机 Vite 8 仅监听 IPv6 `[::1]:3000`，IPv4 连接被拒导致轮询 90 秒后静默放弃。

@@ -83,7 +83,7 @@
   transform: translateY(4%) scale(1.12);
 }
 
-.soyo-sprite { position: absolute; z-index: 2; left: 5%; right: 5%; top: -15%; bottom: 15%; background: var(--art-friend-soyo) center bottom / contain no-repeat; transform-origin: 50% 86%; filter: drop-shadow(0 5px 4px rgba(0,0,0,.72)) drop-shadow(0 0 6px rgba(215,255,63,.28)); }
+.soyo-sprite { position: absolute; z-index: 2; left: 5%; right: 5%; top: -33%; bottom: 33%; background: var(--art-friend-soyo) center bottom / contain no-repeat; transform-origin: 50% 86%; filter: drop-shadow(0 5px 4px rgba(0,0,0,.72)) drop-shadow(0 0 6px rgba(215,255,63,.28)); }
 .unit-soyo.unit-firing .soyo-sprite { animation: soyo-strike 280ms cubic-bezier(.2,.75,.25,1); }
 @keyframes soyo-strike { 45% { transform: translateX(18%) rotate(5deg) scale(1.06); filter: brightness(1.5) drop-shadow(0 0 10px var(--acid)); } }
 

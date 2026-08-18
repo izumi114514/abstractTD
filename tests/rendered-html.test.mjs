@@ -250,7 +250,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(friendStyles, /\.trace-tower-splash/);
   assert.match(friendStyles, /@keyframes lightning-splash-flash/);
   assert.match(friendStyles, /\.soyo-sprite/);
-  assert.match(friendStyles, /\.soyo-sprite[^}]*top: -15%;[^}]*bottom: 15%/s);
+  assert.match(friendStyles, /\.soyo-sprite[^}]*top: -33%;[^}]*bottom: 33%/s);
   assert.match(friendStyles, /var\(--art-friend-soyo\)/);
   assert.match(friendStyles, /\.unit-soyo\.unit-firing/);
   assert.match(friendStyles, /@keyframes soyo-strike/);

@@ -12,6 +12,13 @@
 
 ## 2026-08-19
 
+### 01:41:46｜暂停界面遮罩
+
+- 战斗暂停时新增全屏暂停遮罩（`.pause-overlay`，z-index 2000）：整层高斯模糊（`backdrop-filter: blur(7px)`）+ 半透明暗色，画面中央显示灰黑色 76px 粗体微软雅黑【已暂停】。
+- 提示下方为圆形播放按钮（▶，风格参考右上角控制按钮，hover 缩放 + 酸色光晕），点击恢复游戏（`beginOrPause`）。
+- 涉及 `app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 01:40:35｜三档作战难度与取消关卡等级缩放
 
 - 删除敌军数值随关卡等级（地图 id）缩放：`enemyRosterForLevel` 的 HP/移速不再乘以 `level.id`，所有地图同一敌人数值一致（`app/Game.tsx`）。

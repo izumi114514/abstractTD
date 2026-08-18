@@ -899,6 +899,50 @@ button:focus-visible {
   overflow: hidden;
 }
 
+.pause-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 11, 13, .42);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  animation: pause-fade-in 160ms ease-out both;
+}
+.pause-content { display: grid; justify-items: center; gap: 36px; }
+.pause-title {
+  margin: 0;
+  color: #41494e;
+  font-family: "Microsoft YaHei", "微软雅黑", sans-serif;
+  font-size: 76px;
+  font-weight: 900;
+  letter-spacing: .14em;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .55);
+}
+.pause-resume {
+  width: 122px;
+  height: 122px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .32);
+  background: rgba(20, 26, 29, .86);
+  color: var(--acid);
+  display: grid;
+  place-items: center;
+  font-size: 46px;
+  padding-left: 8px;
+  cursor: pointer;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .6);
+  transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+.pause-resume:hover {
+  transform: scale(1.07);
+  background: rgba(36, 46, 49, .95);
+  box-shadow: 0 16px 50px rgba(0, 0, 0, .7), 0 0 30px rgba(215, 255, 63, .18);
+}
+.pause-resume:focus-visible { outline: 3px solid var(--acid); outline-offset: 4px; }
+@keyframes pause-fade-in { from { opacity: 0; } }
+
 .battle-screen::before {
   content: "";
   position: fixed;

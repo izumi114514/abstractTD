@@ -2709,6 +2709,14 @@ export function Game() {
           <span>{UNIT_DATA[draggingKind].name}</span>
         </div>
       )}
+      {battle.phase === "paused" && (
+        <div className="pause-overlay" role="dialog" aria-label="游戏已暂停">
+          <div className="pause-content">
+            <p className="pause-title">已暂停</p>
+            <button className="pause-resume" onClick={beginOrPause} aria-label="继续游戏">▶</button>
+          </div>
+        </div>
+      )}
       <header className="battle-header">
         <div className="battle-title">
           <button

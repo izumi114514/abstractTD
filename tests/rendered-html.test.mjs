@@ -288,6 +288,11 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /victoryAudioRef\.current\.volume = audioSettings\.system \/ 100/);
   assert.match(game, /DEFAULT_AUDIO_SETTINGS\.system/);
   assert.match(game, /aria-label="打开设置"/);
+  assert.match(game, /battle\.phase === "paused" && \(\s*<div className="pause-overlay"/s);
+  assert.match(game, /pause-title/);
+  assert.match(game, /已暂停/);
+  assert.match(game, /pause-resume/);
+  assert.match(globals, /\.pause-overlay[^}]*backdrop-filter: blur\(7px\)/s);
   assert.match(game, /settingsReturnTo/);
   assert.match(game, /current\.phase === "playing" \? \{ \.\.\.current, phase: "paused" \} : current/);
   assert.match(friendStyles, /\.attack-effect-layer[^}]*inset: 0; pointer-events: none/s);

@@ -12,6 +12,13 @@
 
 ## 2026-08-19
 
+### 00:24:54｜血条刻度改为 20 血一格、100 血一大格
+
+- 怪物与我方血条刻度由"每 10 HP 一格"改为双层刻度：每 20 HP 一条细线（1px），每 100 HP 一条宽线（2px、颜色更深）；`::after` 覆盖层使用两层 `repeating-linear-gradient`（`--hp-cells-small` = 最大HP/20、`--hp-cells-large` = 最大HP/100 两个 CSS 变量），100 HP 大格线与 20 HP 小格线在整数倍位置自然重合。
+- 血条填充粒度同步由 10 HP 改为 20 HP：`Math.round(当前HP / 20) / Math.round(最大HP / 20)`，填充边界与刻度线对齐。
+- 涉及 `app/Game.tsx`、`Art Materials/enemy/enemy.css`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 00:22:18｜友方血条移至脚下显示
 
 - 我方单位血条由格子顶部（头顶）移至格子下部（脚下）：`app/Game.tsx` 中 `friendly-hp` 定位从 `unit.y + 0.04` 调整为 `unit.y + 0.85`，与怪物血条（`bottom: -4%`）的脚下显示风格一致；soyo 与磁暴线圈立绘底部均在血条之上，不遮挡。

@@ -269,9 +269,10 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(friendStyles, /\.friendly-hp i[^}]*transition: width 300ms linear/s);
   assert.match(enemyStyles, /\.enemy-hp::after/);
   assert.match(enemyStyles, /\.enemy-hp i[^}]*transition: width 300ms linear/s);
-  assert.match(game, /--hp-cells/);
-  assert.match(game, /Math\.round\(enemy\.hp \/ 10\)/);
-  assert.match(game, /Math\.round\(unit\.hp \/ 10\)/);
+  assert.match(game, /--hp-cells-small/);
+  assert.match(game, /--hp-cells-large/);
+  assert.match(game, /Math\.round\(enemy\.hp \/ 20\)/);
+  assert.match(game, /Math\.round\(unit\.hp \/ 20\)/);
   assert.match(game, /ENEMY_BODY_RADIUS = 0\.3/);
   assert.match(game, /pathIndex - BLOCK_MIN_DISTANCE - ENEMY_BODY_RADIUS/);
   assert.match(game, /胜利结算音效\.MP3/);

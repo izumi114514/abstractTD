@@ -50,9 +50,10 @@
   "type": "module",
   "build": {
     "appId": "com.abstracttowerdefence.demo",
-    "productName": "抽象塔防demo v1.0",
+    "productName": "抽象塔防demo v1.1",
     "asar": true,
-    "artifactName": "抽象塔防demo v1.0.${ext}",
+    "artifactName": "抽象塔防demo v1.1.${ext}",
+    "electronDist": "node_modules/electron/dist",
     "directories": {
       "output": "release"
     },

@@ -12,6 +12,14 @@
 
 ## 2026-08-19
 
+### 02:31:05｜打包 Windows 便携版 v1.1
+
+- 打包 Windows x64 portable 单文件 EXE：`D:\Coding\Agent乐园\抽象塔防demo v1.1.exe`（约 113 MB，SHA256 `F08F19B0...8E15`），无需安装环境，双击即玩。
+- 版本号更新至 v1.1（`package.json` productName/artifactName、`desktop/electron-main.cjs` 窗口标题）。
+- 构建配置新增 `electronDist: node_modules/electron/dist`，绕过 Windows Defender 对解压目录的瞬时锁定导致的 `win-unpacked.tmp` 重命名失败。
+- 桌面版资源重新构建（`vite build --config vite.desktop.config.ts`，含全部美术与音频）。
+- 验证：生产构建、桌面资源构建通过；electron-builder portable 打包成功，产物文件存在且哈希校验。
+
 ### 02:24:58｜暂停时 BGM 从原进度继续
 
 - 暂停战斗时 BGM 仅暂停、不再重置进度：恢复后从暂停位置继续播放，不再从头重播；离开战斗、胜利/失败结算时仍重置进度（下次进入从头播）。

@@ -2,7 +2,7 @@
 const { app, BrowserWindow, ipcMain, screen, shell } = require("electron");
 const path = require("node:path");
 
-const APP_TITLE = "抽象塔防demo v1.0";
+const APP_TITLE = "抽象塔防demo v1.1";
 const DESIGN_WIDTH = 1920;
 const DESIGN_HEIGHT = 1080;
 const DESIGN_ASPECT_RATIO = DESIGN_WIDTH / DESIGN_HEIGHT;

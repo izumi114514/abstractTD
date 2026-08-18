@@ -484,9 +484,9 @@ const UNIT_LEVEL_STATS: Record<UnitKind, readonly UnitCombatStats[]> = {
     { maxHp: 450, damage: 46, range: 3.1, interval: 0.56, block: 0, upgradeCost: null },
   ],
   soyo: [
-    { maxHp: 504, damage: 14, range: 1.28, interval: 0.56, block: 3, upgradeCost: 40 },
-    { maxHp: 660, damage: 20, range: 1.36, interval: 0.5, block: 4, upgradeCost: 75 },
-    { maxHp: 864, damage: 28, range: 1.48, interval: 0.44, block: 4, upgradeCost: null },
+    { maxHp: 654, damage: 14, range: 1.28, interval: 0.56, block: 2, upgradeCost: 40 },
+    { maxHp: 810, damage: 20, range: 1.36, interval: 0.5, block: 3, upgradeCost: 75 },
+    { maxHp: 1014, damage: 28, range: 1.48, interval: 0.44, block: 3, upgradeCost: null },
   ],
 };
 

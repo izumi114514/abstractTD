@@ -108,9 +108,9 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /battle-slow-motion/);
   assert.match(game, /attack-range/);
   assert.match(game, /attack-trace/);
-  assert.match(game, /\{ maxHp: 504, damage: 14, range: 1\.28, interval: 0\.56, block: 3/);
-  assert.match(game, /\{ maxHp: 660, damage: 20, range: 1\.36, interval: 0\.5, block: 4/);
-  assert.match(game, /\{ maxHp: 864, damage: 28, range: 1\.48, interval: 0\.44, block: 4/);
+  assert.match(game, /\{ maxHp: 654, damage: 14, range: 1\.28, interval: 0\.56, block: 2/);
+  assert.match(game, /\{ maxHp: 810, damage: 20, range: 1\.36, interval: 0\.5, block: 3/);
+  assert.match(game, /\{ maxHp: 1014, damage: 28, range: 1\.48, interval: 0\.44, block: 3/);
   assert.match(game, /hp: Math\.round\(stats\.baseHp \+ stats\.hpPerMapLevel \* level\.id\)/);
   assert.match(game, /attack: Math\.round\(stats\.attack\)/);
   assert.match(game, /const BLOCK_MIN_DISTANCE = 0\.2/);

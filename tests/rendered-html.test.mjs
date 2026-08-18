@@ -114,7 +114,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /ENEMY_DEF = 10/);
   assert.match(game, /FRIENDLY_DEF = 5/);
   assert.match(game, /const applyFriendlyDamage = \(atk: number\) => Math\.max\(1, atk - FRIENDLY_DEF\)/);
-  assert.match(game, /const applyEnemyDamage = \(atk: number\) => Math\.max\(1, atk - ENEMY_DEF\)/);
+  assert.match(game, /const applyEnemyDamage = \(atk: number, def: number = ENEMY_DEF\) => Math\.max\(1, atk - def\)/);
   assert.match(game, /DAMAGE_NUMBER_DURATION = 0\.3/);
   assert.match(game, /className="damage-number"/);
   assert.match(game, /hitDamageTimer \* 1000/);
@@ -137,7 +137,10 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /const TOWER_SPLASH_DAMAGE_MULTIPLIER = 0\.5/);
   assert.match(game, /unit\.kind === "tower" && unit\.level >= 2/);
   assert.match(game, /candidate\.distance <= TOWER_SPLASH_RADIUS/);
-  assert.match(game, /splashDealt = applyEnemyDamage\(stats\.damage \* TOWER_SPLASH_DAMAGE_MULTIPLIER\)/);
+  assert.match(game, /splashDealt = applyEnemyDamage\(/);
+  assert.match(game, /applyEnemyDamage\(stats\.damage, target\.def\)/);
+  assert.match(game, /def: ENEMY_DEF/);
+  assert.match(game, /enemy\.def \+= VIOLA_PHASE2\.defBonus/);
   assert.match(game, /className="attack-trace trace-tower trace-tower-splash"/);
   assert.match(game, /Lv\.2 解锁 · 电弧溅射/);
   assert.match(game, /主目标承受 100% ATK/);
@@ -445,7 +448,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(burningTileMarkup, /className="burning-tile-effect"[\s\S]*?\/>/);
   assert.doesNotMatch(burningTileMarkup, /<i|<b|<\/span>/);
   assert.match(game, /Math\.sin\(Math\.PI \* progress\) \* 1\.15/);
-  assert.match(viola, /baseHp: 287/);
+  assert.match(viola, /baseHp: 487/);
   assert.match(viola, /hpPerMapLevel: 32/);
   assert.match(viola, /impactDamage: 50/);
   assert.match(viola, /VIOLA_PHASE2/);
@@ -473,7 +476,8 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(viola, /export const VIOLA_MOLOTOV/);
   assert.match(viola, /range: 4\.5/);
   assert.match(viola, /burnDuration: 3/);
-  assert.match(viola, /burnDamagePerSecond: 10/);
+  assert.match(viola, /burnDamagePerSecond: 30/);
+  assert.match(viola, /defBonus: 10/);
   assert.match(game, /role: "BOSS单位"/);
   assert.match(game, /skillName: VIOLA_MOLOTOV\.name/);
   assert.match(game, /可锁定高台/);

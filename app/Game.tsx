@@ -128,6 +128,8 @@ type Enemy = {
   /** 受击红字：最近一次受到的实际伤害与剩余显示时间 */
   hitDamage: number;
   hitDamageTimer: number;
+  /** 个体防御力（默认 ENEMY_DEF；viola 二阶段额外 +10） */
+  def: number;
 };
 
 type EnemyProfile = {
@@ -210,7 +212,7 @@ const CANDY_HIT_RADIUS = 0.55;
 // 敌方防御力：我方对其造成伤害时按 ATK - DEF 结算（下限 1）；受击红字停留时长
 const ENEMY_DEF = 10;
 const DAMAGE_NUMBER_DURATION = 0.3;
-const applyEnemyDamage = (atk: number) => Math.max(1, atk - ENEMY_DEF);
+const applyEnemyDamage = (atk: number, def: number = ENEMY_DEF) => Math.max(1, atk - def);
 // 我方防御力：敌方对我方造成伤害时同样按 ATK - DEF 结算（下限 1）
 const FRIENDLY_DEF = 5;
 const applyFriendlyDamage = (atk: number) => Math.max(1, atk - FRIENDLY_DEF);
@@ -2101,6 +2103,7 @@ export function Game() {
             phaseTimer: 0,
             hitDamage: 0,
             hitDamageTimer: 0,
+            def: ENEMY_DEF,
           });
           if (profile.kind === "viola") violaSpawnCue += 1;
           if (profile.kind === "cowcome") cowComeSpawnCue += 1;
@@ -2125,6 +2128,7 @@ export function Game() {
               enemy.phase = 2;
               enemy.attack *= VIOLA_PHASE2.attackMultiplier;
               enemy.attackInterval = VIOLA_PHASE2.attackInterval;
+              enemy.def += VIOLA_PHASE2.defBonus;
               violaPhase2Cue += 1; // 进入二阶段播放笑声语音
             }
           }
@@ -2213,7 +2217,7 @@ export function Game() {
           }
           if (target) {
             const targetPosition = pointAt(enemyPath(level, target), target.progress);
-            const dealt = applyEnemyDamage(stats.damage);
+            const dealt = applyEnemyDamage(stats.damage, target.def);
             target.hp = Math.max(0, target.hp - dealt);
             target.hitDamage = dealt;
             target.hitDamageTimer = DAMAGE_NUMBER_DURATION;
@@ -2235,7 +2239,10 @@ export function Game() {
                 .filter((candidate) => candidate.distance <= TOWER_SPLASH_RADIUS)
                 .sort((a, b) => a.distance - b.distance)[0];
               if (splashTarget) {
-                const splashDealt = applyEnemyDamage(stats.damage * TOWER_SPLASH_DAMAGE_MULTIPLIER);
+                const splashDealt = applyEnemyDamage(
+                  stats.damage * TOWER_SPLASH_DAMAGE_MULTIPLIER,
+                  splashTarget.enemy.def,
+                );
                 splashTarget.enemy.hp = Math.max(0, splashTarget.enemy.hp - splashDealt);
                 splashTarget.enemy.hitDamage = splashDealt;
                 splashTarget.enemy.hitDamageTimer = DAMAGE_NUMBER_DURATION;
@@ -2265,7 +2272,7 @@ export function Game() {
             if (enemy.hp <= 0 || candy.hitIds.includes(enemy.id)) continue;
             const pos = pointAt(enemyPath(level, enemy), enemy.progress);
             if (Math.hypot(pos.x - candy.x, pos.y - candy.y) <= CANDY_HIT_RADIUS) {
-              const dealt = applyEnemyDamage(CANDY_DAMAGE);
+              const dealt = applyEnemyDamage(CANDY_DAMAGE, enemy.def);
               enemy.hp = Math.max(0, enemy.hp - dealt);
               enemy.hitDamage = dealt;
               enemy.hitDamageTimer = DAMAGE_NUMBER_DURATION;

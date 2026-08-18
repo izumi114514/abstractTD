@@ -21,8 +21,8 @@ export const OP_01_CONFIG = {
       ],
       spawns: [
         { at: 0.35, enemy: "cowcome" },
+        { at: 0.5, enemy: "dagou" },
         { at: 1.95, enemy: "dingdong" },
-
         { at: 2.45, enemy: "dingdong" },
         { at: 3.65, enemy: "viola" },
       ],
@@ -37,21 +37,36 @@ export const OP_01_CONFIG = {
       spawns: [
         { at: 0.35, enemy: "shuodedaoli" },
         { at: 2.10, enemy: "cowcome" },
-        { at: 3.85, enemy: "viola" },
+        { at: 3.85, enemy: "dagou" },
+        { at: 4.0, enemy: "cowcome" },
+        { at: 4.3, enemy: "cowcome" },
       ],
     },
     {
       name: "第三波",
-      breakAfter: 0,
+      breakAfter: 2.4,
       path: [
         [0, 3], [1, 3], [2, 3], [3, 3], [3, 4], [3, 5], [3, 6],
         [4, 6], [5, 6], [6, 6], [7, 6], [8, 6], [9, 6], [9, 5],
         [9, 4], [9, 3], [10, 3], [11, 3],
       ],
       spawns: [
-        { at: 0.35, enemy: "dagou" },
-        { at: 2.15, enemy: "shuodedaoli" },
-        { at: 4.00, enemy: "viola" },
+        { at: 0.5, enemy: "shuodedaoli" },
+        { at: 0.8, enemy: "shuodedaoli" },
+        { at: 1.1, enemy: "shuodedaoli" },
+        { at: 1.4, enemy: "shuodedaoli" },
+        { at: 1.7, enemy: "shuodedaoli" },
+      ],
+    },
+    {
+      name: "第四波",
+      breakAfter: 0,
+      path: [
+        [0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3],
+        [6, 3], [7, 3], [8, 3], [9, 3], [10, 3], [11, 3],
+      ],
+      spawns: [
+        { at: 0.5, enemy: "viola" },
       ],
     },
   ],

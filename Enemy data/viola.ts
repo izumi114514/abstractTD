@@ -2,7 +2,7 @@ import type { EnemyStats } from "./types";
 
 export const VIOLA_STATS = {
   variant: 2,
-  baseHp: 287,
+  baseHp: 487,
   hpPerMapLevel: 32,
   attack: 29,
   baseSpeed: 0.65,
@@ -23,7 +23,7 @@ export const VIOLA_MOLOTOV = {
   projectileDuration: 0.65,
   throwAnimationDuration: 0.55,
   burnDuration: 3,
-  burnDamagePerSecond: 10,
+  burnDamagePerSecond: 30,
   impactDamage: 50,
 } as const;
 
@@ -34,4 +34,5 @@ export const VIOLA_PHASE2 = {
   attackMultiplier: 2,
   hpBonus: 1000,
   attackInterval: 2,
+  defBonus: 10,
 } as const;

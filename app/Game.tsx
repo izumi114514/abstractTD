@@ -1409,7 +1409,7 @@ function GameMap({
               style={
                 {
                   left: `${((unit.x + 0.5) / COLS) * 100}%`,
-                  top: `${((unit.y + 0.04) / ROWS) * 100}%`,
+                  top: `${((unit.y + 0.85) / ROWS) * 100}%`,
                   "--hp-cells": `${Math.max(1, Math.round(unit.maxHp / 10))}`,
                 } as CSSProperties
               }

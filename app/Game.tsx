@@ -47,7 +47,7 @@ type Screen = "menu" | "settings" | "audio-settings" | "display-settings" | "lev
 type Phase = "ready" | "playing" | "paused" | "victory" | "defeat";
 type UnitKind = "tower" | "soyo";
 type UnitLevel = 1 | 2 | 3;
-type AudioSettings = { bgm: number; character: number };
+type AudioSettings = { bgm: number; character: number; system: number };
 type DisplayResolution = "1280x720" | "1920x1080" | "2560x1440";
 type EnemyArchetype = "scout" | "raider" | "shuodedaoli" | "viola" | "dagou";
 type PendingDeployment = { kind: UnitKind; x: number; y: number };
@@ -175,7 +175,7 @@ const CANDY_DISTANCE = 5;
 const CANDY_HIT_RADIUS = 0.55;
 const AUDIO_SETTINGS_STORAGE_KEY = "border-protocol-audio-settings";
 const DISPLAY_SETTINGS_STORAGE_KEY = "abstract-tower-defence-display-resolution";
-const DEFAULT_AUDIO_SETTINGS: AudioSettings = { bgm: 36, character: 100 };
+const DEFAULT_AUDIO_SETTINGS: AudioSettings = { bgm: 36, character: 100, system: 100 };
 const DEFAULT_DISPLAY_RESOLUTION: DisplayResolution = "1920x1080";
 const DISPLAY_RESOLUTIONS: Array<{
   id: DisplayResolution;
@@ -209,6 +209,7 @@ function initialAudioSettings(): AudioSettings {
     return {
       bgm: typeof parsed.bgm === "number" ? Math.max(0, Math.min(100, parsed.bgm)) : DEFAULT_AUDIO_SETTINGS.bgm,
       character: typeof parsed.character === "number" ? Math.max(0, Math.min(100, parsed.character)) : DEFAULT_AUDIO_SETTINGS.character,
+      system: typeof parsed.system === "number" ? Math.max(0, Math.min(100, parsed.system)) : DEFAULT_AUDIO_SETTINGS.system,
     };
   } catch {
     return DEFAULT_AUDIO_SETTINGS;
@@ -775,6 +776,19 @@ function AudioSettingsScreen({
             aria-label="角色音效音量"
           />
           <output>{settings.character}</output>
+        </label>
+        <label className="audio-setting-row">
+          <span><strong>系统音效</strong><small>胜利与失败结算音效</small></span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={settings.system}
+            onChange={(event) => setVolume("system", Number(event.target.value))}
+            aria-label="系统音效音量"
+          />
+          <output>{settings.system}</output>
         </label>
       </section>
     </main>
@@ -1487,6 +1501,8 @@ export function Game() {
     defeatAudio.preload = "auto";
     battleBgmAudio.loop = true;
     battleBgmAudio.volume = DEFAULT_AUDIO_SETTINGS.bgm / 100;
+    victoryAudio.volume = DEFAULT_AUDIO_SETTINGS.system / 100;
+    defeatAudio.volume = DEFAULT_AUDIO_SETTINGS.system / 100;
     [
       guardianAudio,
       guardianCryAudio,
@@ -1494,8 +1510,6 @@ export function Game() {
       cowComeSpawnAudio,
       cowComeDeathAudio,
       shuodedaoliSpawnAudio,
-      victoryAudio,
-      defeatAudio,
     ].forEach((audio) => {
       audio.volume = DEFAULT_AUDIO_SETTINGS.character / 100;
     });
@@ -1543,6 +1557,12 @@ export function Game() {
     if (battleBgmAudioRef.current) {
       battleBgmAudioRef.current.volume = audioSettings.bgm / 100;
     }
+    if (victoryAudioRef.current) {
+      victoryAudioRef.current.volume = audioSettings.system / 100;
+    }
+    if (defeatAudioRef.current) {
+      defeatAudioRef.current.volume = audioSettings.system / 100;
+    }
     [
       guardianAudioRef.current,
       guardianCryAudioRef.current,
@@ -1550,8 +1570,6 @@ export function Game() {
       cowComeSpawnAudioRef.current,
       cowComeDeathAudioRef.current,
       shuodedaoliSpawnAudioRef.current,
-      victoryAudioRef.current,
-      defeatAudioRef.current,
     ].forEach((audio) => {
       if (audio) audio.volume = audioSettings.character / 100;
     });

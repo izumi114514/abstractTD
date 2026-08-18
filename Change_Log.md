@@ -12,6 +12,13 @@
 
 ## 2026-08-19
 
+### 00:11:01｜音频设置新增系统音效通道
+
+- 音频设置中新增【系统音效】滑杆（`AudioSettings.system`，默认 100，与 BGM/角色音效同款滑动调节），胜利与失败结算音效从"角色音效"通道改归该系统音效通道：初始化音量、实时调节均按 `system` 档位应用。
+- 旧版本地存储不含 `system` 字段时自动回退默认值，兼容历史配置。
+- 同步更新 `tests/rendered-html.test.mjs` 断言（结算音效分支写法与系统音效通道）。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 00:09:40｜关卡结算音效
 
 - 接入 `Sound Materials/胜利结算音效.MP3` 与 `Sound Materials/失败音效.MP3`：战斗进入 `victory` 阶段播放胜利结算音效、进入 `defeat` 阶段播放失败音效（`app/Game.tsx` 新增 `victoryAudioRef`/`defeatAudioRef` 与相位监听播放逻辑）。

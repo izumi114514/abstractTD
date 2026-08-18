@@ -281,6 +281,9 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /aria-label="系统音效音量"/);
   assert.match(game, /victoryAudioRef\.current\.volume = audioSettings\.system \/ 100/);
   assert.match(game, /DEFAULT_AUDIO_SETTINGS\.system/);
+  assert.match(game, /aria-label="打开设置"/);
+  assert.match(game, /settingsReturnTo/);
+  assert.match(game, /current\.phase === "playing" \? \{ \.\.\.current, phase: "paused" \} : current/);
   assert.match(friendStyles, /\.attack-effect-layer[^}]*z-index: var\(--layer-effects, 999\)/s);
   assert.match(globals, /\.map-tile[^}]*z-index: var\(--layer-map, 1\)/s);
   assert.match(globals, /\.route-preview-layer[^}]*z-index: var\(--layer-effects, 999\)/s);

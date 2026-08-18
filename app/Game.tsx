@@ -1412,6 +1412,7 @@ export function Game() {
   const [selectedKind, setSelectedKind] = useState<UnitKind | null>(null);
   const [selectedUnit, setSelectedUnit] = useState<number | null>(null);
   const [pendingDeployment, setPendingDeployment] = useState<PendingDeployment | null>(null);
+  const [settingsReturnTo, setSettingsReturnTo] = useState<"menu" | "battle">("menu");
   const [draggingKind, setDraggingKind] = useState<UnitKind | null>(null);
   const [dragCell, setDragCell] = useState<DragCell | null>(null);
   const [dragPointer, setDragPointer] = useState<{ x: number; y: number } | null>(null);
@@ -2489,12 +2490,30 @@ export function Game() {
     });
   };
 
+  // 战斗右上角齿轮：进入设置并暂停游戏，返回时回到暂停中的战斗
+  const openBattleSettings = () => {
+    setSettingsReturnTo("battle");
+    setSelectedKind(null);
+    setSelectedUnit(null);
+    setPendingDeployment(null);
+    setDraggingKind(null);
+    setDragCell(null);
+    setDragPointer(null);
+    setBattle((current) =>
+      current.phase === "playing" ? { ...current, phase: "paused" } : current,
+    );
+    setScreen("settings");
+  };
+
   if (screen === "menu") {
     return (
       <GameViewport>
         <MainMenu
           onNewGame={() => setScreen("levels")}
-          onSettings={() => setScreen("settings")}
+          onSettings={() => {
+            setSettingsReturnTo("menu");
+            setScreen("settings");
+          }}
         />
       </GameViewport>
     );
@@ -2506,7 +2525,7 @@ export function Game() {
         <SettingsMenu
           onAudioSettings={() => setScreen("audio-settings")}
           onDisplaySettings={() => setScreen("display-settings")}
-          onBack={() => setScreen("menu")}
+          onBack={() => setScreen(settingsReturnTo)}
         />
       </GameViewport>
     );
@@ -2614,6 +2633,7 @@ export function Game() {
           <button onClick={beginOrPause} aria-label={battle.phase === "playing" ? "暂停" : "继续"}>
             {battle.phase === "playing" ? "Ⅱ" : "▶"}
           </button>
+          <button onClick={openBattleSettings} aria-label="打开设置">{"\u2699\uFE0E"}</button>
         </div>
       </header>
 

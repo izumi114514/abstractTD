@@ -12,6 +12,12 @@
 
 ## 2026-08-19
 
+### 01:08:19｜单位详情新增攻速
+
+- 场上选中单位的详情面板统计区新增【攻速】项：显示每秒攻击次数 `(1 / 攻击间隔).toFixed(2)/s`（四舍五入到小数点后 2 位），如磁暴线圈 Lv.1 显示 1.39/s、soyo Lv.1 显示 1.79/s。
+- 同步更新 `tests/rendered-html.test.mjs` 断言。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 00:59:29｜磁暴线圈 Lv.3 大雷暴特效
 
 - 纯 CSS 新增"大雷暴"特效（`Art Materials/Friend Units/friend-units.css`）：比普通电击更粗的弹道（`trace-storm`，高 30px）内渲染 **4 束闪电** —— 1 束主雷暴（`storm-main`，23 顶点粗锯齿，`storm-jitter` 三组多边形硬切抖动）+ 3 束分叉（`storm-fork-a/b/c`，不同位置/粗细/透明度/相位，`storm-flicker` 明暗闪烁），发光更强。

@@ -2771,6 +2771,7 @@ export function Game() {
                 <span><i>ATK</i>{selectedUnitStats.damage}</span>
                 <span><i>范围</i>{selectedUnitStats.range.toFixed(1)}</span>
                 <span><i>阻挡</i>{selectedUnitData.block}</span>
+                <span><i>攻速</i>{(1 / selectedUnitStats.interval).toFixed(2)}/s</span>
               </div>
               {selectedUnitData.kind === "tower" && (
                 <div className="inspector-traits">

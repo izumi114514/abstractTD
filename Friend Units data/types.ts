@@ -1,0 +1,12 @@
+export type UnitKind = "tower" | "soyo";
+
+export type UnitLevel = 1 | 2 | 3;
+
+export type UnitCombatStats = {
+  maxHp: number;
+  damage: number;
+  range: number;
+  interval: number;
+  block: number;
+  upgradeCost: number | null;
+};

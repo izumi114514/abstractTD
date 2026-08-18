@@ -47,6 +47,14 @@ import shuodedaoliSpawnAudioUrl from "../Sound Materials/说的道理1.MP3?url";
 import victoryJingleAudioUrl from "../Sound Materials/胜利结算音效.MP3?url";
 import defeatAudioUrl from "../Sound Materials/失败音效.MP3?url";
 import { ENEMY_STATS, VIOLA_MOLOTOV, VIOLA_PHASE2, type EnemyKind } from "../Enemy data";
+import {
+  FRIENDLY_DEF,
+  FRIENDLY_HP_REGEN,
+  UNIT_DATA,
+  UNIT_LEVEL_STATS,
+  type UnitKind,
+  type UnitLevel,
+} from "../Friend Units data";
 import { LEVELS, type Level } from "../map";
 
 // 战斗 BGM 曲目：动态加载 Sound Materials/battle bgm/ 下所有音频，下拉菜单自由选择
@@ -72,8 +80,6 @@ const DIFFICULTY_LABEL: Record<Difficulty, string> = {
   strike: "突袭作战",
   hopeless: "绝境作战",
 };
-type UnitKind = "tower" | "soyo";
-type UnitLevel = 1 | 2 | 3;
 type AudioSettings = { bgm: number; character: number; system: number; bgmTrack: string };
 type DisplayResolution = "1280x720" | "1920x1080" | "2560x1440";
 type EnemyArchetype = "scout" | "raider" | "shuodedaoli" | "shuodedaoli_stone" | "viola" | "dagou";
@@ -217,8 +223,7 @@ const ENEMY_DEF = 10;
 const DAMAGE_NUMBER_DURATION = 0.3;
 const applyEnemyDamage = (atk: number, def: number = ENEMY_DEF) =>
   Math.max(5, atk - (Number.isFinite(def) ? def : ENEMY_DEF));
-// 我方防御力：敌方对我方造成伤害时同样按 ATK - DEF 结算（下限 5）
-const FRIENDLY_DEF = 5;
+// 我方防御力：敌方对我方造成伤害时同样按 ATK - DEF 结算（下限 5）；数值见 Friend Units data/
 const applyFriendlyDamage = (atk: number) => Math.max(5, atk - FRIENDLY_DEF);
 const AUDIO_SETTINGS_STORAGE_KEY = "border-protocol-audio-settings";
 const DISPLAY_SETTINGS_STORAGE_KEY = "abstract-tower-defence-display-resolution";
@@ -531,43 +536,6 @@ const TOWER_SPLASH_DESCRIPTION =
   "主目标承受 100% ATK，并电击其 1 格内最近的第二名敌人，造成 50% ATK。";
 const TOWER_STORM_DESCRIPTION =
   "Lv.3 攻击升级为大雷暴：释放多束粗壮闪电轰击目标，电击更为狂暴。";
-
-const UNIT_DATA = {
-  tower: {
-    name: "磁暴线圈",
-    role: "高台 · 电击",
-    cost: 20,
-    icon: "⚡",
-  },
-  soyo: {
-    name: "soyo",
-    role: "低地 · 阻挡",
-    cost: 15,
-    icon: "S",
-  },
-} as const;
-
-type UnitCombatStats = {
-  maxHp: number;
-  damage: number;
-  range: number;
-  interval: number;
-  block: number;
-  upgradeCost: number | null;
-};
-
-const UNIT_LEVEL_STATS: Record<UnitKind, readonly UnitCombatStats[]> = {
-  tower: [
-    { maxHp: 260, damage: 32, range: 2.65, interval: 0.72, block: 0, upgradeCost: 45 },
-    { maxHp: 340, damage: 42, range: 2.85, interval: 0.64, block: 0, upgradeCost: 85 },
-    { maxHp: 450, damage: 56, range: 3.1, interval: 0.56, block: 0, upgradeCost: null },
-  ],
-  soyo: [
-    { maxHp: 654, damage: 24, range: 1.28, interval: 0.56, block: 2, upgradeCost: 40 },
-    { maxHp: 810, damage: 30, range: 1.36, interval: 0.5, block: 3, upgradeCost: 75 },
-    { maxHp: 1014, damage: 38, range: 1.48, interval: 0.44, block: 3, upgradeCost: null },
-  ],
-};
 
 function unitStats(kind: UnitKind, level: UnitLevel = 1) {
   return UNIT_LEVEL_STATS[kind][level - 1];
@@ -2173,6 +2141,11 @@ export function Game() {
           cooldown: Math.max(0, unit.cooldown - dt),
           shotTimer: Math.max(0, unit.shotTimer - dt),
           hitTimer: Math.max(0, unit.hitTimer - dt),
+          // 自然回血：存活单位每秒恢复 FRIENDLY_HP_REGEN（上限为最大生命）
+          hp:
+            unit.hp > 0
+              ? Math.min(unit.maxHp, unit.hp + FRIENDLY_HP_REGEN * dt)
+              : unit.hp,
         }));
 
         let burningTiles = current.burningTiles.map((fire) => ({ ...fire }));

@@ -13,7 +13,7 @@ export const DINGDONG_STATS = {
   attackAnimationDuration: 0.3,
   reward: 12,
   skillEveryAttacks: 3,
-  skillDamageMultiplier: 1.5,
+  skillDamageMultiplier: 2,
   skillAnimationDuration: 0.6,
   portrait: dingdongPortraitUrl,
 } satisfies EnemyStats;

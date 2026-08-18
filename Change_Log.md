@@ -12,6 +12,16 @@
 
 ## 2026-08-19
 
+### 03:49:45｜友方单位数据独立成文件夹并加入自然回血；叮咚鸡强化攻击 2 倍
+
+- 新建 **`Friend Units data/`** 数据收纳文件夹（结构镜像 `Enemy data/`）：`types.ts`（`UnitKind`、`UnitLevel`、`UnitCombatStats`）、`tower.ts`（磁暴线圈三级数值）、`soyo.ts`（soyo 三级数值）、`index.ts`（`UNIT_DATA`、`UNIT_LEVEL_STATS`、`FRIENDLY_DEF`）。
+- `app/Game.tsx` 删除本地定义，统一从 `../Friend Units data` 导入；所有用到单位名称/数值/防御的地方（部署栏、检视面板、升级、撤退返还等）均引用该数据。
+- 友方单位新增**自然回血 5 HP/s**（`FRIENDLY_HP_REGEN = 5`，写在该数据文件夹）：战斗 tick 中存活单位每秒恢复，上限为最大生命（`Math.min(maxHp, hp + FRIENDLY_HP_REGEN * dt)`），磁暴线圈与 soyo 均生效。
+- 叮咚鸡强化攻击（袋鼠击）伤害倍率 **1.5 → 2**（`Enemy data/dingdong.ts` skillDamageMultiplier；技能描述与伤害结算自动跟随，无需改逻辑）。
+- `tests/rendered-html.test.mjs` 新增 Friend Units data 四个文件的读取与断言（`FRIENDLY_HP_REGEN = 5`、回血 tick、技能倍率 2），原 Game.tsx 相关断言迁移到新文件。
+- 涉及：`Friend Units data/`（新增 4 文件）、`app/Game.tsx`、`Enemy data/dingdong.ts`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 03:45:31｜调整叮咚鸡与牛来基础血量
 
 - 叮咚鸡（dingdong）基础血量 143 → **250**（`Enemy data/dingdong.ts`）。

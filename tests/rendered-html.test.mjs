@@ -31,7 +31,7 @@ test("server-renders the tower defense demo shell", async () => {
 });
 
 test("contains two maps and both deployable unit classes", async () => {
-  const [game, mapTypes, mapIndex, map01, map02, enemyTypes, cowcome, dingdong, shuodedaoli, shuodedaoliStone, viola, dagou, effects] = await Promise.all([
+  const [game, mapTypes, mapIndex, map01, map02, enemyTypes, cowcome, dingdong, shuodedaoli, shuodedaoliStone, viola, dagou, effects, friendlyTypes, towerData, soyoData, friendlyIndex] = await Promise.all([
     readFile(new URL("../app/Game.tsx", import.meta.url), "utf8"),
     readFile(new URL("../map/types.ts", import.meta.url), "utf8"),
     readFile(new URL("../map/index.ts", import.meta.url), "utf8"),
@@ -45,6 +45,10 @@ test("contains two maps and both deployable unit classes", async () => {
     readFile(new URL("../Enemy data/viola.ts", import.meta.url), "utf8"),
     readFile(new URL("../Enemy data/dagou.ts", import.meta.url), "utf8"),
     readFile(new URL("../Art Materials/effects/effects.css", import.meta.url), "utf8"),
+    readFile(new URL("../Friend Units data/types.ts", import.meta.url), "utf8"),
+    readFile(new URL("../Friend Units data/tower.ts", import.meta.url), "utf8"),
+    readFile(new URL("../Friend Units data/soyo.ts", import.meta.url), "utf8"),
+    readFile(new URL("../Friend Units data/index.ts", import.meta.url), "utf8"),
   ]);
   assert.match(map01, /code: "FBFQ-01"/);
   assert.match(map01, /name: "FBFQ-01"/);
@@ -76,9 +80,10 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /routePreview = 0/);
   assert.match(game, /enemyPath\(level, enemy\)/);
   assert.match(game, /WAVE \{battle\.currentWave \+ 1\}\/\{level\.waves\.length\}/);
-  assert.match(game, /磁暴线圈/);
-  assert.match(game, /name: "soyo"/);
-  assert.match(game, /type UnitKind = "tower" \| "soyo"/);
+  assert.match(friendlyIndex, /磁暴线圈/);
+  assert.match(game, /from "\.\.\/Friend Units data"/);
+  assert.match(friendlyIndex, /name: "soyo"/);
+  assert.match(friendlyTypes, /type UnitKind = "tower" \| "soyo"/);
   assert.match(game, /tile-high/);
   assert.match(game, /tile-low/);
   assert.match(game, /tile-red-gate/);
@@ -111,11 +116,13 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /battle-slow-motion/);
   assert.match(game, /attack-range/);
   assert.match(game, /attack-trace/);
-  assert.match(game, /\{ maxHp: 654, damage: 24, range: 1\.28, interval: 0\.56, block: 2/);
-  assert.match(game, /\{ maxHp: 810, damage: 30, range: 1\.36, interval: 0\.5, block: 3/);
-  assert.match(game, /\{ maxHp: 1014, damage: 38, range: 1\.48, interval: 0\.44, block: 3/);
+  assert.match(soyoData, /\{ maxHp: 654, damage: 24, range: 1\.28, interval: 0\.56, block: 2, upgradeCost: 40/);
+  assert.match(soyoData, /\{ maxHp: 810, damage: 30, range: 1\.36, interval: 0\.5, block: 3, upgradeCost: 75/);
+  assert.match(soyoData, /\{ maxHp: 1014, damage: 38, range: 1\.48, interval: 0\.44, block: 3, upgradeCost: null/);
+  assert.match(towerData, /\{ maxHp: 260, damage: 32, range: 2\.65, interval: 0\.72, block: 0, upgradeCost: 45/);
   assert.match(game, /ENEMY_DEF = 10/);
-  assert.match(game, /FRIENDLY_DEF = 5/);
+  assert.match(friendlyIndex, /FRIENDLY_DEF = 5/);
+  assert.match(friendlyIndex, /FRIENDLY_HP_REGEN = 5/);
   assert.match(game, /const applyFriendlyDamage = \(atk: number\) => Math\.max\(5, atk - FRIENDLY_DEF\)/);
   assert.match(game, /Math\.max\(5, atk - \(Number\.isFinite\(def\) \? def : ENEMY_DEF\)\)/);
   assert.match(game, /enemy\.molotovCooldown > 0 \|\| enemy\.phase === 1/);
@@ -138,8 +145,9 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /Art Materials\/ui\/coin\.png\?url/);
   assert.match(game, /currency-coin/);
   assert.doesNotMatch(game, /¤/);
-  assert.match(game, /type UnitLevel = 1 \| 2 \| 3/);
-  assert.match(game, /const UNIT_LEVEL_STATS/);
+  assert.match(friendlyTypes, /type UnitLevel = 1 \| 2 \| 3/);
+  assert.match(friendlyIndex, /const UNIT_LEVEL_STATS/);
+  assert.match(game, /Math\.min\(unit\.maxHp, unit\.hp \+ FRIENDLY_HP_REGEN \* dt\)/);
   assert.match(game, /const TOWER_SPLASH_RADIUS = 1/);
   assert.match(game, /const TOWER_SPLASH_DAMAGE_MULTIPLIER = 0\.5/);
   assert.match(game, /unit\.kind === "tower" && unit\.level >= 2/);
@@ -504,7 +512,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(dingdong, /attack: 14/);
   assert.match(dingdong, /attackInterval: 0\.82 \/ 1\.2/);
   assert.match(dingdong, /skillEveryAttacks: 3/);
-  assert.match(dingdong, /skillDamageMultiplier: 1\.5/);
+  assert.match(dingdong, /skillDamageMultiplier: 2/);
   assert.match(cowcome, /baseHp: 100/);
   assert.match(dingdong, /skillAnimationDuration: 0\.6/);
   assert.match(game, /nextAttackCount >= enemyStats\.skillEveryAttacks/);

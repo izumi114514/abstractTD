@@ -12,6 +12,13 @@
 
 ## 2026-08-18
 
+### 23:13:11｜一键本地运行启动器
+
+- 根目录新增 `启动游戏.bat`，用于开启游戏本地运行：自动定位 Node.js（依次探测 PATH、Program Files、本机 `D:\hclaw\node`），首次运行自动执行 `npm install`，随后启动 `npm run dev`（vinext dev，`http://localhost:3000`），后台轮询端口就绪后自动打开默认浏览器；按 Ctrl+C 停止。
+- 脚本以 GBK（CP936）编码、CRLF 行尾保存，中文提示在中文 Windows 下无乱码。
+- 修复 ESLint 误扫构建产物：`eslint.config.mjs` 的 `globalIgnores` 补充 `desktop-dist/`、`release/`、`.vinext/`、`.wrangler/`、`.pnpm-store/`、`tmp/`，此前 `eslint .` 会对 `desktop-dist/assets/*.js` 与 `release/` 内的打包副本报 1707 个错误。
+- 验证：`.bat` 实跑通过（Node v24.14.1 探测成功、进入 dev、端口 3000 监听、HTTP 200 返回页面）；生产构建通过（5 个环境全部构建成功）；ESLint 通过（0 错误）；自动测试 2/2 通过（渲染外壳、双地图与双单位类断言）。
+
 ### 21:05:04｜建立开发日志
 
 - 删除根目录下与项目无关的 `.Rhistory`。

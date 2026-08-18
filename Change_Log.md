@@ -12,6 +12,12 @@
 
 ## 2026-08-19
 
+### 00:35:06｜移除自动网页全屏
+
+- 移除浏览器打开时首次交互自动进入网页全屏的逻辑（`GameViewport` 中基于 `requestFullscreen` 的监听），保留防溢出设计：`useLayoutEffect` 绘制前同步计算缩放比例，并持续监听 `resize` / `fullscreenchange` / `orientationchange` 即时重算，浏览器普通窗口打开即完整适配、不超出。
+- 同步更新 `tests/rendered-html.test.mjs` 断言（`requestFullscreen` 改为不匹配）。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 00:34:29｜血条单条化、拖拽立绘、任务简报收纳
 
 - 血条恢复为单条（去掉 50/100 血刻度格子线）：删除敌我血条 `::after` 刻度覆盖层，填充宽度改回 `当前HP / 最大HP` 平滑比例，保留 0.3s 匀速渐变掉血动画与加高后的尺寸。

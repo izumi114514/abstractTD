@@ -297,7 +297,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /Math\.min\(window\.innerWidth \/ 1920, window\.innerHeight \/ 1080\)/);
   assert.match(game, /useLayoutEffect/);
   assert.match(game, /window\.addEventListener\("fullscreenchange", updateScale\)/);
-  assert.match(game, /requestFullscreen/);
+  assert.doesNotMatch(game, /requestFullscreen/);
   assert.match(game, /toGamePoint\(event\.clientX, event\.clientY\)/);
   assert.match(globals, /\.battle-unit-panel \.unit-inspector[^}]*min-height: 300px/s);
   assert.match(globals, /\.battle-unit-panel \.unit-inspector[^}]*font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif/s);

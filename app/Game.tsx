@@ -245,26 +245,6 @@ function GameViewport({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // 浏览器环境：首次用户交互时自动进入网页全屏（全屏 API 要求由用户手势触发；桌面版由窗口管理，不自动全屏）
-  useLayoutEffect(() => {
-    if (typeof document === "undefined") return;
-    if (window.desktopDisplay) return;
-    const enterFullscreen = () => {
-      const target = document.documentElement;
-      if (target && !document.fullscreenElement) {
-        void target.requestFullscreen?.().catch(() => {});
-      }
-      window.removeEventListener("pointerdown", enterFullscreen);
-      window.removeEventListener("keydown", enterFullscreen);
-    };
-    window.addEventListener("pointerdown", enterFullscreen);
-    window.addEventListener("keydown", enterFullscreen);
-    return () => {
-      window.removeEventListener("pointerdown", enterFullscreen);
-      window.removeEventListener("keydown", enterFullscreen);
-    };
-  }, []);
-
   return (
     <div className="game-viewport-shell">
       <div

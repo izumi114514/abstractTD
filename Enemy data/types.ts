@@ -8,6 +8,7 @@ export type EnemyKind =
 
 export type EnemyStats = {
   variant: number;
+  def: number;
   baseHp: number;
   hpPerMapLevel: number;
   attack: number;

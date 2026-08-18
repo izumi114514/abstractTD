@@ -118,7 +118,6 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /FRIENDLY_DEF = 5/);
   assert.match(game, /const applyFriendlyDamage = \(atk: number\) => Math\.max\(5, atk - FRIENDLY_DEF\)/);
   assert.match(game, /Math\.max\(5, atk - \(Number\.isFinite\(def\) \? def : ENEMY_DEF\)\)/);
-  assert.match(game, /SHUODEDAOLI_DEF_BONUS = 10/);
   assert.match(game, /enemy\.molotovCooldown > 0 \|\| enemy\.phase === 1/);
   assert.match(game, /继续投掷燃烧瓶/);
   assert.doesNotMatch(game, /不再投掷燃烧瓶/);
@@ -147,7 +146,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /candidate\.distance <= TOWER_SPLASH_RADIUS/);
   assert.match(game, /splashDealt = applyEnemyDamage\(/);
   assert.match(game, /applyEnemyDamage\(stats\.damage, target\.def\)/);
-  assert.match(game, /profile\.kind === "shuodedaoli"\s*\?\s*ENEMY_DEF \+ SHUODEDAOLI_DEF_BONUS\s*:\s*ENEMY_DEF/);
+  assert.match(game, /def: profile\.def/);
   assert.match(game, /enemy\.def \+= VIOLA_PHASE2\.defBonus/);
   assert.match(game, /className="attack-trace trace-tower trace-tower-splash"/);
   assert.match(game, /Lv\.2 解锁 · 电弧溅射/);
@@ -169,17 +168,20 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /data-grid-x/);
   assert.match(game, /<i>攻速<\/i>\{\(1 \/ selectedUnitStats\.interval\)\.toFixed\(2\)\}\/s/);
   assert.match(game, /<i>DEF<\/i>\{FRIENDLY_DEF\}/);
-  assert.match(game, /<i>DEF<\/i><b>\{ENEMY_DEF\}<\/b>/);
+  assert.match(game, /<i>DEF<\/i><b>\{selectedEnemyProfile\.def\}<\/b>/);
   assert.match(game, /pointermove/);
   assert.match(enemyTypes, /"shuodedaoli"\s*\|\s*"shuodedaoli_stone"\s*\|\s*"cowcome"\s*\|\s*"dingdong"\s*\|\s*"viola"\s*\|\s*"dagou"/);
   for (const enemyData of [cowcome, dingdong, shuodedaoli, shuodedaoliStone, viola, dagou]) {
     assert.match(enemyData, /satisfies EnemyStats/);
     assert.match(enemyData, /baseHp:/);
     assert.match(enemyData, /attack:/);
+    assert.match(enemyData, /def:/);
     assert.match(enemyData, /attackInterval:/);
     assert.match(enemyData, /reward:/);
     assert.match(enemyData, /portrait:/);
   }
+  assert.match(shuodedaoli, /def: 20/);
+  assert.match(shuodedaoliStone, /def: 25/);
   assert.doesNotMatch(game, /baseHp: \d/);
   assert.match(dagou, /baseSpeed: 1\.8/);
   assert.match(game, /shuodedaoli_stone/);

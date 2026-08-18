@@ -12,6 +12,16 @@
 
 ## 2026-08-19
 
+### 03:44:29｜敌军详情页显示个体 DEF（数据驱动）
+
+- 修复敌军情报详情页 DEF 恒显示 10 的问题：此前详情页硬编码 `{ENEMY_DEF}`（对所有敌人一律显示 10），与战斗实际个体防御不一致（如"说的道理-石"实际 DEF 25 却显示 10）。
+- 个体防御迁入数据：`EnemyStats` 新增 `def` 字段，六个敌人数据文件分别填写（牛来 10、叮咚鸡 10、说的道理 20、说的道理-石 25、Viola 10、大狗 10）。
+- `EnemyProfile` 增加 `def`，`enemyRosterForLevel` 映射 `def: stats.def`；敌人生成时的防御三分支特判改为直接 `def: profile.def`；详情页显示 `<b>{selectedEnemyProfile.def}</b>`。
+- 删除已不再使用的 `SHUODEDAOLI_DEF_BONUS` 常量；viola 二阶段 +10 DEF（`VIOLA_PHASE2.defBonus`）运行时逻辑不变。
+- `tests/rendered-html.test.mjs` 更新断言（每个敌人数据含 `def:`、说的道理 20 / 说的道理-石 25、详情页显示个体 DEF、生成用 `def: profile.def`）。
+- 涉及：`Enemy data/`（types + 6 个数据文件）、`app/Game.tsx`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 03:40:26｜敌人立绘地址迁入各敌人数据文件
 
 - 敌军立绘地址统一写入每个敌人的数据文件：`Enemy data/*.ts` 各新增 `portrait` 字段（`EnemyStats` 类型同步加 `portrait: string`），如 `cowcome.ts` 的 `portrait: cowcomePortraitUrl`（来源 `Art Materials/enemy/CowCome.png`）。

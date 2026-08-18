@@ -4,6 +4,7 @@ import shuodedaoliStonePortraitUrl from "../Art Materials/enemy/shuodedaoli-ston
 // 说的道理-石：数值照抄说的道理，生命 +300，防御额外 +5（个体 DEF 25）
 export const SHUODEDAOLI_STONE_STATS = {
   variant: 2,
+  def: 25,
   baseHp: 475,
   hpPerMapLevel: 20,
   attack: 38,

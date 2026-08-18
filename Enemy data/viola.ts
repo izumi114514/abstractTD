@@ -3,6 +3,7 @@ import violaPortraitUrl from "../Art Materials/enemy/viola-walk.png?url";
 
 export const VIOLA_STATS = {
   variant: 2,
+  def: 10,
   baseHp: 487,
   hpPerMapLevel: 32,
   attack: 29,

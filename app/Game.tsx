@@ -142,6 +142,7 @@ type EnemyProfile = {
   icon: string;
   hp: number;
   attack: number;
+  def: number;
   speed: number;
   attackInterval: number;
   reward: number;
@@ -216,8 +217,6 @@ const ENEMY_DEF = 10;
 const DAMAGE_NUMBER_DURATION = 0.3;
 const applyEnemyDamage = (atk: number, def: number = ENEMY_DEF) =>
   Math.max(5, atk - (Number.isFinite(def) ? def : ENEMY_DEF));
-// 说的道理额外 +10 防御（个体 DEF 20）
-const SHUODEDAOLI_DEF_BONUS = 10;
 // 我方防御力：敌方对我方造成伤害时同样按 ATK - DEF 结算（下限 5）
 const FRIENDLY_DEF = 5;
 const applyFriendlyDamage = (atk: number) => Math.max(5, atk - FRIENDLY_DEF);
@@ -502,6 +501,7 @@ function enemyRosterForLevel(level: Level): EnemyProfile[] {
         icon: enemy.icon,
         hp: Math.round(stats.baseHp),
         attack: Math.round(stats.attack),
+        def: stats.def,
         speed: stats.baseSpeed,
         attackInterval: stats.attackInterval,
         reward: stats.reward,
@@ -1071,7 +1071,7 @@ function LevelSelect({
                     <div>
                       <span><i>HP</i><b>{selectedEnemyProfile.hp}</b></span>
                       <span><i>ATK</i><b>{selectedEnemyProfile.attack}</b></span>
-                      <span><i>DEF</i><b>{ENEMY_DEF}</b></span>
+                      <span><i>DEF</i><b>{selectedEnemyProfile.def}</b></span>
                       <span><i>移速</i><b>{selectedEnemyProfile.speed.toFixed(2)}</b></span>
                       <span><i>攻速</i><b>{(1 / selectedEnemyProfile.attackInterval).toFixed(2)}/s</b></span>
                       <span><i>攻击间隔</i><b>{selectedEnemyProfile.attackInterval.toFixed(2)}s</b></span>
@@ -2137,12 +2137,7 @@ export function Game() {
             phaseTimer: 0,
             hitDamage: 0,
             hitDamageTimer: 0,
-            def:
-              profile.kind === "shuodedaoli_stone"
-                ? ENEMY_DEF + SHUODEDAOLI_DEF_BONUS + 5
-                : profile.kind === "shuodedaoli"
-                  ? ENEMY_DEF + SHUODEDAOLI_DEF_BONUS
-                  : ENEMY_DEF,
+            def: profile.def,
           });
           if (profile.kind === "viola") violaSpawnCue += 1;
           if (profile.kind === "cowcome") cowComeSpawnCue += 1;

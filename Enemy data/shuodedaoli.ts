@@ -3,6 +3,7 @@ import shuodedaoliPortraitUrl from "../Art Materials/enemy/shuodedaoli.png?url";
 
 export const SHUODEDAOLI_STATS = {
   variant: 2,
+  def: 20,
   baseHp: 175,
   hpPerMapLevel: 20,
   attack: 38,

@@ -3,6 +3,7 @@ import dagouPortraitUrl from "../Art Materials/enemy/dagou-closed.png?url";
 
 export const DAGOU_STATS = {
   variant: 0,
+  def: 10,
   baseHp: 148,
   hpPerMapLevel: 20,
   attack: 34,

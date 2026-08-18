@@ -12,6 +12,12 @@
 
 ## 2026-08-19
 
+### 00:42:08｜大狗走路晃动动画
+
+- 为 dagou 增加走路晃动动画 `dagou-waddle`（560ms 左右摆动 + 旋转 + 缩放，类似说的道理/叮咚鸡的行走效果）：`Art Materials/enemy/enemy.css` 中 `.dagou-sprite` 增加 `transform-origin: 50% 85%`、`will-change` 与循环动画；攻击时保留张嘴 + 咬击动画并与走路动画叠加。
+- 同步更新 `tests/rendered-html.test.mjs`（dagou-waddle 断言；另将 op-01 出怪数断言由 9 更新为 11，因地图第一波已增加两只叮咚鸡）。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 00:35:06｜移除自动网页全屏
 
 - 移除浏览器打开时首次交互自动进入网页全屏的逻辑（`GameViewport` 中基于 `requestFullscreen` 的监听），保留防溢出设计：`useLayoutEffect` 绘制前同步计算缩放比例，并持续监听 `resize` / `fullscreenchange` / `orientationchange` 即时重算，浏览器普通窗口打开即完整适配、不超出。

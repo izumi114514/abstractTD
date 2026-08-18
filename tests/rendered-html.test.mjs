@@ -53,7 +53,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(map02, /waves:/);
   assert.equal((map01.match(/name: "第[一二三]波"/g) ?? []).length, 3);
   assert.equal((map02.match(/name: "第[一二三]波"/g) ?? []).length, 3);
-  assert.equal((map01.match(/\{ at: [\d.]+, enemy:/g) ?? []).length, 9);
+  assert.equal((map01.match(/\{ at: [\d.]+, enemy:/g) ?? []).length, 11);
   assert.equal((map02.match(/\{ at: [\d.]+, enemy:/g) ?? []).length, 12);
   for (const mapSource of [map01, map02]) {
     const waveSpawnBlocks = [...mapSource.matchAll(/spawns:\s*\[([\s\S]*?)\n\s*\],/g)].map((match) => match[1]);
@@ -225,6 +225,8 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(enemyStyles, /var\(--art-enemy-dagou-closed\)/);
   assert.match(enemyStyles, /var\(--art-enemy-dagou-open\)/);
   assert.match(enemyStyles, /@keyframes dagou-bite/);
+  assert.match(enemyStyles, /@keyframes dagou-waddle/);
+  assert.match(enemyStyles, /\.dagou-sprite[^}]*animation: dagou-waddle 560ms ease-in-out infinite/s);
   assert.match(enemyStyles, /var\(--art-enemy-cowcome\)/);
   assert.match(enemyStyles, /@keyframes cowcome-step/);
   assert.match(enemyStyles, /var\(--art-enemy-dingdong-chicken\)/);

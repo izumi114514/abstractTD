@@ -236,11 +236,18 @@
   background-position: center bottom;
   background-repeat: no-repeat;
   background-size: contain;
+  transform-origin: 50% 85%;
+  animation: dagou-waddle 560ms ease-in-out infinite;
+  will-change: transform;
 }
 .enemy-kind-dagou .enemy-hp { left: 12%; right: 12%; bottom: -3%; }
 .enemy-kind-dagou.enemy-attacking .dagou-sprite {
   background-image: var(--art-enemy-dagou-open);
-  animation: dagou-bite 300ms cubic-bezier(.15,.78,.2,1);
+  animation: dagou-waddle 560ms ease-in-out infinite, dagou-bite 300ms cubic-bezier(.15,.78,.2,1);
+}
+@keyframes dagou-waddle {
+  0%, 100% { transform: translate(-4%, 1%) rotate(-3deg) scale(.98, 1.02); }
+  50% { transform: translate(4%, -2%) rotate(3deg) scale(1.02, .98); }
 }
 @keyframes dagou-bite {
   45% { transform: translateX(14%) scale(1.08); filter: brightness(1.25) drop-shadow(7px 0 5px var(--red)); }

@@ -12,6 +12,13 @@
 
 ## 2026-08-18
 
+### 23:49:02｜蓝门爱音射糖果
+
+- 点击蓝门爱音时，除原有播放爱音唐哭语音外，新增从蓝门向红门（敌方出生点）方向射出一颗糖果：糖果以 6 格/秒飞行、共 5 格后消失；碰撞路径上的怪物造成 100 HP 伤害（穿透，同一怪物仅结算一次），击杀正常计入赏金与击杀数。
+- 糖果美术使用 `Art Materials/effects/sugar_pix.png.png`（新增 `--art-effect-sugar-pix` 资源变量），在 `Art Materials/effects/effects.css` 新增 `.candy-projectile` 样式：0.5 格大小、1.8 秒缓慢旋转动画、暂停时动画停止；渲染于战斗效果层。
+- 涉及 `app/Game.tsx`（CandyProjectile 类型、战斗状态字段、发射与飞行/碰撞结算、渲染）、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`（新增糖果断言）。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 23:38:41｜单位检视可点击场上任意位置关闭
 
 - 修改 `app/Game.tsx` 的 `onTileClick`：未处于部署选择状态时，点击场上空白格子若正在检视单位（`selectedUnit !== null`），则关闭详情面板并提示"已取消单位检视"；原先只能再次点击该角色才可关闭。

@@ -31,7 +31,7 @@ test("server-renders the tower defense demo shell", async () => {
 });
 
 test("contains two maps and both deployable unit classes", async () => {
-  const [game, mapTypes, mapIndex, map01, map02, enemyTypes, cowcome, dingdong, shuodedaoli, viola, dagou] = await Promise.all([
+  const [game, mapTypes, mapIndex, map01, map02, enemyTypes, cowcome, dingdong, shuodedaoli, viola, dagou, effects] = await Promise.all([
     readFile(new URL("../app/Game.tsx", import.meta.url), "utf8"),
     readFile(new URL("../map/types.ts", import.meta.url), "utf8"),
     readFile(new URL("../map/index.ts", import.meta.url), "utf8"),
@@ -43,6 +43,7 @@ test("contains two maps and both deployable unit classes", async () => {
     readFile(new URL("../Enemy data/shuodedaoli.ts", import.meta.url), "utf8"),
     readFile(new URL("../Enemy data/viola.ts", import.meta.url), "utf8"),
     readFile(new URL("../Enemy data/dagou.ts", import.meta.url), "utf8"),
+    readFile(new URL("../Art Materials/effects/effects.css", import.meta.url), "utf8"),
   ]);
   assert.match(map01, /code: "FBFQ-01"/);
   assert.match(map01, /name: "FBFQ-01"/);
@@ -251,6 +252,11 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(friendStyles, /@keyframes lightning-splash-flash/);
   assert.match(friendStyles, /\.soyo-sprite/);
   assert.match(friendStyles, /\.soyo-sprite[^}]*top: -33%;[^}]*bottom: 33%/s);
+  assert.match(effects, /\.candy-projectile/);
+  assert.match(effects, /@keyframes candy-spin/);
+  assert.match(game, /sugar_pix\.png\.png/);
+  assert.match(game, /className="candy-projectile"/);
+  assert.match(game, /--art-effect-sugar-pix/);
   assert.match(friendStyles, /var\(--art-friend-soyo\)/);
   assert.match(friendStyles, /\.unit-soyo\.unit-firing/);
   assert.match(friendStyles, /@keyframes soyo-strike/);

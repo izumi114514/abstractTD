@@ -32,6 +32,22 @@
 @keyframes molotov-spin {
   to { transform: rotate(360deg); }
 }
+
+.candy-projectile {
+  position: absolute;
+  z-index: 8;
+  width: calc(100% / 12 * .5);
+  height: calc(100% / 12 * .5);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: var(--art-effect-sugar-pix) center / contain no-repeat;
+  filter: drop-shadow(0 0 7px rgba(255,122,206,.72)) drop-shadow(0 4px 3px rgba(0,0,0,.55));
+  animation: candy-spin 1.8s linear infinite;
+}
+@keyframes candy-spin {
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+.battle-phase-paused .candy-projectile { animation-play-state: paused; }
 @keyframes burning-ground-pulse {
   to {
     filter: brightness(1.13) drop-shadow(0 0 11px rgba(255,126,31,.98)) drop-shadow(0 5px 4px rgba(0,0,0,.54));

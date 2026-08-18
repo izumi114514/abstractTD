@@ -22,6 +22,7 @@ import violaMolotovArtUrl from "../Art Materials/effects/viola-molotov.png?url";
 import fire01ArtUrl from "../Art Materials/effects/fire01.png?url";
 import fire02ArtUrl from "../Art Materials/effects/fire02.png?url";
 import fire03ArtUrl from "../Art Materials/effects/fire03.png?url";
+import sugarPixArtUrl from "../Art Materials/effects/sugar_pix.png.png?url";
 import missionCompletedArtUrl from "../Art Materials/effects/mission completed.png?url";
 import upgradePromptArtUrl from "../Art Materials/effects/upgrade-prompt.png?url";
 import highTileArtUrl from "../Art Materials/environment/tile-high-metal.png?url";
@@ -63,6 +64,16 @@ type BurningTile = {
   y: number;
   remaining: number;
   damageClock: number;
+};
+
+type CandyProjectile = {
+  id: number;
+  x: number;
+  y: number;
+  dirX: number;
+  dirY: number;
+  remaining: number;
+  hitIds: number[];
 };
 
 type Enemy = {
@@ -141,6 +152,7 @@ type Battle = {
   enemies: Enemy[];
   molotovs: MolotovProjectile[];
   burningTiles: BurningTile[];
+  candies: CandyProjectile[];
 };
 
 const COLS = 12;
@@ -153,6 +165,10 @@ const PRE_DEPLOY_TIME_SCALE = 0.1;
 const ROUTE_PREVIEW_DURATION = 1.45;
 const BLOCK_MIN_DISTANCE = 0.2;
 const BLOCK_KNOCKBACK_DISTANCE = 0.1;
+const CANDY_DAMAGE = 100;
+const CANDY_SPEED = 6;
+const CANDY_DISTANCE = 5;
+const CANDY_HIT_RADIUS = 0.55;
 const AUDIO_SETTINGS_STORAGE_KEY = "border-protocol-audio-settings";
 const DISPLAY_SETTINGS_STORAGE_KEY = "abstract-tower-defence-display-resolution";
 const DEFAULT_AUDIO_SETTINGS: AudioSettings = { bgm: 36, character: 100 };
@@ -251,6 +267,7 @@ const BATTLE_ART_STYLE = {
   "--art-effect-fire-01": `url("${fire01ArtUrl}")`,
   "--art-effect-fire-02": `url("${fire02ArtUrl}")`,
   "--art-effect-fire-03": `url("${fire03ArtUrl}")`,
+  "--art-effect-sugar-pix": `url("${sugarPixArtUrl}")`,
   "--art-effect-mission-completed": `url("${missionCompletedArtUrl}")`,
   "--art-effect-upgrade-prompt": `url("${upgradePromptArtUrl}")`,
   "--art-friend-anon": `url("${anonSugarLaughArtUrl}")`,
@@ -472,6 +489,7 @@ function freshBattle(level: Level): Battle {
     enemies: [],
     molotovs: [],
     burningTiles: [],
+    candies: [],
   };
 }
 
@@ -1169,6 +1187,16 @@ function GameMap({
               </span>
             );
           })}
+          {battle.candies.map((candy) => (
+            <span
+              key={`candy-${candy.id}`}
+              className="candy-projectile"
+              style={{
+                left: `${(candy.x / COLS) * 100}%`,
+                top: `${(candy.y / ROWS) * 100}%`,
+              }}
+            />
+          ))}
           {battle.units
             .filter((unit) => unit.shotTimer > 0)
             .map((unit) => {
@@ -1678,7 +1706,30 @@ export function Game() {
     void audio.play().catch(() => {
       setNotice("语音播放失败，请检查浏览器声音权限或音频文件");
     });
-  }, []);
+
+    // 从蓝门向红门（敌方出生点）方向射出一颗糖果，飞行 5 格后消失
+    const battleNow = battleRef.current;
+    const candyWave = level.waves[battleNow.currentWave] ?? level.waves[0];
+    const [spawnX, spawnY] = candyWave.path[0];
+    const gatePath = candyWave.path[candyWave.path.length - 1];
+    const fromX = gatePath[0] + 0.5;
+    const fromY = gatePath[1] + 0.5;
+    const toX = spawnX + 0.5;
+    const toY = spawnY + 0.5;
+    const travelLength = Math.hypot(toX - fromX, toY - fromY);
+    if (travelLength > 0) {
+      const candy: CandyProjectile = {
+        id: effectId.current++,
+        x: fromX,
+        y: fromY,
+        dirX: (toX - fromX) / travelLength,
+        dirY: (toY - fromY) / travelLength,
+        remaining: CANDY_DISTANCE,
+        hitIds: [],
+      };
+      setBattle((current) => ({ ...current, candies: [...current.candies, candy] }));
+    }
+  }, [level]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -1878,6 +1929,26 @@ export function Game() {
           }
         }
 
+        // 糖果：沿红门方向飞行，碰撞怪物造成伤害（穿透，5 格后消失）
+        const candies = current.candies
+          .map((candy) => ({
+            ...candy,
+            x: candy.x + candy.dirX * CANDY_SPEED * dt,
+            y: candy.y + candy.dirY * CANDY_SPEED * dt,
+            remaining: candy.remaining - CANDY_SPEED * dt,
+          }))
+          .filter((candy) => candy.remaining > 0);
+        for (const candy of candies) {
+          for (const enemy of enemies) {
+            if (enemy.hp <= 0 || candy.hitIds.includes(enemy.id)) continue;
+            const pos = pointAt(enemyPath(level, enemy), enemy.progress);
+            if (Math.hypot(pos.x - candy.x, pos.y - candy.y) <= CANDY_HIT_RADIUS) {
+              enemy.hp = Math.max(0, enemy.hp - CANDY_DAMAGE);
+              candy.hitIds.push(enemy.id);
+            }
+          }
+        }
+
         let defeated = current.defeated;
         const alive = enemies.filter((enemy) => {
           if (enemy.hp <= 0) {
@@ -2058,6 +2129,7 @@ export function Game() {
           enemies: moved,
           molotovs,
           burningTiles,
+          candies,
         };
       });
     }, tickMs);

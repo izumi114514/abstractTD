@@ -452,6 +452,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.doesNotMatch(game, /替代侦察机/);
   assert.match(globals, /\.enemy-stat-card p[^}]*font-size: 15px/s);
   assert.match(globals, /\.enemy-skill-note > p[^}]*font-size: 15px/s);
+  assert.match(globals, /\.enemy-skill-note > p[^}]*font-size: 15px/s);
   assert.match(game, /ENEMY INFO/);
   assert.doesNotMatch(game, /SELECTED TARGET/);
   assert.match(globals, /\.enemy-stat-card i[^}]*font: normal 900 7px\/1/s);
@@ -464,7 +465,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /aria-label=\{`\$\{selectedEnemyProfile\.name\}敌军立绘`\}/);
   assert.match(globals, /\.enemy-portrait-frame\s*\{[^}]*height: 86px;[^}]*overflow: hidden;/s);
   assert.match(globals, /\.enemy-type-list strong[^}]*font-size: 12px;[^}]*line-height: 1\.2;/s);
-  assert.match(globals, /\.enemy-type-list small[^}]*font-size: 10px;[^}]*font-weight: 700;[^}]*line-height: 1\.2;/s);
+  assert.match(globals, /\.enemy-type-list small[^}]*font-size: 12px;[^}]*font-weight: 700;[^}]*line-height: 1\.2;/s);
   assert.match(globals, /\.enemy-portrait-cowcome > i[^}]*var\(--art-enemy-cowcome\)/s);
   assert.match(globals, /\.enemy-portrait-dingdong > i[^}]*var\(--art-enemy-dingdong-chicken\)/s);
   assert.match(globals, /\.enemy-portrait-shuodedaoli > i[^}]*var\(--art-enemy-shuodedaoli\)/s);

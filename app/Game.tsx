@@ -386,7 +386,7 @@ const ENEMY_BLUEPRINTS = [
     role: "BOSS单位",
     icon: "V",
     skillName: VIOLA_MOLOTOV.name,
-    skillDescription: `向 ${VIOLA_MOLOTOV.range} 格内的我方单位投掷燃烧瓶，可锁定高台。落地后使目标格燃烧 ${VIOLA_MOLOTOV.burnDuration} 秒，每秒造成 ${VIOLA_MOLOTOV.burnDamagePerSecond} HP 伤害。`,
+    skillDescription: `向 ${VIOLA_MOLOTOV.range} 格内的我方单位投掷燃烧瓶，可锁定高台。落地时对落点格造成 ${VIOLA_MOLOTOV.impactDamage} 点冲击伤害，并使落点及上下左右共 5 格燃烧 ${VIOLA_MOLOTOV.burnDuration} 秒，每秒造成 ${VIOLA_MOLOTOV.burnDamagePerSecond} HP 伤害。`,
     trait: "每波最后登场的 BOSS，生命与赏金更高，并会优先威胁高台单位。",
   },
   {
@@ -1950,17 +1950,34 @@ export function Game() {
         for (const projectile of landedMolotovs) {
           const x = Math.floor(projectile.toX);
           const y = Math.floor(projectile.toY);
-          const existingFire = burningTiles.find((fire) => fire.x === x && fire.y === y);
-          if (existingFire) {
-            existingFire.remaining = VIOLA_MOLOTOV.burnDuration;
-            existingFire.damageClock = 0;
-          } else {
-            burningTiles.push({
-              x,
-              y,
-              remaining: VIOLA_MOLOTOV.burnDuration,
-              damageClock: 0,
-            });
+          // 落地冲击：对落点格上的我方单位造成 50 点伤害
+          for (const unit of units) {
+            if (unit.hp <= 0 || unit.x !== x || unit.y !== y) continue;
+            unit.hp = Math.max(0, unit.hp - VIOLA_MOLOTOV.impactDamage);
+            unit.hitTimer = Math.max(unit.hitTimer, 0.22);
+          }
+          // 着火范围：落点及上下左右共 5 格（十字格），特效与现有着火一致
+          const crossCells: ReadonlyArray<readonly [number, number]> = [
+            [x, y],
+            [x + 1, y],
+            [x - 1, y],
+            [x, y + 1],
+            [x, y - 1],
+          ];
+          for (const [cellX, cellY] of crossCells) {
+            if (cellX < 0 || cellX >= COLS || cellY < 0 || cellY >= ROWS) continue;
+            const existingFire = burningTiles.find((fire) => fire.x === cellX && fire.y === cellY);
+            if (existingFire) {
+              existingFire.remaining = VIOLA_MOLOTOV.burnDuration;
+              existingFire.damageClock = 0;
+            } else {
+              burningTiles.push({
+                x: cellX,
+                y: cellY,
+                remaining: VIOLA_MOLOTOV.burnDuration,
+                damageClock: 0,
+              });
+            }
           }
         }
 

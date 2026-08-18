@@ -24,4 +24,5 @@ export const VIOLA_MOLOTOV = {
   throwAnimationDuration: 0.55,
   burnDuration: 3,
   burnDamagePerSecond: 10,
+  impactDamage: 50,
 } as const;

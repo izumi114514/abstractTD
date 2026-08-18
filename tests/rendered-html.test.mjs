@@ -292,6 +292,8 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /aria-label="系统音效音量"/);
   assert.match(game, /victoryAudioRef\.current\.volume = audioSettings\.system \/ 100/);
   assert.match(game, /DEFAULT_AUDIO_SETTINGS\.system/);
+  assert.match(game, /SHUODEDAOLI_VOLUME_SCALE = 0\.6/);
+  assert.match(game, /shuodedaoliSpawnAudioRef\.current\.volume = \(audioSettings\.character \/ 100\) \* SHUODEDAOLI_VOLUME_SCALE/);
   assert.match(game, /aria-label="打开设置"/);
   assert.match(game, /battle\.phase === "paused" && \(\s*<div className="pause-overlay"/s);
   assert.match(game, /pause-title/);

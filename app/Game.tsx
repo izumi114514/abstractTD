@@ -198,6 +198,8 @@ const CANDY_HIT_RADIUS = 0.55;
 const AUDIO_SETTINGS_STORAGE_KEY = "border-protocol-audio-settings";
 const DISPLAY_SETTINGS_STORAGE_KEY = "abstract-tower-defence-display-resolution";
 const DEFAULT_AUDIO_SETTINGS: AudioSettings = { bgm: 36, character: 100, system: 100 };
+// 说的道理语音单独音量系数（角色音效基础上再缩小，因为原素材偏大）
+const SHUODEDAOLI_VOLUME_SCALE = 0.6;
 const DEFAULT_DISPLAY_RESOLUTION: DisplayResolution = "1920x1080";
 const DISPLAY_RESOLUTIONS: Array<{
   id: DisplayResolution;
@@ -1574,10 +1576,10 @@ export function Game() {
       violaPhase2Audio,
       cowComeSpawnAudio,
       cowComeDeathAudio,
-      shuodedaoliSpawnAudio,
     ].forEach((audio) => {
       audio.volume = DEFAULT_AUDIO_SETTINGS.character / 100;
     });
+    shuodedaoliSpawnAudio.volume = (DEFAULT_AUDIO_SETTINGS.character / 100) * SHUODEDAOLI_VOLUME_SCALE;
     const startGuardianRotation = () => setGuardianPlaying(true);
     const stopGuardianRotation = () => setGuardianPlaying(false);
     guardianAudio.addEventListener("play", startGuardianRotation);
@@ -1638,10 +1640,12 @@ export function Game() {
       violaPhase2AudioRef.current,
       cowComeSpawnAudioRef.current,
       cowComeDeathAudioRef.current,
-      shuodedaoliSpawnAudioRef.current,
     ].forEach((audio) => {
       if (audio) audio.volume = audioSettings.character / 100;
     });
+    if (shuodedaoliSpawnAudioRef.current) {
+      shuodedaoliSpawnAudioRef.current.volume = (audioSettings.character / 100) * SHUODEDAOLI_VOLUME_SCALE;
+    }
   }, [audioSettings]);
 
   useEffect(() => {

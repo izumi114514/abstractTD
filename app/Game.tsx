@@ -2202,15 +2202,37 @@ export function Game() {
         for (const enemy of alive) {
           if (enemy.kind !== "viola" || enemy.molotovCooldown > 0 || enemy.phase !== 0) continue;
           const position = pointAt(enemyPath(level, enemy), enemy.progress);
-          const target = units
-            .filter((unit) => unit.hp > 0)
-            .map((unit) => ({
-              unit,
-              distance: Math.hypot(unit.x - position.x, unit.y - position.y),
-              highGround: level.high.has(keyOf(unit.x, unit.y)),
-            }))
-            .filter((candidate) => candidate.distance <= VIOLA_MOLOTOV.range)
-            .sort((a, b) => Number(b.highGround) - Number(a.highGround) || a.distance - b.distance)[0];
+          // 攻击优先级：被阻挡时优先攻击阻挡自己的目标
+          let target: { unit: Unit; distance: number; highGround: boolean } | undefined;
+          const blockerUnit =
+            enemy.blockedByUnitId === null
+              ? undefined
+              : units.find(
+                  (unit) =>
+                    unit.id === enemy.blockedByUnitId &&
+                    unit.hp > 0 &&
+                    Math.hypot(unit.x - position.x, unit.y - position.y) <= VIOLA_MOLOTOV.range,
+                );
+          if (blockerUnit) {
+            target = {
+              unit: blockerUnit,
+              distance: Math.hypot(blockerUnit.x - position.x, blockerUnit.y - position.y),
+              highGround: level.high.has(keyOf(blockerUnit.x, blockerUnit.y)),
+            };
+          } else {
+            target = units
+              .filter(
+                (unit) =>
+                  unit.hp > 0 &&
+                  Math.hypot(unit.x - position.x, unit.y - position.y) <= VIOLA_MOLOTOV.range,
+              )
+              .map((unit) => ({
+                unit,
+                distance: Math.hypot(unit.x - position.x, unit.y - position.y),
+                highGround: level.high.has(keyOf(unit.x, unit.y)),
+              }))
+              .sort((a, b) => Number(b.highGround) - Number(a.highGround) || a.distance - b.distance)[0];
+          }
           if (!target) continue;
 
           molotovs.push({

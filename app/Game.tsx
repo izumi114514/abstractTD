@@ -947,7 +947,7 @@ function LevelSelect({
 
                   <article className="enemy-stat-card" aria-live="polite">
                     <header>
-                      <span>SELECTED TARGET</span>
+                      <span>ENEMY INFO</span>
                       <strong>{selectedEnemyProfile.name}</strong>
                     </header>
                     <figure

@@ -794,7 +794,7 @@ button:focus-visible {
 
 .enemy-stat-card { border: 1px solid rgba(255,255,255,.16); background: #121719; }
 .enemy-stat-card header { display: flex; justify-content: space-between; align-items: center; padding: 11px 13px; border-bottom: 1px solid var(--line); }
-.enemy-stat-card header span { color: #68757a; font: 700 7px/1 var(--font-geist-mono), monospace; letter-spacing: .12em; }
+.enemy-stat-card header span { color: #68757a; font: 900 7px/1 var(--font-geist-mono), monospace; letter-spacing: .12em; }
 .enemy-stat-card header strong { color: var(--acid); font-size: 14px; }
 .enemy-portrait-frame {
   position: relative;
@@ -849,7 +849,7 @@ button:focus-visible {
 .enemy-stat-card > div { display: grid; grid-template-columns: 1fr 1fr; }
 .enemy-stat-card > div span { padding: 10px 13px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .enemy-stat-card > div span:nth-child(2n) { border-right: 0; }
-.enemy-stat-card i { display: block; color: #69767b; font: normal 700 7px/1 var(--font-geist-mono), monospace; }
+.enemy-stat-card i { display: block; color: #69767b; font: normal 900 7px/1 var(--font-geist-mono), monospace; }
 .enemy-stat-card b { display: block; margin-top: 5px; font: 800 16px/1 var(--font-geist-mono), monospace; }
 .enemy-stat-card p { margin: 0; padding: 11px 13px; color: #9da7aa; font-size: 10px; line-height: 1.55; }
 .enemy-skill-note { position: relative; padding: 11px 13px 12px; border-bottom: 1px solid rgba(255,190,76,.35); background: linear-gradient(90deg, rgba(255,157,52,.14), rgba(255,92,54,.04)); }

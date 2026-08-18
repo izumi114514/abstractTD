@@ -429,6 +429,10 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /damage \*= enemyStats\.skillDamageMultiplier/);
   assert.match(game, /stats\.baseHp \+ stats\.hpPerMapLevel \* level\.id/);
   assert.match(game, /function enemyRosterForLevel/);
+  assert.match(game, /ENEMY INFO/);
+  assert.doesNotMatch(game, /SELECTED TARGET/);
+  assert.match(globals, /\.enemy-stat-card i[^}]*font: normal 900 7px\/1/s);
+  assert.match(globals, /\.enemy-stat-card header span[^}]*font: 900 7px\/1/s);
   assert.match(game, /openPreview\(level\)/);
   assert.match(game, /敌军详情/);
   assert.match(game, /进入战斗/);

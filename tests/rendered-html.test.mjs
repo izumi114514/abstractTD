@@ -111,7 +111,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /\{ maxHp: 654, damage: 14, range: 1\.28, interval: 0\.56, block: 2/);
   assert.match(game, /\{ maxHp: 810, damage: 20, range: 1\.36, interval: 0\.5, block: 3/);
   assert.match(game, /\{ maxHp: 1014, damage: 28, range: 1\.48, interval: 0\.44, block: 3/);
-  assert.match(game, /hp: Math\.round\(stats\.baseHp \+ stats\.hpPerMapLevel \* level\.id\)/);
+  assert.match(game, /hp: Math\.round\(stats\.baseHp\)/);
   assert.match(game, /attack: Math\.round\(stats\.attack\)/);
   assert.match(game, /const BLOCK_MIN_DISTANCE = 0\.2/);
   assert.match(game, /const BLOCK_KNOCKBACK_DISTANCE = 0\.1/);
@@ -446,7 +446,17 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(dingdong, /skillAnimationDuration: 0\.6/);
   assert.match(game, /nextAttackCount >= enemyStats\.skillEveryAttacks/);
   assert.match(game, /damage \*= enemyStats\.skillDamageMultiplier/);
-  assert.match(game, /stats\.baseHp \+ stats\.hpPerMapLevel \* level\.id/);
+  assert.match(game, /hp: Math\.round\(profile\.hp \* hp\)/);
+  assert.match(game, /DIFFICULTY_MULTIPLIER\[difficulty\]/);
+  assert.match(game, /normal: \{ hp: 0\.8, attack: 0\.8 \}/);
+  assert.match(game, /hopeless: \{ hp: 1\.5, attack: 1\.5 \}/);
+  assert.match(game, /一般作战/);
+  assert.match(game, /突袭作战/);
+  assert.match(game, /绝境作战/);
+  assert.match(game, /<small>Normal<\/small>/);
+  assert.match(game, /<small>Strike<\/small>/);
+  assert.match(game, /<small>Hopeless<\/small>/);
+  assert.doesNotMatch(game, /ENTER OPERATION/);
   assert.match(game, /function enemyRosterForLevel/);
   assert.match(game, /基础敌军，移动轻快，生命与攻击较低/);
   assert.doesNotMatch(game, /替代侦察机/);

@@ -50,6 +50,17 @@ import { LEVELS, type Level } from "../map";
 
 type Screen = "menu" | "settings" | "audio-settings" | "display-settings" | "levels" | "battle";
 type Phase = "ready" | "playing" | "paused" | "victory" | "defeat";
+type Difficulty = "normal" | "strike" | "hopeless";
+const DIFFICULTY_MULTIPLIER: Record<Difficulty, { hp: number; attack: number }> = {
+  normal: { hp: 0.8, attack: 0.8 },
+  strike: { hp: 1, attack: 1 },
+  hopeless: { hp: 1.5, attack: 1.5 },
+};
+const DIFFICULTY_LABEL: Record<Difficulty, string> = {
+  normal: "一般作战",
+  strike: "突袭作战",
+  hopeless: "绝境作战",
+};
 type UnitKind = "tower" | "soyo";
 type UnitLevel = 1 | 2 | 3;
 type AudioSettings = { bgm: number; character: number; system: number };
@@ -428,9 +439,9 @@ function enemyRosterForLevel(level: Level): EnemyProfile[] {
       name: enemy.name,
       role: enemy.role,
       icon: enemy.icon,
-      hp: Math.round(stats.baseHp + stats.hpPerMapLevel * level.id),
+      hp: Math.round(stats.baseHp),
       attack: Math.round(stats.attack),
-      speed: stats.baseSpeed + stats.speedPerMapLevel * level.id,
+      speed: stats.baseSpeed,
       attackInterval: stats.attackInterval,
       reward: stats.reward,
       skillName: enemy.skillName,
@@ -440,10 +451,15 @@ function enemyRosterForLevel(level: Level): EnemyProfile[] {
   });
 }
 
-function enemyProfileFor(level: Level, kind: EnemyKind) {
+function enemyProfileFor(level: Level, kind: EnemyKind, difficulty: Difficulty = "normal") {
   const profile = enemyRosterForLevel(level).find((enemy) => enemy.kind === kind);
   if (!profile) throw new Error(`Enemy ${kind} is not configured for ${level.code}`);
-  return profile;
+  const { hp, attack } = DIFFICULTY_MULTIPLIER[difficulty];
+  return {
+    ...profile,
+    hp: Math.round(profile.hp * hp),
+    attack: Math.round(profile.attack * attack),
+  };
 }
 
 const TOWER_SPLASH_RADIUS = 1;
@@ -821,7 +837,7 @@ function LevelSelect({
   onSelect,
   onBack,
 }: {
-  onSelect: (level: Level) => void;
+  onSelect: (level: Level, difficulty: Difficulty) => void;
   onBack: () => void;
 }) {
   const [previewLevel, setPreviewLevel] = useState<Level | null>(null);
@@ -996,11 +1012,23 @@ function LevelSelect({
                 <p className="level-preview-hint">展开敌军情报，查看本关所有敌人的具体数值与特性。</p>
               )}
 
-              <button className="preview-enter-battle" onClick={() => onSelect(previewLevel)}>
-                <span>02</span>
-                <span><strong>进入战斗</strong><small>ENTER OPERATION</small></span>
-                <b>→</b>
-              </button>
+              <div className="preview-enter-row">
+                <button className="preview-enter-battle" onClick={() => onSelect(previewLevel, "normal")}>
+                  <span>02</span>
+                  <span><strong>一般作战</strong><small>Normal</small></span>
+                  <b>→</b>
+                </button>
+                <button className="preview-enter-battle" onClick={() => onSelect(previewLevel, "strike")}>
+                  <span>03</span>
+                  <span><strong>突袭作战</strong><small>Strike</small></span>
+                  <b>→</b>
+                </button>
+                <button className="preview-enter-battle" onClick={() => onSelect(previewLevel, "hopeless")}>
+                  <span>04</span>
+                  <span><strong>绝境作战</strong><small>Hopeless</small></span>
+                  <b>→</b>
+                </button>
+              </div>
             </aside>
           </div>
         </section>
@@ -1433,6 +1461,7 @@ export function Game() {
   const [audioSettings, setAudioSettings] = useState<AudioSettings>(initialAudioSettings);
   const [displayResolution, setDisplayResolution] = useState<DisplayResolution>(initialDisplayResolution);
   const [level, setLevel] = useState<Level>(LEVELS[0]);
+  const [difficulty, setDifficulty] = useState<Difficulty>("normal");
   const [battle, setBattle] = useState<Battle>(() => freshBattle(LEVELS[0]));
   const [selectedKind, setSelectedKind] = useState<UnitKind | null>(null);
   const [selectedUnit, setSelectedUnit] = useState<number | null>(null);
@@ -1772,8 +1801,9 @@ export function Game() {
     audio.playbackRate = cryPlaybackRate;
   }, [battleTimeScale, screen, speed]);
 
-  const enterLevel = useCallback((nextLevel: Level) => {
+  const enterLevel = useCallback((nextLevel: Level, nextDifficulty: Difficulty = "normal") => {
     setLevel(nextLevel);
+    setDifficulty(nextDifficulty);
     setBattle(freshBattle(nextLevel));
     setSelectedKind(null);
     setSelectedUnit(null);
@@ -1931,7 +1961,7 @@ export function Game() {
         const wave = level.waves[currentWave];
         const scheduledSpawn = wave.spawns[spawnedInWave];
         if (scheduledSpawn && spawnClock >= scheduledSpawn.at) {
-          const profile = enemyProfileFor(level, scheduledSpawn.enemy);
+          const profile = enemyProfileFor(level, scheduledSpawn.enemy, difficulty);
           enemies.push({
             id: enemyId.current++,
             kind: profile.kind,
@@ -2311,7 +2341,7 @@ export function Game() {
       });
     }, tickMs);
     return () => window.clearInterval(timer);
-  }, [battle.phase, battleTimeScale, level, screen, speed]);
+  }, [battle.phase, battleTimeScale, difficulty, level, screen, speed]);
 
   const chooseKind = (kind: UnitKind) => {
     if (battle.phase === "victory" || battle.phase === "defeat") return;
@@ -2689,7 +2719,7 @@ export function Game() {
             ←
           </button>
           <div>
-            <span>{level.code}</span>
+            <span>{level.code} · {DIFFICULTY_LABEL[difficulty]}</span>
             <h1>{level.name}</h1>
           </div>
         </div>
@@ -2936,7 +2966,7 @@ export function Game() {
             <h2>防线失守</h2>
             <p>敌人突破了蓝色防线。调整部署位置后再试一次。</p>
             <div className="result-actions">
-              <button onClick={() => enterLevel(level)}>再次行动</button>
+              <button onClick={() => enterLevel(level, difficulty)}>再次行动</button>
               <button onClick={leaveBattle}>返回地图</button>
             </div>
           </div>

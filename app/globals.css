@@ -760,6 +760,22 @@ button:focus-visible {
 .preview-enter-battle > b { justify-self: end; font-size: 22px; }
 .preview-side-action:hover,
 .preview-side-action-active { border-color: var(--cyan); box-shadow: inset 4px 0 0 var(--cyan); }
+.preview-enter-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.preview-enter-row .preview-enter-battle {
+  grid-template-columns: 26px 1fr;
+  gap: 6px;
+  padding: 0 9px;
+  min-height: 62px;
+}
+.preview-enter-row .preview-enter-battle > span:first-child { font-size: 9px; }
+.preview-enter-row .preview-enter-battle > b { display: none; }
+.preview-enter-row .preview-enter-battle strong { font-size: 14px; }
+.preview-enter-row .preview-enter-battle small { font-size: 7px; letter-spacing: .08em; }
 
 .level-preview-hint { margin: 2px 4px auto; color: #7f8b90; font-size: 11px; line-height: 1.7; }
 .enemy-intel-panel {

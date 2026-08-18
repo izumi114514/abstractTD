@@ -12,6 +12,14 @@
 
 ## 2026-08-19
 
+### 01:40:35｜三档作战难度与取消关卡等级缩放
+
+- 删除敌军数值随关卡等级（地图 id）缩放：`enemyRosterForLevel` 的 HP/移速不再乘以 `level.id`，所有地图同一敌人数值一致（`app/Game.tsx`）。
+- 新增三档作战难度（`Difficulty`：normal / strike / hopeless），关卡预览的"进入战斗"按钮一分为三：【一般作战 Normal】【突袭作战 Strike】【绝境作战 Hopeless】，怪物 HP 与 ATK 倍率分别为 80%、100%、150%（`DIFFICULTY_MULTIPLIER`）。
+- `enemyProfileFor` 按所选难度生成敌军（HP、ATK 均应用倍率）；战斗标题显示当前难度（如 "FBFQ-01 · 突袭作战"）；失败界面"再次行动"沿用当前难度。
+- 涉及 `app/Game.tsx`、`app/globals.css`（三按钮行布局）、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 01:29:28｜修复 viola 二阶段运行时报错
 
 - 修复"薇欧拉死后 `VIOLA_PHASE2 is not defined`"的报错：`app/Game.tsx` 的 Enemy data 导入遗漏了 `VIOLA_PHASE2`，已补入 import；同时 `Enemy data/index.ts` 补上 `VIOLA_PHASE2` 的重新导出（此前只在 `viola.ts` 中定义，未从入口导出，构建阶段才会暴露）。

@@ -438,6 +438,8 @@ const TOWER_SPLASH_RADIUS = 1;
 const TOWER_SPLASH_DAMAGE_MULTIPLIER = 0.5;
 const TOWER_SPLASH_DESCRIPTION =
   "主目标承受 100% ATK，并电击其 1 格内最近的第二名敌人，造成 50% ATK。";
+const TOWER_STORM_DESCRIPTION =
+  "Lv.3 攻击升级为大雷暴：释放多束粗壮闪电轰击目标，电击更为狂暴。";
 
 const UNIT_DATA = {
   tower: {
@@ -1249,7 +1251,7 @@ function GameMap({
               return (
                 <Fragment key={`shot-${unit.id}`}>
                   <span
-                    className={`attack-trace trace-${unit.kind}`}
+                    className={`attack-trace trace-${unit.kind} ${unit.level >= 3 ? "trace-storm" : ""}`}
                     style={{
                       left: `${(startX / COLS) * 100}%`,
                       top: `${(startY / ROWS) * 100}%`,
@@ -1259,12 +1261,19 @@ function GameMap({
                     }}
                   >
                     <i />
-                    {unit.kind === "tower" && (
+                    {unit.kind === "tower" && unit.level >= 3 ? (
+                      <>
+                        <b className="storm-bolt storm-main" />
+                        <b className="storm-bolt storm-fork-a" />
+                        <b className="storm-bolt storm-fork-b" />
+                        <b className="storm-bolt storm-fork-c" />
+                      </>
+                    ) : unit.kind === "tower" ? (
                       <>
                         <b className="lightning-bolt lightning-main" />
                         <b className="lightning-bolt lightning-secondary" />
                       </>
-                    )}
+                    ) : null}
                   </span>
                   {hasSplashTrace && (
                     <span
@@ -2723,10 +2732,16 @@ export function Game() {
                 <span><i>阻挡</i>{unitStats(selectedKind).block}</span>
               </div>
               {selectedKind === "tower" && (
-                <p className="inspector-trait">
-                  <strong>Lv.2 解锁 · 电弧溅射</strong>
-                  {TOWER_SPLASH_DESCRIPTION}
-                </p>
+                <div className="inspector-traits">
+                  <p className="inspector-trait">
+                    <strong>Lv.2 解锁 · 电弧溅射</strong>
+                    {TOWER_SPLASH_DESCRIPTION}
+                  </p>
+                  <p className="inspector-trait">
+                    <strong>Lv.3 解锁 · 大雷暴</strong>
+                    {TOWER_STORM_DESCRIPTION}
+                  </p>
+                </div>
               )}
               {pendingDeployment ? (
                 <button
@@ -2758,10 +2773,16 @@ export function Game() {
                 <span><i>阻挡</i>{selectedUnitData.block}</span>
               </div>
               {selectedUnitData.kind === "tower" && (
-                <p className={`inspector-trait ${selectedUnitData.level >= 2 ? "inspector-trait-active" : ""}`}>
-                  <strong>{selectedUnitData.level >= 2 ? "电弧溅射 · 已启用" : "Lv.2 解锁 · 电弧溅射"}</strong>
-                  {TOWER_SPLASH_DESCRIPTION}
-                </p>
+                <div className="inspector-traits">
+                  <p className={`inspector-trait ${selectedUnitData.level >= 2 ? "inspector-trait-active" : ""}`}>
+                    <strong>{selectedUnitData.level >= 2 ? "电弧溅射 · 已启用" : "Lv.2 解锁 · 电弧溅射"}</strong>
+                    {TOWER_SPLASH_DESCRIPTION}
+                  </p>
+                  <p className={`inspector-trait ${selectedUnitData.level >= 3 ? "inspector-trait-active" : ""}`}>
+                    <strong>{selectedUnitData.level >= 3 ? "大雷暴 · 已启用" : "Lv.3 解锁 · 大雷暴"}</strong>
+                    {TOWER_STORM_DESCRIPTION}
+                  </p>
+                </div>
               )}
               <div className="inspector-actions">
                 <button

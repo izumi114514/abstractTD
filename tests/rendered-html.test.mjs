@@ -242,6 +242,12 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(friendStyles, /\.coil-charge[^}]*top: -24%/s);
   assert.match(friendStyles, /\.lightning-bolt/);
   assert.match(friendStyles, /@keyframes lightning-jitter/);
+  assert.match(friendStyles, /\.storm-bolt/);
+  assert.match(friendStyles, /@keyframes storm-jitter/);
+  assert.match(friendStyles, /\.storm-fork-c/);
+  assert.match(game, /TOWER_STORM_DESCRIPTION/);
+  assert.match(game, /大雷暴/);
+  assert.match(game, /trace-storm/);
   assert.match(friendStyles, /\.trace-tower-splash/);
   assert.match(friendStyles, /@keyframes lightning-splash-flash/);
   assert.match(friendStyles, /\.soyo-sprite/);

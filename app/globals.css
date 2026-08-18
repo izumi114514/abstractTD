@@ -1357,9 +1357,8 @@ i.currency-coin {
   font-weight: 800;
   line-height: 1;
 }
+.battle-unit-panel .inspector-traits { grid-column: 1; grid-row: 3; display: grid; gap: 8px; }
 .battle-unit-panel .inspector-trait {
-  grid-column: 1;
-  grid-row: 3;
   margin: 0;
   padding: 11px 12px;
   border: 1px solid rgba(101,221,255,.28);

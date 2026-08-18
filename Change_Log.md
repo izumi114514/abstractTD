@@ -12,6 +12,17 @@
 
 ## 2026-08-19
 
+### 04:09:57｜主菜单新增"资料库"（我方/敌方单位图鉴）
+
+- 主菜单新增 **02 资料库**（ARCHIVE），原"设置"编号改为 **03**。
+- 资料库二级页：**01 我方单位** / **02 敌方单位**（`ArchiveScreen`，ESC/返回键逐级后退）。
+- 三级页布局：左侧正方形立绘网格（每行 4 个，最多 10 行，超高自动出现竖向滚动条），点击切换选中；右侧显示该角色大立绘 + 名称 + 角色定位，下方为详情说明（我方：Lv.1-3 数值与特性文案；敌方：HP/ATK/DEF/移速/攻速/赏金、技能说明与特性文案）。
+- 数据来源全部走数据文件夹：我方用 `Friend Units data/`（`UNIT_DATA` 新增 `portrait` 立绘地址与 `trait` 特性文案，来自 `Art Materials/Friend Units/`），敌方用 `Enemy data/` 的 `portrait` 与蓝图（新增 `enemyProfileFromBlueprint` 提取公共构建逻辑 + `ALL_ENEMY_PROFILES` 全量档案，按拼音首字母排序）。
+- 样式：`app/globals.css` 新增 `.archive-*` 系列（含窄屏适配）。
+- 修复：排查 SSR 500 时定位到 `MainMenu` 解构参数漏写 `onArchive`（类型标注有、解构缺），补上后生产/SSR 渲染恢复正常。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`Friend Units data/index.ts`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 03:49:45｜友方单位数据独立成文件夹并加入自然回血；叮咚鸡强化攻击 2 倍
 
 - 新建 **`Friend Units data/`** 数据收纳文件夹（结构镜像 `Enemy data/`）：`types.ts`（`UnitKind`、`UnitLevel`、`UnitCombatStats`）、`tower.ts`（磁暴线圈三级数值）、`soyo.ts`（soyo 三级数值）、`index.ts`（`UNIT_DATA`、`UNIT_LEVEL_STATS`、`FRIENDLY_DEF`）。

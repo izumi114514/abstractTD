@@ -1,4 +1,6 @@
 import type { UnitCombatStats, UnitKind, UnitLevel } from "./types";
+import towerPortraitUrl from "../Art Materials/Friend Units/magnetic storm coil.png?url";
+import soyoPortraitUrl from "../Art Materials/Friend Units/soyo.png?url";
 import { TOWER_LEVEL_STATS } from "./tower";
 import { SOYO_LEVEL_STATS } from "./soyo";
 
@@ -16,12 +18,16 @@ export const UNIT_DATA = {
     role: "高台 · 电击",
     cost: 20,
     icon: "⚡",
+    portrait: towerPortraitUrl,
+    trait: "高台电击单位，攻击范围内自动锁定最近敌人。Lv.2 解锁电弧溅射，可同时电击第二名敌人；Lv.3 升级为大雷暴。",
   },
   soyo: {
     name: "soyo",
     role: "低地 · 阻挡",
     cost: 15,
     icon: "S",
+    portrait: soyoPortraitUrl,
+    trait: "低地阻挡单位，可以拦住多名敌人并持续反击，是防线上最坚实的盾牌；拥有自然回血，适合长期站场。",
   },
 } as const;
 

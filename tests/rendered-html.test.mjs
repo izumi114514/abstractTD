@@ -25,6 +25,8 @@ test("server-renders the tower defense demo shell", async () => {
   assert.match(html, /ABSTRACT TOWER DEFENCE/);
   assert.match(html, /新游戏/);
   assert.match(html, /NEW OPERATION/);
+  assert.match(html, /资料库/);
+  assert.match(html, /ARCHIVE/);
   assert.match(html, /设置/);
   assert.match(html, /SETTINGS/);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/i);
@@ -89,7 +91,18 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /tile-red-gate/);
   assert.match(game, /tile-blue-gate/);
   assert.match(game, /const INITIAL_DP = 35/);
-  assert.match(game, /type Screen = "menu" \| "settings" \| "audio-settings" \| "display-settings" \| "levels" \| "battle"/);
+  assert.match(game, /type Screen = "menu" \| "settings" \| "audio-settings" \| "display-settings" \| "levels" \| "archive" \| "battle"/);
+  assert.match(game, /onArchive=\{\(\) => setScreen\("archive"\)\}/);
+  assert.match(game, /<strong>资料库<\/strong>/);
+  assert.match(game, /function ArchiveScreen/);
+  assert.match(game, /我方单位/);
+  assert.match(game, /敌方单位/);
+  assert.match(game, /ALL_ENEMY_PROFILES/);
+  assert.match(game, /STRATEGIC ARCHIVE/);
+  assert.match(game, /className=\{`archive-cell /);
+  assert.match(game, /className="archive-detail"/);
+  assert.match(game, /className="archive-portrait"/);
+  assert.match(game, /screen === "archive"/);
   assert.match(game, /画面设置/);
   assert.match(game, /1280 × 720p/);
   assert.match(game, /1920 × 1080p/);
@@ -557,6 +570,9 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.doesNotMatch(globals, /\.enemy-portrait-(cowcome|dingdong|shuodedaoli|shuodedaoli_stone|dagou|viola) > i \{[^}]*background-image:/s);
   assert.match(globals, /\.enemy-portrait-viola > i \{[^}]*background-position: left top;/s);
   assert.match(globals, /\.enemy-type-list strong[^}]*font-size: 15px;[^}]*font-weight: 900;[^}]*line-height: 1\.2;/s);
+  assert.match(globals, /\.archive-grid\s*\{[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/s);
+  assert.match(globals, /\.archive-cell \{[^}]*aspect-ratio: 1 \/ 1;/s);
+  assert.match(globals, /\.archive-detail \{[^}]*position: sticky;[^}]*overflow-y: auto;/s);
   assert.match(globals, /\.enemy-type-list small[^}]*font-size: 12px;[^}]*font-weight: 700;[^}]*line-height: 1\.2;/s);
   assert.match(globals, /\.level-preview-actions\s*\{[^}]*grid-template-rows: auto minmax\(0, 1fr\) auto;[^}]*overflow: hidden;/s);
   assert.match(globals, /\.enemy-intel-panel\s*\{[^}]*min-height: 0;[^}]*overflow-y: auto;/s);

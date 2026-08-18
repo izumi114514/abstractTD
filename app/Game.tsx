@@ -67,7 +67,7 @@ const BGM_TRACKS: Record<string, string> = Object.fromEntries(
   Object.entries(bgmModules).map(([path, url]) => [path.split("/").pop() ?? path, url]),
 );
 
-type Screen = "menu" | "settings" | "audio-settings" | "display-settings" | "levels" | "battle";
+type Screen = "menu" | "settings" | "audio-settings" | "display-settings" | "levels" | "archive" | "battle";
 type Phase = "ready" | "playing" | "paused" | "victory" | "defeat";
 type Difficulty = "normal" | "strike" | "hopeless";
 const DIFFICULTY_MULTIPLIER: Record<Difficulty, { hp: number; attack: number }> = {
@@ -490,34 +490,41 @@ const ENEMY_PINYIN_KEY: Record<EnemyKind, string> = {
   dagou: "da gou",
 };
 
+function enemyProfileFromBlueprint(enemy: (typeof ENEMY_BLUEPRINTS)[number]): EnemyProfile {
+  const stats = ENEMY_STATS[enemy.kind];
+  return {
+    id: enemy.id,
+    kind: enemy.kind,
+    variant: stats.variant,
+    name: enemy.name,
+    role: enemy.role,
+    icon: enemy.icon,
+    hp: Math.round(stats.baseHp),
+    attack: Math.round(stats.attack),
+    def: stats.def,
+    speed: stats.baseSpeed,
+    attackInterval: stats.attackInterval,
+    reward: stats.reward,
+    skillName: enemy.skillName,
+    skillDescription: enemy.skillDescription,
+    trait: enemy.trait,
+    portrait: stats.portrait,
+  };
+}
+
 function enemyRosterForLevel(level: Level): EnemyProfile[] {
   const configuredKinds = new Set(
     level.waves.flatMap((wave) => wave.spawns.map((spawn) => spawn.enemy)),
   );
   return ENEMY_BLUEPRINTS.filter((enemy) => configuredKinds.has(enemy.kind))
-    .map((enemy) => {
-      const stats = ENEMY_STATS[enemy.kind];
-      return {
-        id: enemy.id,
-        kind: enemy.kind,
-        variant: stats.variant,
-        name: enemy.name,
-        role: enemy.role,
-        icon: enemy.icon,
-        hp: Math.round(stats.baseHp),
-        attack: Math.round(stats.attack),
-        def: stats.def,
-        speed: stats.baseSpeed,
-        attackInterval: stats.attackInterval,
-        reward: stats.reward,
-        skillName: enemy.skillName,
-        skillDescription: enemy.skillDescription,
-        trait: enemy.trait,
-        portrait: stats.portrait,
-      };
-    })
+    .map(enemyProfileFromBlueprint)
     .sort((a, b) => ENEMY_PINYIN_KEY[a.kind].localeCompare(ENEMY_PINYIN_KEY[b.kind]));
 }
+
+// 资料库：全部敌人档案（与关卡无关，按拼音首字母排序）
+const ALL_ENEMY_PROFILES: EnemyProfile[] = ENEMY_BLUEPRINTS.map(enemyProfileFromBlueprint).sort(
+  (a, b) => ENEMY_PINYIN_KEY[a.kind].localeCompare(ENEMY_PINYIN_KEY[b.kind]),
+);
 
 function enemyProfileFor(level: Level, kind: EnemyKind, difficulty: Difficulty = "normal") {
   const profile = enemyRosterForLevel(level).find((enemy) => enemy.kind === kind);
@@ -650,9 +657,11 @@ function MiniMap({ level }: { level: Level }) {
 function MainMenu({
   onNewGame,
   onSettings,
+  onArchive,
 }: {
   onNewGame: () => void;
   onSettings: () => void;
+  onArchive: () => void;
 }) {
   return (
     <main className="menu-screen screen-enter">
@@ -680,8 +689,16 @@ function MainMenu({
           </span>
           <span className="button-arrow" aria-hidden="true">→</span>
         </button>
-        <button className="new-game-button" onClick={onSettings}>
+        <button className="new-game-button" onClick={onArchive}>
           <span className="button-index">02</span>
+          <span className="button-copy">
+            <strong>资料库</strong>
+            <small>ARCHIVE</small>
+          </span>
+          <span className="button-arrow" aria-hidden="true">→</span>
+        </button>
+        <button className="new-game-button" onClick={onSettings}>
+          <span className="button-index">03</span>
           <span className="button-copy">
             <strong>设置</strong>
             <small>SETTINGS</small>
@@ -700,6 +717,166 @@ function MainMenu({
         <div className="signal-bars"><i /><i /><i /><i /></div>
         <span>等待战术指令</span>
       </aside>
+    </main>
+  );
+}
+
+type ArchiveFaction = "friendly" | "enemy";
+
+function ArchiveScreen({ onBack }: { onBack: () => void }) {
+  const [faction, setFaction] = useState<ArchiveFaction | null>(null);
+  const [selectedId, setSelectedId] = useState("");
+
+  const openFaction = (next: ArchiveFaction) => {
+    setFaction(next);
+    setSelectedId(next === "friendly" ? "tower" : (ALL_ENEMY_PROFILES[0]?.id ?? ""));
+  };
+
+  const close = useCallback(() => {
+    if (faction !== null) {
+      setFaction(null);
+    } else {
+      onBack();
+    }
+  }, [faction, onBack]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [close]);
+
+  const friendlyEntries = (Object.keys(UNIT_DATA) as UnitKind[]).map((kind) => ({
+    kind,
+    data: UNIT_DATA[kind],
+    stats: UNIT_LEVEL_STATS[kind],
+  }));
+  const selectedFriendly = friendlyEntries.find((entry) => entry.kind === selectedId);
+  const selectedEnemy = ALL_ENEMY_PROFILES.find((enemy) => enemy.id === selectedId);
+
+  if (faction === null) {
+    return (
+      <main className="archive-screen screen-enter">
+        <header className="archive-header">
+          <button className="back-button" onClick={onBack} aria-label="返回主菜单">
+            ←
+          </button>
+          <div>
+            <p>STRATEGIC ARCHIVE</p>
+            <h1>资料库</h1>
+          </div>
+          <span className="chapter-label">CHAPTER 01 · 灰港</span>
+        </header>
+
+        <section className="archive-faction-list" aria-label="资料分类">
+          <button className="new-game-button" onClick={() => openFaction("friendly")}>
+            <span className="button-index">01</span>
+            <span className="button-copy">
+              <strong>我方单位</strong>
+              <small>FRIENDLY UNITS</small>
+            </span>
+            <span className="button-arrow" aria-hidden="true">→</span>
+          </button>
+          <button className="new-game-button" onClick={() => openFaction("enemy")}>
+            <span className="button-index">02</span>
+            <span className="button-copy">
+              <strong>敌方单位</strong>
+              <small>ENEMY UNITS</small>
+            </span>
+            <span className="button-arrow" aria-hidden="true">→</span>
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main className="archive-screen screen-enter">
+      <header className="archive-header">
+        <button className="back-button" onClick={close} aria-label="返回资料库">
+          ←
+        </button>
+        <div>
+          <p>STRATEGIC ARCHIVE</p>
+          <h1>{faction === "friendly" ? "我方单位" : "敌方单位"}</h1>
+        </div>
+        <span className="chapter-label">{faction === "friendly" ? "FRIENDLY UNITS" : "ENEMY UNITS"}</span>
+      </header>
+
+      <div className="archive-layout">
+        <section className="archive-grid" aria-label="单位列表">
+          {faction === "friendly"
+            ? friendlyEntries.map((entry) => (
+                <button
+                  key={entry.kind}
+                  className={`archive-cell ${selectedId === entry.kind ? "archive-cell-active" : ""}`}
+                  onClick={() => setSelectedId(entry.kind)}
+                  aria-pressed={selectedId === entry.kind}
+                  aria-label={entry.data.name}
+                >
+                  <i style={{ backgroundImage: `url("${entry.data.portrait}")` }} aria-hidden="true" />
+                </button>
+              ))
+            : ALL_ENEMY_PROFILES.map((enemy) => (
+                <button
+                  key={enemy.id}
+                  className={`archive-cell ${selectedId === enemy.id ? "archive-cell-active" : ""}`}
+                  onClick={() => setSelectedId(enemy.id)}
+                  aria-pressed={selectedId === enemy.id}
+                  aria-label={enemy.name}
+                >
+                  <i style={{ backgroundImage: `url("${enemy.portrait}")` }} aria-hidden="true" />
+                </button>
+              ))}
+        </section>
+
+        <aside className="archive-detail" aria-live="polite">
+          {faction === "friendly" && selectedFriendly ? (
+            <>
+              <figure className="archive-portrait">
+                <i style={{ backgroundImage: `url("${selectedFriendly.data.portrait}")` }} aria-hidden="true" />
+              </figure>
+              <h3>{selectedFriendly.data.name}</h3>
+              <span className="archive-role">{selectedFriendly.data.role}</span>
+              <div className="archive-stats">
+                {selectedFriendly.stats.map((stats, index) => (
+                  <span key={index}>
+                    <i>Lv.{index + 1}</i>
+                    <b>HP {stats.maxHp} / ATK {stats.damage} / 阻挡 {stats.block}</b>
+                  </span>
+                ))}
+              </div>
+              <p className="archive-trait">{selectedFriendly.data.trait}</p>
+            </>
+          ) : selectedEnemy ? (
+            <>
+              <figure className="archive-portrait">
+                <i style={{ backgroundImage: `url("${selectedEnemy.portrait}")` }} aria-hidden="true" />
+              </figure>
+              <h3>{selectedEnemy.name}</h3>
+              <span className="archive-role">{selectedEnemy.role}</span>
+              <div className="archive-stats">
+                <span><i>HP</i><b>{selectedEnemy.hp}</b></span>
+                <span><i>ATK</i><b>{selectedEnemy.attack}</b></span>
+                <span><i>DEF</i><b>{selectedEnemy.def}</b></span>
+                <span><i>移速</i><b>{selectedEnemy.speed.toFixed(2)}</b></span>
+                <span><i>攻速</i><b>{(1 / selectedEnemy.attackInterval).toFixed(2)}/s</b></span>
+                <span><i>赏金</i><b>{selectedEnemy.reward}</b></span>
+              </div>
+              {selectedEnemy.skillName && selectedEnemy.skillDescription && (
+                <section className="archive-skill">
+                  <span>ENEMY SKILL</span>
+                  <strong>【{selectedEnemy.skillName}】</strong>
+                  <p>{selectedEnemy.skillDescription}</p>
+                </section>
+              )}
+              <p className="archive-trait">{selectedEnemy.trait}</p>
+            </>
+          ) : null}
+        </aside>
+      </div>
     </main>
   );
 }
@@ -2798,11 +2975,20 @@ export function Game() {
       <GameViewport>
         <MainMenu
           onNewGame={() => setScreen("levels")}
+          onArchive={() => setScreen("archive")}
           onSettings={() => {
             setSettingsReturnTo("menu");
             setScreen("settings");
           }}
         />
+      </GameViewport>
+    );
+  }
+
+  if (screen === "archive") {
+    return (
+      <GameViewport>
+        <ArchiveScreen onBack={() => setScreen("menu")} />
       </GameViewport>
     );
   }

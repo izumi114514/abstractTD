@@ -12,6 +12,15 @@
 
 ## 2026-08-19
 
+### 03:36:24｜修复 FBFQ-01 出怪 ID：shuodedaoli-stone → shuodedaoli_stone
+
+- 修复 FBFQ-01 第三波出怪 ID 拼写错误：`"shuodedaoli-stone"`（连字符）→ `"shuodedaoli_stone"`（下划线，与 `EnemyKind` 联合类型一致）。
+- 影响：此前连字符 ID 匹配不到任何敌军蓝图，敌军情报列表不显示"说的道理-石"，且战斗进行到第三波 1.4s 出怪时 `enemyProfileFor` 会抛出 `Enemy shuodedaoli-stone is not configured` 错误；修复后情报正常显示（按拼音序排在说的道理之后），战斗正常出怪。
+- `map/README.md` 可用敌军类型补充 `shuodedaoli_stone`。
+- `tests/rendered-html.test.mjs` 新增断言：`map01` 含 `enemy: "shuodedaoli_stone"` 且不含连字符写法，防止回归。
+- 涉及：`map/op-01.ts`、`map/README.md`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 03:34:52｜地图敌军情报按中文名拼音首字母排序
 
 - 地图敌人预览（敌军情报 ENEMY INTEL）列表改为按敌人显示名**拼音首字母**字母顺序排列，仅展示该地图 `waves.spawns` 中实际出现的敌人（原有"读取 map 数据过滤"逻辑保留）。

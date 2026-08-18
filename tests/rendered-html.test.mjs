@@ -53,6 +53,8 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(map02, /waves:/);
   assert.match(map01, /spawns:/);
   assert.match(map02, /spawns:/);
+  assert.match(map01, /enemy: "shuodedaoli_stone"/);
+  assert.doesNotMatch(map01, /enemy: "shuodedaoli-stone"/);
   assert.match(map01, /breakAfter: 2\.4/);
   assert.match(map01, /breakAfter: 2\.8/);
   assert.match(map02, /breakAfter: 3\.0/);

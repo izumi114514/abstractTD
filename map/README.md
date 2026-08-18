@@ -6,6 +6,6 @@
 - `highTiles`：允许部署高台单位的格子。
 - `lives`：蓝门初始耐久。
 - `waves`：本图完整出兵表；`at` 是路线预览结束后的战斗时间（秒），`enemy` 是敌军类型。
-- 可用敌军类型：`cowcome`、`dingdong`、`dagou`、`viola`、`shuodedaoli`。
+- 可用敌军类型：`cowcome`、`dingdong`、`dagou`、`viola`、`shuodedaoli`、`shuodedaoli_stone`。
 
 敌军总数由 `waves` 条目数量自动计算，不需要重复填写。

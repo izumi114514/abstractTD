@@ -12,6 +12,13 @@
 
 ## 2026-08-19
 
+### 01:48:14｜怪物碰撞体积加大与金币取整
+
+- 怪物碰撞体积半径由 0.3 格调整至 0.4 格（约 38 逻辑像素）：阻挡触发与停止位置按怪物前缘计算时进一步提前（`ENEMY_BODY_RADIUS = 0.4`，`app/Game.tsx`）。
+- 战斗中资金显示取整：`Math.floor(battle.money)`，不再显示小数（实际数值仍按小数累计，仅显示向下取整）。
+- 同步更新 `tests/rendered-html.test.mjs` 断言。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 01:47:23｜viola 转场大笑语音
 
 - viola 首次濒死进入转场阶段（锁血）时，播放 `Sound Materials/viola_laugh_voice.MP3` 大笑语音（`app/Game.tsx`）。

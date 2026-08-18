@@ -189,8 +189,8 @@ const PRE_DEPLOY_TIME_SCALE = 0.1;
 const ROUTE_PREVIEW_DURATION = 1.45;
 const BLOCK_MIN_DISTANCE = 0.2;
 const BLOCK_KNOCKBACK_DISTANCE = 0.1;
-// 怪物碰撞体积半径（约 0.3 格 ≈ 30 逻辑像素）：阻挡判定与停止位置按怪物前缘计算，避免中心点判定导致漏怪
-const ENEMY_BODY_RADIUS = 0.3;
+// 怪物碰撞体积半径（0.4 格 ≈ 38 逻辑像素）：阻挡判定与停止位置按怪物前缘计算，避免中心点判定导致漏怪
+const ENEMY_BODY_RADIUS = 0.4;
 const CANDY_DAMAGE = 100;
 const CANDY_SPEED = 6;
 const CANDY_DISTANCE = 5;
@@ -2773,7 +2773,7 @@ export function Game() {
           </div>
           <div className="metric metric-money">
             <span>资金 CREDIT</span>
-            <strong className="currency-value"><i className="currency-coin" />{battle.money}</strong>
+            <strong className="currency-value"><i className="currency-coin" />{Math.floor(battle.money)}</strong>
           </div>
           <div className="metric"><span>剩余敌人</span><strong>{remaining}<small> / {level.enemyCount}</small></strong></div>
           <div className="metric metric-life"><span>防线耐久</span><strong>◆ {battle.lives}</strong></div>

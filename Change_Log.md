@@ -12,6 +12,12 @@
 
 ## 2026-08-19
 
+### 00:09:40｜关卡结算音效
+
+- 接入 `Sound Materials/胜利结算音效.MP3` 与 `Sound Materials/失败音效.MP3`：战斗进入 `victory` 阶段播放胜利结算音效、进入 `defeat` 阶段播放失败音效（`app/Game.tsx` 新增 `victoryAudioRef`/`defeatAudioRef` 与相位监听播放逻辑）。
+- 音效随"角色音效"音量通道调节；离开战斗、切换关卡或重置时随 `stopBattleAudio` 一并停止；结算时战斗 BGM 已按原有逻辑停止，二者不重叠。
+- 验证：生产构建通过、ESLint（0 错误，按规则改写为分支解引用以通过 react-hooks 检查）、自动测试 2/2 通过。
+
 ### 00:04:46｜怪物阻挡碰撞体积
 
 - 阻挡判定从"怪物中心点"改为"怪物前缘"：新增 `ENEMY_BODY_RADIUS = 0.3`（约 0.3 格 ≈ 30 逻辑像素）怪物碰撞体积半径，`app/Game.tsx` 中阻挡触发条件与停止位置均提前 0.3 格（`pathIndex - BLOCK_MIN_DISTANCE - ENEMY_BODY_RADIUS`），避免怪物视觉体积越过干员造成"摆了干员却漏怪"。

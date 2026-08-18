@@ -38,6 +38,8 @@ import cowComeSpawnAudioUrl from "../Sound Materials/牛来.MP3?url";
 import cowComeDeathAudioUrl from "../Sound Materials/牛来妈妈.MP3?url";
 import shuodedaoliSpawnAudioUrl from "../Sound Materials/说的道理1.MP3?url";
 import battleBgmAudioUrl from "../Sound Materials/PVZ daylight.MP3?url";
+import victoryJingleAudioUrl from "../Sound Materials/胜利结算音效.MP3?url";
+import defeatAudioUrl from "../Sound Materials/失败音效.MP3?url";
 import { ENEMY_STATS, VIOLA_MOLOTOV, type EnemyKind } from "../Enemy data";
 import { LEVELS, type Level } from "../map";
 
@@ -1414,6 +1416,8 @@ export function Game() {
   const cowComeDeathAudioRef = useRef<HTMLAudioElement | null>(null);
   const shuodedaoliSpawnAudioRef = useRef<HTMLAudioElement | null>(null);
   const battleBgmAudioRef = useRef<HTMLAudioElement | null>(null);
+  const victoryAudioRef = useRef<HTMLAudioElement | null>(null);
+  const defeatAudioRef = useRef<HTMLAudioElement | null>(null);
   const guardianAudioPausedByBattleRef = useRef(false);
   const violaAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
   const cowComeSpawnAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
@@ -1435,6 +1439,8 @@ export function Game() {
       cowComeDeathAudioRef.current,
       shuodedaoliSpawnAudioRef.current,
       battleBgmAudioRef.current,
+      victoryAudioRef.current,
+      defeatAudioRef.current,
     ].forEach((audio) => {
       if (!audio) return;
       audio.pause();
@@ -1468,6 +1474,8 @@ export function Game() {
     const cowComeDeathAudio = new Audio(cowComeDeathAudioUrl);
     const shuodedaoliSpawnAudio = new Audio(shuodedaoliSpawnAudioUrl);
     const battleBgmAudio = new Audio(battleBgmAudioUrl);
+    const victoryAudio = new Audio(victoryJingleAudioUrl);
+    const defeatAudio = new Audio(defeatAudioUrl);
     guardianAudio.preload = "auto";
     guardianCryAudio.preload = "auto";
     violaAudio.preload = "auto";
@@ -1475,6 +1483,8 @@ export function Game() {
     cowComeDeathAudio.preload = "auto";
     shuodedaoliSpawnAudio.preload = "auto";
     battleBgmAudio.preload = "auto";
+    victoryAudio.preload = "auto";
+    defeatAudio.preload = "auto";
     battleBgmAudio.loop = true;
     battleBgmAudio.volume = DEFAULT_AUDIO_SETTINGS.bgm / 100;
     [
@@ -1484,6 +1494,8 @@ export function Game() {
       cowComeSpawnAudio,
       cowComeDeathAudio,
       shuodedaoliSpawnAudio,
+      victoryAudio,
+      defeatAudio,
     ].forEach((audio) => {
       audio.volume = DEFAULT_AUDIO_SETTINGS.character / 100;
     });
@@ -1499,6 +1511,8 @@ export function Game() {
     cowComeDeathAudioRef.current = cowComeDeathAudio;
     shuodedaoliSpawnAudioRef.current = shuodedaoliSpawnAudio;
     battleBgmAudioRef.current = battleBgmAudio;
+    victoryAudioRef.current = victoryAudio;
+    defeatAudioRef.current = defeatAudio;
     return () => {
       guardianAudio.removeEventListener("play", startGuardianRotation);
       guardianAudio.removeEventListener("ended", stopGuardianRotation);
@@ -1511,6 +1525,8 @@ export function Game() {
       shuodedaoliSpawnAudio.pause();
       battleBgmAudio.pause();
       battleBgmAudio.currentTime = 0;
+      victoryAudio.pause();
+      defeatAudio.pause();
       guardianAudioRef.current = null;
       guardianCryAudioRef.current = null;
       violaAudioRef.current = null;
@@ -1518,6 +1534,8 @@ export function Game() {
       cowComeDeathAudioRef.current = null;
       shuodedaoliSpawnAudioRef.current = null;
       battleBgmAudioRef.current = null;
+      victoryAudioRef.current = null;
+      defeatAudioRef.current = null;
     };
   }, []);
 
@@ -1532,6 +1550,8 @@ export function Game() {
       cowComeSpawnAudioRef.current,
       cowComeDeathAudioRef.current,
       shuodedaoliSpawnAudioRef.current,
+      victoryAudioRef.current,
+      defeatAudioRef.current,
     ].forEach((audio) => {
       if (audio) audio.volume = audioSettings.character / 100;
     });
@@ -1572,6 +1592,27 @@ export function Game() {
       setNotice("战斗 BGM 播放失败；请点击开始行动，并检查浏览器声音权限");
     });
   }, [battle.phase, screen]);
+
+  // 关卡结算音效：胜利 / 失败时播放对应音效
+  useEffect(() => {
+    if (battle.phase === "victory") {
+      const audio = victoryAudioRef.current;
+      if (!audio) return;
+      audio.pause();
+      audio.currentTime = 0;
+      void audio.play().catch(() => {
+        setNotice("结算音效播放失败，请检查浏览器声音权限或音频文件");
+      });
+    } else if (battle.phase === "defeat") {
+      const audio = defeatAudioRef.current;
+      if (!audio) return;
+      audio.pause();
+      audio.currentTime = 0;
+      void audio.play().catch(() => {
+        setNotice("结算音效播放失败，请检查浏览器声音权限或音频文件");
+      });
+    }
+  }, [battle.phase]);
 
   useEffect(() => {
     if (screen === "battle") return;

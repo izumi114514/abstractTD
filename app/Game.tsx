@@ -1019,17 +1019,14 @@ function LevelSelect({
 
               <div className="preview-enter-row">
                 <button className="preview-enter-battle" onClick={() => onSelect(previewLevel, "normal")}>
-                  <span>02</span>
                   <span><strong>一般作战</strong><small>Normal</small></span>
                   <b>→</b>
                 </button>
                 <button className="preview-enter-battle" onClick={() => onSelect(previewLevel, "strike")}>
-                  <span>03</span>
                   <span><strong>突袭作战</strong><small>Strike</small></span>
                   <b>→</b>
                 </button>
                 <button className="preview-enter-battle" onClick={() => onSelect(previewLevel, "hopeless")}>
-                  <span>04</span>
                   <span><strong>绝境作战</strong><small>Hopeless</small></span>
                   <b>→</b>
                 </button>

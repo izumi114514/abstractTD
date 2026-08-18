@@ -12,6 +12,14 @@
 
 ## 2026-08-19
 
+### 00:28:42｜血条加高并改 50 血一格、糖果再次放大
+
+- 血条高度增加 30% 并上下均分：敌方 `.enemy-hp` 高度 5px → 6.5px（`bottom` 相应下移 0.75px 保持中心不变）；友方 `.friendly-hp` 高度 6px → 7.8px（中心定位 `translate(-50%,-50%)` 自动上下均分）。
+- 血条刻度由"20 血一格"改为"50 血一格"（`--hp-cells-small` = 最大HP/50），100 HP 大格线保留（`--hp-cells-large` = 最大HP/100，2px 宽线）；血条填充粒度同步改为 50：`Math.round(当前HP / 50) / Math.round(最大HP / 50)`。
+- 糖果尺寸再次增大 30%：`.candy-projectile` 由 0.65 格放大至 0.845 格。
+- 涉及 `app/Game.tsx`、`Art Materials/enemy/enemy.css`、`Art Materials/Friend Units/friend-units.css`、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 00:24:54｜血条刻度改为 20 血一格、100 血一大格
 
 - 怪物与我方血条刻度由"每 10 HP 一格"改为双层刻度：每 20 HP 一条细线（1px），每 100 HP 一条宽线（2px、颜色更深）；`::after` 覆盖层使用两层 `repeating-linear-gradient`（`--hp-cells-small` = 最大HP/20、`--hp-cells-large` = 最大HP/100 两个 CSS 变量），100 HP 大格线与 20 HP 小格线在整数倍位置自然重合。

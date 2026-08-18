@@ -36,8 +36,8 @@
 .candy-projectile {
   position: absolute;
   z-index: 8;
-  width: calc(100% / 12 * .65);
-  height: calc(100% / 12 * .65);
+  width: calc(100% / 12 * .845);
+  height: calc(100% / 12 * .845);
   transform: translate(-50%, -50%);
   pointer-events: none;
   background: var(--art-effect-sugar-pix) center / contain no-repeat;

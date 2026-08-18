@@ -1353,7 +1353,7 @@ function GameMap({
                   className="enemy-hp"
                   style={
                     {
-                      "--hp-cells-small": `${Math.max(1, Math.round(enemy.maxHp / 20))}`,
+                      "--hp-cells-small": `${Math.max(1, Math.round(enemy.maxHp / 50))}`,
                       "--hp-cells-large": `${Math.max(1, Math.round(enemy.maxHp / 100))}`,
                     } as CSSProperties
                   }
@@ -1361,7 +1361,7 @@ function GameMap({
                   <i
                     style={{
                       width: `${
-                        (Math.round(enemy.hp / 20) / Math.max(1, Math.round(enemy.maxHp / 20))) * 100
+                        (Math.round(enemy.hp / 50) / Math.max(1, Math.round(enemy.maxHp / 50))) * 100
                       }%`,
                     }}
                   />
@@ -1411,7 +1411,7 @@ function GameMap({
                 {
                   left: `${((unit.x + 0.5) / COLS) * 100}%`,
                   top: `${((unit.y + 0.85) / ROWS) * 100}%`,
-                  "--hp-cells-small": `${Math.max(1, Math.round(unit.maxHp / 20))}`,
+                  "--hp-cells-small": `${Math.max(1, Math.round(unit.maxHp / 50))}`,
                   "--hp-cells-large": `${Math.max(1, Math.round(unit.maxHp / 100))}`,
                 } as CSSProperties
               }
@@ -1419,7 +1419,7 @@ function GameMap({
               <i
                 style={{
                   width: `${
-                    (Math.round(unit.hp / 20) / Math.max(1, Math.round(unit.maxHp / 20))) * 100
+                    (Math.round(unit.hp / 50) / Math.max(1, Math.round(unit.maxHp / 50))) * 100
                   }%`,
                 }}
               />

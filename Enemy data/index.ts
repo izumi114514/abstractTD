@@ -14,4 +14,4 @@ export const ENEMY_STATS: Readonly<Record<EnemyKind, EnemyStats>> = {
 };
 
 export type { EnemyKind, EnemyStats } from "./types";
-export { VIOLA_MOLOTOV } from "./viola";
+export { VIOLA_MOLOTOV, VIOLA_PHASE2 } from "./viola";

@@ -12,6 +12,12 @@
 
 ## 2026-08-19
 
+### 01:29:28｜修复 viola 二阶段运行时报错
+
+- 修复"薇欧拉死后 `VIOLA_PHASE2 is not defined`"的报错：`app/Game.tsx` 的 Enemy data 导入遗漏了 `VIOLA_PHASE2`，已补入 import；同时 `Enemy data/index.ts` 补上 `VIOLA_PHASE2` 的重新导出（此前只在 `viola.ts` 中定义，未从入口导出，构建阶段才会暴露）。
+- 同步更新 `tests/rendered-html.test.mjs` 的导入断言。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 01:24:11｜敌军列表名字加大加粗
 
 - 关卡预览敌军列表按钮中的敌军名字（牛来、大狗等）字号由 12px 调大至 15px，并加粗至字重 900（`app/globals.css` 的 `.enemy-type-list strong`），与角色文字（12px）形成更清晰的主次层级。

@@ -45,7 +45,7 @@ import shuodedaoliSpawnAudioUrl from "../Sound Materials/说的道理1.MP3?url";
 import battleBgmAudioUrl from "../Sound Materials/PVZ daylight.MP3?url";
 import victoryJingleAudioUrl from "../Sound Materials/胜利结算音效.MP3?url";
 import defeatAudioUrl from "../Sound Materials/失败音效.MP3?url";
-import { ENEMY_STATS, VIOLA_MOLOTOV, type EnemyKind } from "../Enemy data";
+import { ENEMY_STATS, VIOLA_MOLOTOV, VIOLA_PHASE2, type EnemyKind } from "../Enemy data";
 import { LEVELS, type Level } from "../map";
 
 type Screen = "menu" | "settings" | "audio-settings" | "display-settings" | "levels" | "battle";

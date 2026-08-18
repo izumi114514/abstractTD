@@ -101,7 +101,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /"--layer-enemy": BATTLE_LAYERS\.enemy/);
   assert.match(game, /"--layer-friendly": BATTLE_LAYERS\.friendly/);
   assert.match(game, /"--layer-effects": BATTLE_LAYERS\.effects/);
-  assert.match(game, /ENEMY_STATS, VIOLA_MOLOTOV, type EnemyKind/);
+  assert.match(game, /ENEMY_STATS, VIOLA_MOLOTOV, VIOLA_PHASE2, type EnemyKind/);
   assert.match(game, /battleTimeScale/);
   assert.match(game, /selectedUnit !== null/);
   assert.match(game, /单位检视 · 时间流速 10%/);

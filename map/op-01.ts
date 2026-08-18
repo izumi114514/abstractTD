@@ -22,7 +22,7 @@ export const OP_01_CONFIG = {
       spawns: [
         { at: 0.35, enemy: "cowcome" },
         { at: 1.95, enemy: "dingdong" },
-        { at: 2.20, enemy: "dingdong" },
+
         { at: 2.45, enemy: "dingdong" },
         { at: 3.65, enemy: "viola" },
       ],

@@ -167,6 +167,8 @@ type Unit = {
   hp: number;
   maxHp: number;
   block: number;
+  /** 个体防御力（随等级成长，见 Friend Units data/） */
+  def: number;
   cooldown: number;
   shotTimer: number;
   hitTimer: number;
@@ -224,7 +226,8 @@ const DAMAGE_NUMBER_DURATION = 0.3;
 const applyEnemyDamage = (atk: number, def: number = ENEMY_DEF) =>
   Math.max(5, atk - (Number.isFinite(def) ? def : ENEMY_DEF));
 // 我方防御力：敌方对我方造成伤害时同样按 ATK - DEF 结算（下限 5）；数值见 Friend Units data/
-const applyFriendlyDamage = (atk: number) => Math.max(5, atk - FRIENDLY_DEF);
+const applyFriendlyDamage = (atk: number, def: number = FRIENDLY_DEF) =>
+  Math.max(5, atk - def);
 const AUDIO_SETTINGS_STORAGE_KEY = "border-protocol-audio-settings";
 const DISPLAY_SETTINGS_STORAGE_KEY = "abstract-tower-defence-display-resolution";
 const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
@@ -1549,6 +1552,7 @@ function GameMap({
                     <i />
                     {unit.kind === "tower" && unit.level >= 3 ? (
                       <>
+                        <b className="storm-glow" />
                         <b className="storm-bolt storm-main" />
                         <b className="storm-bolt storm-fork-a" />
                         <b className="storm-bolt storm-fork-b" />
@@ -2335,7 +2339,7 @@ export function Game() {
           fire.damageClock -= damageTicks;
           for (const unit of units) {
             if (unit.hp <= 0 || unit.x !== fire.x || unit.y !== fire.y) continue;
-            unit.hp = Math.max(0, unit.hp - damageTicks * applyFriendlyDamage(VIOLA_MOLOTOV.burnDamagePerSecond));
+            unit.hp = Math.max(0, unit.hp - damageTicks * applyFriendlyDamage(VIOLA_MOLOTOV.burnDamagePerSecond, unit.def));
             unit.hitTimer = Math.max(unit.hitTimer, 0.22);
           }
         }
@@ -2355,7 +2359,7 @@ export function Game() {
           // 落地冲击：对落点格上的我方单位造成 50 点伤害
           for (const unit of units) {
             if (unit.hp <= 0 || unit.x !== x || unit.y !== y) continue;
-            unit.hp = Math.max(0, unit.hp - applyFriendlyDamage(VIOLA_MOLOTOV.impactDamage));
+            unit.hp = Math.max(0, unit.hp - applyFriendlyDamage(VIOLA_MOLOTOV.impactDamage, unit.def));
             unit.hitTimer = Math.max(unit.hitTimer, 0.22);
           }
           // 着火范围：落点及上下左右共 5 格（十字格），特效与现有着火一致
@@ -2620,7 +2624,7 @@ export function Game() {
                   attackAnimationDuration = enemyStats.skillAnimationDuration;
                 }
               }
-              blocker.unit.hp = Math.max(0, blocker.unit.hp - applyFriendlyDamage(damage));
+              blocker.unit.hp = Math.max(0, blocker.unit.hp - applyFriendlyDamage(damage, blocker.unit.def));
               blocker.unit.hitTimer = 0.22;
               enemy.attackCooldown = enemy.attackInterval;
               enemy.attackTimer = attackAnimationDuration;
@@ -2769,6 +2773,7 @@ export function Game() {
           hp: baseStats.maxHp,
           maxHp: baseStats.maxHp,
           block: baseStats.block,
+          def: baseStats.def,
           cooldown: 0,
           shotTimer: 0,
           hitTimer: 0,
@@ -2938,6 +2943,7 @@ export function Game() {
           hp: Math.min(nextStats.maxHp, item.hp + maxHpIncrease),
           maxHp: nextStats.maxHp,
           block: nextStats.block,
+          def: nextStats.def,
         };
       }),
     }));
@@ -3174,7 +3180,7 @@ export function Game() {
               <div className="inspector-stats">
                 <span><i>HP</i>{unitStats(selectedKind).maxHp}</span>
                 <span><i>ATK</i>{unitStats(selectedKind).damage}</span>
-                <span><i>DEF</i>{FRIENDLY_DEF}</span>
+                <span><i>DEF</i>{unitStats(selectedKind).def}</span>
                 <span><i>范围</i>{unitStats(selectedKind).range.toFixed(1)}</span>
                 <span><i>阻挡</i>{unitStats(selectedKind).block}</span>
               </div>
@@ -3216,7 +3222,7 @@ export function Game() {
               <div className="inspector-stats">
                 <span><i>HP</i>{Math.round(selectedUnitData.hp)} / {selectedUnitData.maxHp}</span>
                 <span><i>ATK</i>{selectedUnitStats.damage}</span>
-                <span><i>DEF</i>{FRIENDLY_DEF}</span>
+                <span><i>DEF</i>{selectedUnitData.def}</span>
                 <span><i>范围</i>{selectedUnitStats.range.toFixed(1)}</span>
                 <span><i>阻挡</i>{selectedUnitData.block}</span>
                 <span><i>攻速</i>{(1 / selectedUnitStats.interval).toFixed(2)}/s</span>

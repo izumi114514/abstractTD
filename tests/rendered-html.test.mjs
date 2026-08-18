@@ -129,14 +129,14 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /battle-slow-motion/);
   assert.match(game, /attack-range/);
   assert.match(game, /attack-trace/);
-  assert.match(soyoData, /\{ maxHp: 654, damage: 24, range: 1\.28, interval: 0\.56, block: 2, upgradeCost: 40/);
-  assert.match(soyoData, /\{ maxHp: 810, damage: 30, range: 1\.36, interval: 0\.5, block: 3, upgradeCost: 75/);
-  assert.match(soyoData, /\{ maxHp: 1014, damage: 38, range: 1\.48, interval: 0\.44, block: 3, upgradeCost: null/);
-  assert.match(towerData, /\{ maxHp: 260, damage: 32, range: 2\.65, interval: 0\.72, block: 0, upgradeCost: 45/);
+  assert.match(soyoData, /\{ maxHp: 654, damage: 24, range: 1\.28, interval: 0\.56, block: 2, def: 5, upgradeCost: 40/);
+  assert.match(soyoData, /\{ maxHp: 810, damage: 30, range: 1\.36, interval: 0\.5, block: 3, def: 10, upgradeCost: 75/);
+  assert.match(soyoData, /\{ maxHp: 1014, damage: 38, range: 1\.48, interval: 0\.44, block: 3, def: 15, upgradeCost: null/);
+  assert.match(towerData, /\{ maxHp: 260, damage: 32, range: 2\.65, interval: 0\.72, block: 0, def: 5, upgradeCost: 45/);
   assert.match(game, /ENEMY_DEF = 10/);
   assert.match(friendlyIndex, /FRIENDLY_DEF = 5/);
   assert.match(friendlyIndex, /FRIENDLY_HP_REGEN = 5/);
-  assert.match(game, /const applyFriendlyDamage = \(atk: number\) => Math\.max\(5, atk - FRIENDLY_DEF\)/);
+  assert.match(game, /const applyFriendlyDamage = \(atk: number, def: number = FRIENDLY_DEF\) =>\s*Math\.max\(5, atk - def\)/);
   assert.match(game, /Math\.max\(5, atk - \(Number\.isFinite\(def\) \? def : ENEMY_DEF\)\)/);
   assert.match(game, /enemy\.molotovCooldown > 0 \|\| enemy\.phase === 1/);
   assert.match(game, /继续投掷燃烧瓶/);
@@ -188,7 +188,8 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.doesNotMatch(deployDockMarkup, /unit-inspector|PRE-DEPLOY \/\/ DATA|SELECTED \/\/ LV/);
   assert.match(game, /data-grid-x/);
   assert.match(game, /<i>攻速<\/i>\{\(1 \/ selectedUnitStats\.interval\)\.toFixed\(2\)\}\/s/);
-  assert.match(game, /<i>DEF<\/i>\{FRIENDLY_DEF\}/);
+  assert.match(game, /<i>DEF<\/i>\{unitStats\(selectedKind\)\.def\}/);
+  assert.match(game, /<i>DEF<\/i>\{selectedUnitData\.def\}/);
   assert.match(game, /<i>DEF<\/i><b>\{selectedEnemyProfile\.def\}<\/b>/);
   assert.match(game, /pointermove/);
   assert.match(enemyTypes, /"shuodedaoli"\s*\|\s*"shuodedaoli_stone"\s*\|\s*"cowcome"\s*\|\s*"dingdong"\s*\|\s*"viola"\s*\|\s*"dagou"/);
@@ -298,6 +299,10 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(friendStyles, /\.storm-bolt/);
   assert.match(friendStyles, /@keyframes storm-jitter/);
   assert.match(friendStyles, /\.storm-fork-c/);
+  assert.match(friendStyles, /\.storm-glow \{[^}]*radial-gradient\(ellipse/);
+  assert.match(friendStyles, /@keyframes storm-glow-pulse/);
+  assert.match(friendStyles, /\.trace-storm \{[^}]*height: 44px;[^}]*margin-top: -22px;/s);
+  assert.match(game, /className="storm-glow"/);
   assert.match(game, /TOWER_STORM_DESCRIPTION/);
   assert.match(game, /大雷暴/);
   assert.match(game, /trace-storm/);
@@ -338,7 +343,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(globals, /\.bgm-track-select/);
   assert.match(game, /被阻挡时优先攻击阻挡自己的目标/);
   assert.match(game, /unit\.id === enemy\.blockedByUnitId/);
-  assert.match(game, /blocker\.unit\.hp = Math\.max\(0, blocker\.unit\.hp - applyFriendlyDamage\(damage\)\)/);
+  assert.match(game, /blocker\.unit\.hp = Math\.max\(0, blocker\.unit\.hp - applyFriendlyDamage\(damage, blocker\.unit\.def\)\)/);
   assert.match(game, /current\.money \+ dt \* MONEY_REGEN/);
   assert.match(game, /pathIndex - BLOCK_MIN_DISTANCE - ENEMY_BODY_RADIUS/);
   assert.match(game, /胜利结算音效\.MP3/);
@@ -475,7 +480,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /burningTiles: \[\]/);
   assert.match(game, /molotovs: \[\]/);
   assert.match(game, /profile\.kind === "viola" \? VIOLA_MOLOTOV\.initialCooldown : 0/);
-  assert.match(game, /damageTicks \* applyFriendlyDamage\(VIOLA_MOLOTOV\.burnDamagePerSecond\)/);
+  assert.match(game, /damageTicks \* applyFriendlyDamage\(VIOLA_MOLOTOV\.burnDamagePerSecond, unit\.def\)/);
   assert.match(game, /existingFire\.remaining = VIOLA_MOLOTOV\.burnDuration/);
   assert.match(game, /Math\.hypot\(unit\.x - position\.x, unit\.y - position\.y\) <= VIOLA_MOLOTOV\.range/);
   assert.match(game, /highGround: level\.high\.has\(keyOf\(unit\.x, unit\.y\)\)/);

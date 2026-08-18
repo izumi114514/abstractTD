@@ -145,10 +145,24 @@
   animation-delay: -70ms;
 }
 
-/* Lv.3 大雷暴：更粗的弹道与多束闪电 */
+/* Lv.3 大雷暴：更粗的弹道、蓝紫背光与多束闪电 */
 .trace-storm {
-  height: 30px;
-  margin-top: -15px;
+  height: 44px;
+  margin-top: -22px;
+}
+.storm-glow {
+  position: absolute;
+  z-index: 1;
+  inset: -70% -10% -70% -10%;
+  display: block;
+  pointer-events: none;
+  background: radial-gradient(ellipse 85% 62% at 50% 50%, rgba(139,92,255,.52), rgba(85,216,255,.26) 46%, rgba(139,92,255,0) 74%);
+  filter: blur(7px);
+  animation: storm-glow-pulse 200ms steps(3, end) both;
+}
+@keyframes storm-glow-pulse {
+  0%, 100% { opacity: .9; transform: scale(1); }
+  45% { opacity: .35; transform: scale(.9); }
 }
 .storm-bolt {
   position: absolute;

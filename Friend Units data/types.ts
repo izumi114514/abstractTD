@@ -8,5 +8,6 @@ export type UnitCombatStats = {
   range: number;
   interval: number;
   block: number;
+  def: number;
   upgradeCost: number | null;
 };

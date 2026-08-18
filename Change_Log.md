@@ -12,6 +12,18 @@
 
 ## 2026-08-19
 
+### 04:16:43｜soyo 防御随等级成长；磁暴线圈 Lv.3 大雷暴加蓝紫背光与加粗雷电
+
+- **soyo DEF 随等级成长**：Lv.1 DEF 5 → Lv.2 DEF **10** → Lv.3 DEF **15**（`Friend Units data/soyo.ts`，`UnitCombatStats` 新增 `def` 字段；磁暴线圈保持 DEF 5/5/5）。
+- 伤害结算改为按个体防御：`applyFriendlyDamage(atk, def = FRIENDLY_DEF)`；`Unit` 增加 `def` 字段，部署时取该等级数值、升级时同步更新；敌人攻击、燃烧瓶灼烧/冲击均按单位个体 DEF 结算。
+- 战斗面板 DEF 显示跟随：部署预览（Lv.1）与选中单位（当前等级）显示对应个体 DEF；资料库我方详情同步（数据驱动自动生效）。
+- **磁暴线圈 Lv.3 大雷暴特效**（`Art Materials/Friend Units/friend-units.css`）：
+  - 弹道加粗：`.trace-storm` 高度 30px → **44px**；
+  - 新增蓝紫色**背光**元素 `.storm-glow`（径向渐变 紫 `#8b5cff` × 青 `#55d8ff` + 模糊 + 闪烁动画 `storm-glow-pulse`），渲染于主雷击之下（`app/Game.tsx` 大雷暴片段新增 `<b className="storm-glow" />`）。
+- `tests/rendered-html.test.mjs` 更新断言（soyo def 5/10/15、tower def 5、个体 DEF 结算与显示、`.storm-glow`/44px 等）。
+- 涉及：`Friend Units data/`（types/tower/soyo）、`app/Game.tsx`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 04:09:57｜主菜单新增"资料库"（我方/敌方单位图鉴）
 
 - 主菜单新增 **02 资料库**（ARCHIVE），原"设置"编号改为 **03**。

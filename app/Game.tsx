@@ -1762,7 +1762,8 @@ export function Game() {
 
   useEffect(() => {
     if (screen !== "battle" || battle.phase !== "playing") return;
-    const tickMs = 80;
+    // 逻辑帧率：33ms ≈ 30 FPS（此前 80ms 约 12.5 FPS，移动观感卡顿）
+    const tickMs = 33;
     const timer = window.setInterval(() => {
       const realDt = tickMs / 1000;
       const dt = realDt * speed * GAME_SPEED_UNIT * battleTimeScale;

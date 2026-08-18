@@ -851,12 +851,12 @@ button:focus-visible {
 .enemy-stat-card > div span:nth-child(2n) { border-right: 0; }
 .enemy-stat-card i { display: block; color: #69767b; font: normal 900 7px/1 var(--font-geist-mono), monospace; }
 .enemy-stat-card b { display: block; margin-top: 5px; font: 800 16px/1 var(--font-geist-mono), monospace; }
-.enemy-stat-card p { margin: 0; padding: 11px 13px; color: #9da7aa; font-size: 10px; line-height: 1.55; }
+.enemy-stat-card p { margin: 0; padding: 11px 13px; color: #9da7aa; font-size: 15px; line-height: 1.55; }
 .enemy-skill-note { position: relative; padding: 11px 13px 12px; border-bottom: 1px solid rgba(255,190,76,.35); background: linear-gradient(90deg, rgba(255,157,52,.14), rgba(255,92,54,.04)); }
 .enemy-skill-note::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: #ffad43; box-shadow: 0 0 9px rgba(255,173,67,.5); }
 .enemy-skill-note > span { display: block; color: #b98945; font: 800 7px/1 var(--font-geist-mono), monospace; letter-spacing: .14em; }
 .enemy-skill-note > strong { display: block; margin-top: 5px; color: #ffd77a; font-size: 14px; }
-.enemy-skill-note > p { padding: 0; margin-top: 6px; color: #c7b99b; }
+.enemy-skill-note > p { padding: 0; margin-top: 6px; color: #c7b99b; font-size: 15px; }
 
 .preview-enter-battle {
   position: relative;

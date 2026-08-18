@@ -12,6 +12,13 @@
 
 ## 2026-08-19
 
+### 01:20:36｜敌军详情描述文案与字号
+
+- cowcome（牛来）敌军描述去掉开头的"替代侦察机登场的"前缀，改为"基础敌军，移动轻快，生命与攻击较低。"（`app/Game.tsx` 的 `ENEMY_BLUEPRINTS`）。
+- 敌军详情卡片的描述文字字号由 10px 统一调大至 15px：`.enemy-stat-card p`（敌军特性描述）与 `.enemy-skill-note > p`（技能说明）同步调整（`app/globals.css`）。
+- 同步更新 `tests/rendered-html.test.mjs` 断言。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 01:18:16｜soyo 数值调整
 
 - soyo 三个等级最大生命值各 +150，阻挡数各 −1（`app/Game.tsx` 的 `UNIT_LEVEL_STATS`）：

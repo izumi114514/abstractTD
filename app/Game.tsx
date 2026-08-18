@@ -369,7 +369,7 @@ const ENEMY_BLUEPRINTS = [
     icon: "牛",
     skillName: null,
     skillDescription: null,
-    trait: "替代侦察机登场的基础敌军，移动轻快，生命与攻击较低。",
+    trait: "基础敌军，移动轻快，生命与攻击较低。",
   },
   {
     id: "raider",

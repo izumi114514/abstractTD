@@ -170,6 +170,7 @@ const ROWS = 7;
 const INITIAL_DP = 35;
 const MAX_DP = 99;
 const DP_REGEN = 1.65;
+const MONEY_REGEN = 2;
 const GAME_SPEED_UNIT = 0.5;
 const PRE_DEPLOY_TIME_SCALE = 0.1;
 const ROUTE_PREVIEW_DURATION = 1.45;
@@ -1913,7 +1914,7 @@ export function Game() {
         let waveBreak = current.waveBreak;
         let routePreview = current.routePreview;
         let spawned = current.spawned;
-        let money = current.money;
+        let money = current.money + dt * MONEY_REGEN;
         let violaSpawnCue = current.violaSpawnCue;
         let cowComeSpawnCue = current.cowComeSpawnCue;
         let cowComeDeathCue = current.cowComeDeathCue;

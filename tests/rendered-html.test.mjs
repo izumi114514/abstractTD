@@ -277,6 +277,8 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /setBriefOpen\(true\)/);
   assert.doesNotMatch(game, /legend-low|legend-high/);
   assert.match(game, /ENEMY_BODY_RADIUS = 0\.3/);
+  assert.match(game, /MONEY_REGEN = 2/);
+  assert.match(game, /current\.money \+ dt \* MONEY_REGEN/);
   assert.match(game, /pathIndex - BLOCK_MIN_DISTANCE - ENEMY_BODY_RADIUS/);
   assert.match(game, /胜利结算音效\.MP3/);
   assert.match(game, /失败音效\.MP3/);

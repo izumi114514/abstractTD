@@ -12,6 +12,12 @@
 
 ## 2026-08-18
 
+### 23:19:44｜修复启动器未自动打开浏览器
+
+- 修复 `启动游戏.bat` 自动打开浏览器失效：原实现用 PowerShell `TcpClient` 探测 `127.0.0.1:3000`，但本机 Vite 8 仅监听 IPv6 `[::1]:3000`，IPv4 连接被拒导致轮询 90 秒后静默放弃。
+- 改为后台轮询 `Invoke-WebRequest http://localhost:3000` 返回 HTTP 200 即视为就绪（双栈兼容，实测有效），再执行 `Start-Process` 打开默认浏览器；并新增"若未自动打开请手动访问"的兜底提示。
+- 验证：`powershell.exe`（5.1）轮询现存 dev 服务器，HTTP 200 检测成功并实际弹出浏览器打开游戏；生产构建、ESLint（0 错误）、自动测试 2/2 全部通过。
+
 ### 23:13:11｜一键本地运行启动器
 
 - 根目录新增 `启动游戏.bat`，用于开启游戏本地运行：自动定位 Node.js（依次探测 PATH、Program Files、本机 `D:\hclaw\node`），首次运行自动执行 `npm install`，随后启动 `npm run dev`（vinext dev，`http://localhost:3000`），后台轮询端口就绪后自动打开默认浏览器；按 Ctrl+C 停止。

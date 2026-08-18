@@ -57,11 +57,12 @@ if errorlevel 1 (
 rem ---------- 3. 启动本地开发服务器 ----------
 echo [信息] 正在启动本地开发服务器...
 echo        地址： http://localhost:3000
-echo        启动完成后将自动打开浏览器，按 Ctrl+C 可停止。
+echo        启动完成后将自动打开浏览器；若未自动打开，请手动访问上面的地址。
+echo        按 Ctrl+C 可停止。
 echo.
 
-rem 后台等待端口就绪后自动打开默认浏览器（最多等待 90 秒）
-start "" /b powershell -NoProfile -WindowStyle Hidden -Command "$port=3000;$ok=$false;for($i=0;$i -lt 90;$i++){try{$c=New-Object Net.Sockets.TcpClient;$c.Connect('127.0.0.1',$port);$c.Close();$ok=$true;break}catch{Start-Sleep -Seconds 1}};if($ok){Start-Process 'http://localhost:3000'}"
+rem 后台轮询等待游戏页面就绪后自动打开默认浏览器（Vite 可能只监听 IPv6，故用 HTTP 探测 localhost）
+start "" /b powershell -NoProfile -WindowStyle Hidden -Command "$ok=$false;for($i=0;$i -lt 45;$i++){try{$r=Invoke-WebRequest -Uri 'http://localhost:3000' -UseBasicParsing -TimeoutSec 3;if($r.StatusCode -eq 200){$ok=$true;break}}catch{};if(-not $ok){Start-Sleep -Seconds 2}};if($ok){Start-Process 'http://localhost:3000'}"
 
 call npm run dev
 

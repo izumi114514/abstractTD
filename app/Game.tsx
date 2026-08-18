@@ -1749,13 +1749,17 @@ export function Game() {
     if (
       screen !== "battle" ||
       battle.phase === "victory" ||
-      battle.phase === "defeat" ||
-      battle.phase === "paused"
+      battle.phase === "defeat"
     ) {
       if (!audio.paused) {
         audio.pause();
         audio.currentTime = 0;
       }
+      return;
+    }
+
+    if (battle.phase === "paused") {
+      audio.pause();
       return;
     }
 

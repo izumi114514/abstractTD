@@ -1037,6 +1037,7 @@ function LevelSelect({
                     <div>
                       <span><i>HP</i><b>{selectedEnemyProfile.hp}</b></span>
                       <span><i>ATK</i><b>{selectedEnemyProfile.attack}</b></span>
+                      <span><i>DEF</i><b>{ENEMY_DEF}</b></span>
                       <span><i>移速</i><b>{selectedEnemyProfile.speed.toFixed(2)}</b></span>
                       <span><i>攻速</i><b>{(1 / selectedEnemyProfile.attackInterval).toFixed(2)}/s</b></span>
                       <span><i>攻击间隔</i><b>{selectedEnemyProfile.attackInterval.toFixed(2)}s</b></span>
@@ -2969,6 +2970,7 @@ export function Game() {
               <div className="inspector-stats">
                 <span><i>HP</i>{unitStats(selectedKind).maxHp}</span>
                 <span><i>ATK</i>{unitStats(selectedKind).damage}</span>
+                <span><i>DEF</i>{FRIENDLY_DEF}</span>
                 <span><i>范围</i>{unitStats(selectedKind).range.toFixed(1)}</span>
                 <span><i>阻挡</i>{unitStats(selectedKind).block}</span>
               </div>
@@ -3010,6 +3012,7 @@ export function Game() {
               <div className="inspector-stats">
                 <span><i>HP</i>{Math.round(selectedUnitData.hp)} / {selectedUnitData.maxHp}</span>
                 <span><i>ATK</i>{selectedUnitStats.damage}</span>
+                <span><i>DEF</i>{FRIENDLY_DEF}</span>
                 <span><i>范围</i>{selectedUnitStats.range.toFixed(1)}</span>
                 <span><i>阻挡</i>{selectedUnitData.block}</span>
                 <span><i>攻速</i>{(1 / selectedUnitStats.interval).toFixed(2)}/s</span>

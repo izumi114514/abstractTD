@@ -12,6 +12,13 @@
 
 ## 2026-08-19
 
+### 02:19:58｜面板补充 DEF 数据
+
+- 敌军详情面板新增 DEF（`ENEMY_DEF = 10`），位于 ATK 之后。
+- 我方单位面板（部署预览与选中单位详情）新增 DEF（`FRIENDLY_DEF = 5`），位于 ATK 之后。
+- 涉及 `app/Game.tsx`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 02:18:44｜我方单位防御力
 
 - 我方单位新增防御力 `FRIENDLY_DEF = 5`：敌方对我方造成的伤害同样按 `ATK − DEF` 结算（`applyFriendlyDamage`，下限 1），应用于怪物近战攻击、viola 燃烧瓶落地冲击与火焰灼烧（灼烧由每秒 10 降至每秒 5）。

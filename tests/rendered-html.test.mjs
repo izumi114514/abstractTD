@@ -157,6 +157,8 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.doesNotMatch(deployDockMarkup, /unit-inspector|PRE-DEPLOY \/\/ DATA|SELECTED \/\/ LV/);
   assert.match(game, /data-grid-x/);
   assert.match(game, /<i>攻速<\/i>\{\(1 \/ selectedUnitStats\.interval\)\.toFixed\(2\)\}\/s/);
+  assert.match(game, /<i>DEF<\/i>\{FRIENDLY_DEF\}/);
+  assert.match(game, /<i>DEF<\/i><b>\{ENEMY_DEF\}<\/b>/);
   assert.match(game, /pointermove/);
   assert.match(enemyTypes, /"shuodedaoli" \| "cowcome" \| "dingdong" \| "viola" \| "dagou"/);
   for (const enemyData of [cowcome, dingdong, shuodedaoli, viola, dagou]) {

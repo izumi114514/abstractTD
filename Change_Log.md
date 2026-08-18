@@ -12,6 +12,13 @@
 
 ## 2026-08-19
 
+### 01:47:23｜viola 转场大笑语音
+
+- viola 首次濒死进入转场阶段（锁血）时，播放 `Sound Materials/viola_laugh_voice.MP3` 大笑语音（`app/Game.tsx`）。
+- 复用现有事件语音 cue 机制：`Battle.violaPhase2Cue` 在锁血触发时 +1，`useBattleEventAudio` 检测到新 cue 播放一次（支持暂停/恢复、变速同步、随"角色音效"音量、离场停止、自动播放策略拦截提示）。
+- 涉及 `app/Game.tsx`、`tests/rendered-html.test.mjs`（语音 hook 计数 6→7）。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 01:41:46｜暂停界面遮罩
 
 - 战斗暂停时新增全屏暂停遮罩（`.pause-overlay`，z-index 2000）：整层高斯模糊（`backdrop-filter: blur(7px)`）+ 半透明暗色，画面中央显示灰黑色 76px 粗体微软雅黑【已暂停】。

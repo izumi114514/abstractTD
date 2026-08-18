@@ -39,6 +39,7 @@ import soyoArtUrl from "../Art Materials/Friend Units/soyo.png?url";
 import anonSugarLaughAudioUrl from "../Sound Materials/爱音唐笑七秒钟.MP3?url";
 import anonSugarCryAudioUrl from "../Sound Materials/爱音唐哭.MP3?url";
 import violaSpawnAudioUrl from "../Sound Materials/Viola语音1.MP3?url";
+import violaLaughVoiceAudioUrl from "../Sound Materials/viola_laugh_voice.MP3?url";
 import cowComeSpawnAudioUrl from "../Sound Materials/牛来.MP3?url";
 import cowComeDeathAudioUrl from "../Sound Materials/牛来妈妈.MP3?url";
 import shuodedaoliSpawnAudioUrl from "../Sound Materials/说的道理1.MP3?url";
@@ -160,6 +161,7 @@ type Battle = {
   spawned: number;
   defeated: number;
   violaSpawnCue: number;
+  violaPhase2Cue: number;
   cowComeSpawnCue: number;
   cowComeDeathCue: number;
   shuodedaoliSpawnCue: number;
@@ -519,6 +521,7 @@ function freshBattle(level: Level): Battle {
     spawned: 0,
     defeated: 0,
     violaSpawnCue: 0,
+    violaPhase2Cue: 0,
     cowComeSpawnCue: 0,
     cowComeDeathCue: 0,
     shuodedaoliSpawnCue: 0,
@@ -1482,6 +1485,7 @@ export function Game() {
   const guardianAudioRef = useRef<HTMLAudioElement | null>(null);
   const guardianCryAudioRef = useRef<HTMLAudioElement | null>(null);
   const violaAudioRef = useRef<HTMLAudioElement | null>(null);
+  const violaPhase2AudioRef = useRef<HTMLAudioElement | null>(null);
   const cowComeSpawnAudioRef = useRef<HTMLAudioElement | null>(null);
   const cowComeDeathAudioRef = useRef<HTMLAudioElement | null>(null);
   const shuodedaoliSpawnAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -1490,6 +1494,7 @@ export function Game() {
   const defeatAudioRef = useRef<HTMLAudioElement | null>(null);
   const guardianAudioPausedByBattleRef = useRef(false);
   const violaAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
+  const violaPhase2AudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
   const cowComeSpawnAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
   const cowComeDeathAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
   const shuodedaoliSpawnAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
@@ -1505,6 +1510,7 @@ export function Game() {
       guardianAudioRef.current,
       guardianCryAudioRef.current,
       violaAudioRef.current,
+      violaPhase2AudioRef.current,
       cowComeSpawnAudioRef.current,
       cowComeDeathAudioRef.current,
       shuodedaoliSpawnAudioRef.current,
@@ -1540,6 +1546,7 @@ export function Game() {
     const guardianAudio = new Audio(anonSugarLaughAudioUrl);
     const guardianCryAudio = new Audio(anonSugarCryAudioUrl);
     const violaAudio = new Audio(violaSpawnAudioUrl);
+    const violaPhase2Audio = new Audio(violaLaughVoiceAudioUrl);
     const cowComeSpawnAudio = new Audio(cowComeSpawnAudioUrl);
     const cowComeDeathAudio = new Audio(cowComeDeathAudioUrl);
     const shuodedaoliSpawnAudio = new Audio(shuodedaoliSpawnAudioUrl);
@@ -1549,6 +1556,7 @@ export function Game() {
     guardianAudio.preload = "auto";
     guardianCryAudio.preload = "auto";
     violaAudio.preload = "auto";
+    violaPhase2Audio.preload = "auto";
     cowComeSpawnAudio.preload = "auto";
     cowComeDeathAudio.preload = "auto";
     shuodedaoliSpawnAudio.preload = "auto";
@@ -1563,6 +1571,7 @@ export function Game() {
       guardianAudio,
       guardianCryAudio,
       violaAudio,
+      violaPhase2Audio,
       cowComeSpawnAudio,
       cowComeDeathAudio,
       shuodedaoliSpawnAudio,
@@ -1577,6 +1586,7 @@ export function Game() {
     guardianAudioRef.current = guardianAudio;
     guardianCryAudioRef.current = guardianCryAudio;
     violaAudioRef.current = violaAudio;
+    violaPhase2AudioRef.current = violaPhase2Audio;
     cowComeSpawnAudioRef.current = cowComeSpawnAudio;
     cowComeDeathAudioRef.current = cowComeDeathAudio;
     shuodedaoliSpawnAudioRef.current = shuodedaoliSpawnAudio;
@@ -1590,6 +1600,7 @@ export function Game() {
       guardianAudio.pause();
       guardianCryAudio.pause();
       violaAudio.pause();
+      violaPhase2Audio.pause();
       cowComeSpawnAudio.pause();
       cowComeDeathAudio.pause();
       shuodedaoliSpawnAudio.pause();
@@ -1600,6 +1611,7 @@ export function Game() {
       guardianAudioRef.current = null;
       guardianCryAudioRef.current = null;
       violaAudioRef.current = null;
+      violaPhase2AudioRef.current = null;
       cowComeSpawnAudioRef.current = null;
       cowComeDeathAudioRef.current = null;
       shuodedaoliSpawnAudioRef.current = null;
@@ -1623,6 +1635,7 @@ export function Game() {
       guardianAudioRef.current,
       guardianCryAudioRef.current,
       violaAudioRef.current,
+      violaPhase2AudioRef.current,
       cowComeSpawnAudioRef.current,
       cowComeDeathAudioRef.current,
       shuodedaoliSpawnAudioRef.current,
@@ -1636,6 +1649,7 @@ export function Game() {
     [
       guardianAudioRef.current,
       violaAudioRef.current,
+      violaPhase2AudioRef.current,
       cowComeSpawnAudioRef.current,
       cowComeDeathAudioRef.current,
       shuodedaoliSpawnAudioRef.current,
@@ -1782,6 +1796,16 @@ export function Game() {
     "蓝门突破语音继续播放失败，请检查浏览器声音权限",
     setNotice,
   );
+  useBattleEventAudio(
+    violaPhase2AudioRef,
+    battle.violaPhase2Cue,
+    battle.phase,
+    screen === "battle",
+    violaPhase2AudioCueStateRef,
+    "薇欧拉进入转场；笑声被浏览器的自动播放策略拦截",
+    "薇欧拉转场笑声继续播放失败，请检查浏览器声音权限",
+    setNotice,
+  );
 
   const tacticalSlowMotionActive =
     battle.phase === "playing" &&
@@ -1816,6 +1840,7 @@ export function Game() {
     setNotice(`初始 ${INITIAL_DP} DP · ×1 每秒恢复 ${(DP_REGEN * GAME_SPEED_UNIT).toFixed(2)} DP · 击杀敌人获得资金`);
     guardianAudioPausedByBattleRef.current = false;
     violaAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
+    violaPhase2AudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     cowComeSpawnAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     cowComeDeathAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     shuodedaoliSpawnAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
@@ -1840,6 +1865,7 @@ export function Game() {
     draggingKindRef.current = null;
     dragOriginRef.current = null;
     violaAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
+    violaPhase2AudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     cowComeSpawnAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     cowComeDeathAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     shuodedaoliSpawnAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
@@ -1946,6 +1972,7 @@ export function Game() {
         let spawned = current.spawned;
         let money = current.money + dt * MONEY_REGEN;
         let violaSpawnCue = current.violaSpawnCue;
+        let violaPhase2Cue = current.violaPhase2Cue;
         let cowComeSpawnCue = current.cowComeSpawnCue;
         let cowComeDeathCue = current.cowComeDeathCue;
         let shuodedaoliSpawnCue = current.shuodedaoliSpawnCue;
@@ -2156,6 +2183,7 @@ export function Game() {
             enemy.hp = 1;
             enemy.phase = 1;
             enemy.phaseTimer = VIOLA_PHASE2.transformingDuration;
+            violaPhase2Cue += 1;
             return true;
           }
           if (enemy.hp <= 0) {
@@ -2323,6 +2351,7 @@ export function Game() {
           spawned,
           defeated,
           violaSpawnCue,
+          violaPhase2Cue,
           cowComeSpawnCue,
           cowComeDeathCue,
           shuodedaoliSpawnCue,

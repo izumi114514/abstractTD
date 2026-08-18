@@ -283,6 +283,10 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /胜利结算音效\.MP3/);
   assert.match(game, /失败音效\.MP3/);
   assert.match(game, /if \(battle\.phase === "victory"\) \{\s*const audio = victoryAudioRef\.current;/s);
+  assert.match(game, /viola_laugh_voice\.MP3/);
+  assert.match(game, /violaPhase2AudioRef/);
+  assert.match(game, /battle\.violaPhase2Cue/);
+  assert.match(game, /violaPhase2Cue \+= 1/);
   assert.match(game, /else if \(battle\.phase === "defeat"\) \{\s*const audio = defeatAudioRef\.current;/s);
   assert.match(game, /aria-label="系统音效音量"/);
   assert.match(game, /victoryAudioRef\.current\.volume = audioSettings\.system \/ 100/);
@@ -354,7 +358,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /shuodedaoliSpawnCue/);
   assert.match(game, /violaSpawnCue/);
   assert.match(game, /gateBreachCue/);
-  assert.equal((game.match(/useBattleEventAudio\(/g) ?? []).length, 6);
+  assert.equal((game.match(/useBattleEventAudio\(/g) ?? []).length, 7);
   assert.match(game, /if \(!battleActive \|\| phase === "paused" \|\| cue <= cueStateRef\.current\.lastCue\) return/);
   assert.match(game, /if \(!battleActive\) \{\s*cueStateRef\.current\.pausedByBattle = false;\s*audio\.pause\(\);\s*return;/s);
   assert.match(game, /if \(screen !== "battle" \|\| battle\.phase !== "playing"\) return/);

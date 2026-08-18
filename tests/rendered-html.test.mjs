@@ -112,6 +112,8 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /\{ maxHp: 810, damage: 30, range: 1\.36, interval: 0\.5, block: 3/);
   assert.match(game, /\{ maxHp: 1014, damage: 38, range: 1\.48, interval: 0\.44, block: 3/);
   assert.match(game, /ENEMY_DEF = 10/);
+  assert.match(game, /FRIENDLY_DEF = 5/);
+  assert.match(game, /const applyFriendlyDamage = \(atk: number\) => Math\.max\(1, atk - FRIENDLY_DEF\)/);
   assert.match(game, /const applyEnemyDamage = \(atk: number\) => Math\.max\(1, atk - ENEMY_DEF\)/);
   assert.match(game, /DAMAGE_NUMBER_DURATION = 0\.3/);
   assert.match(game, /className="damage-number"/);
@@ -293,7 +295,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(globals, /\.bgm-track-select/);
   assert.match(game, /被阻挡时优先攻击阻挡自己的目标/);
   assert.match(game, /unit\.id === enemy\.blockedByUnitId/);
-  assert.match(game, /blocker\.unit\.hp - damage/);
+  assert.match(game, /blocker\.unit\.hp = Math\.max\(0, blocker\.unit\.hp - applyFriendlyDamage\(damage\)\)/);
   assert.match(game, /current\.money \+ dt \* MONEY_REGEN/);
   assert.match(game, /pathIndex - BLOCK_MIN_DISTANCE - ENEMY_BODY_RADIUS/);
   assert.match(game, /胜利结算音效\.MP3/);
@@ -430,7 +432,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /burningTiles: \[\]/);
   assert.match(game, /molotovs: \[\]/);
   assert.match(game, /profile\.kind === "viola" \? VIOLA_MOLOTOV\.initialCooldown : 0/);
-  assert.match(game, /damageTicks \* VIOLA_MOLOTOV\.burnDamagePerSecond/);
+  assert.match(game, /damageTicks \* applyFriendlyDamage\(VIOLA_MOLOTOV\.burnDamagePerSecond\)/);
   assert.match(game, /existingFire\.remaining = VIOLA_MOLOTOV\.burnDuration/);
   assert.match(game, /Math\.hypot\(unit\.x - position\.x, unit\.y - position\.y\) <= VIOLA_MOLOTOV\.range/);
   assert.match(game, /highGround: level\.high\.has\(keyOf\(unit\.x, unit\.y\)\)/);

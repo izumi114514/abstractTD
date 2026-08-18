@@ -272,6 +272,8 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /--hp-cells/);
   assert.match(game, /Math\.round\(enemy\.hp \/ 10\)/);
   assert.match(game, /Math\.round\(unit\.hp \/ 10\)/);
+  assert.match(game, /ENEMY_BODY_RADIUS = 0\.3/);
+  assert.match(game, /pathIndex - BLOCK_MIN_DISTANCE - ENEMY_BODY_RADIUS/);
   assert.match(friendStyles, /\.attack-effect-layer[^}]*z-index: var\(--layer-effects, 999\)/s);
   assert.match(globals, /\.map-tile[^}]*z-index: var\(--layer-map, 1\)/s);
   assert.match(globals, /\.route-preview-layer[^}]*z-index: var\(--layer-effects, 999\)/s);

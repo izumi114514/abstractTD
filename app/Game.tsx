@@ -212,7 +212,8 @@ const CANDY_HIT_RADIUS = 0.55;
 // 敌方防御力：我方对其造成伤害时按 ATK - DEF 结算（下限 1）；受击红字停留时长
 const ENEMY_DEF = 10;
 const DAMAGE_NUMBER_DURATION = 0.3;
-const applyEnemyDamage = (atk: number, def: number = ENEMY_DEF) => Math.max(1, atk - def);
+const applyEnemyDamage = (atk: number, def: number = ENEMY_DEF) =>
+  Math.max(1, atk - (Number.isFinite(def) ? def : ENEMY_DEF));
 // 我方防御力：敌方对我方造成伤害时同样按 ATK - DEF 结算（下限 1）
 const FRIENDLY_DEF = 5;
 const applyFriendlyDamage = (atk: number) => Math.max(1, atk - FRIENDLY_DEF);

@@ -12,6 +12,12 @@
 
 ## 2026-08-19
 
+### 03:13:24｜修复 viola 二阶段伤害 NaN 并重新打包 v1.1
+
+- 修复 viola 二阶段受击红字显示 `-NaN HP`：`applyEnemyDamage` 对防御力增加 `Number.isFinite` 兜底（防御异常时回退 `ENEMY_DEF`），杜绝 `atk - undefined = NaN`；同时确认敌人个体 `def` 字段在生成时已初始化（`def: ENEMY_DEF`）。
+- 原 `-NaN` 源于运行旧构建（旧 exe/旧缓存 bundle 中无 `def` 字段）；已重新打包 `D:\Coding\Agent乐园\抽象塔防demo v1.1.exe`（SHA256 `7AF55FAC...17FE`，含最新出怪、viola 数值与防御逻辑）。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过；桌面资源构建与 electron-builder portable 打包成功。
+
 ### 03:00:19｜FBFQ-01 出怪重排与 viola 数值强化
 
 - FBFQ-01 出怪调整（`map/op-01.ts`）：

@@ -114,7 +114,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /ENEMY_DEF = 10/);
   assert.match(game, /FRIENDLY_DEF = 5/);
   assert.match(game, /const applyFriendlyDamage = \(atk: number\) => Math\.max\(1, atk - FRIENDLY_DEF\)/);
-  assert.match(game, /const applyEnemyDamage = \(atk: number, def: number = ENEMY_DEF\) => Math\.max\(1, atk - def\)/);
+  assert.match(game, /Number\.isFinite\(def\) \? def : ENEMY_DEF/);
   assert.match(game, /DAMAGE_NUMBER_DURATION = 0\.3/);
   assert.match(game, /className="damage-number"/);
   assert.match(game, /hitDamageTimer \* 1000/);

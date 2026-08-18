@@ -858,6 +858,7 @@ button:focus-visible {
 .enemy-portrait-cowcome > i { background-image: var(--art-enemy-cowcome); }
 .enemy-portrait-dingdong > i { background-image: var(--art-enemy-dingdong-chicken); }
 .enemy-portrait-shuodedaoli > i { background-image: var(--art-enemy-shuodedaoli); }
+.enemy-portrait-shuodedaoli_stone > i { background-image: var(--art-enemy-shuodedaoli-stone1); }
 .enemy-portrait-dagou > i { background-image: var(--art-enemy-dagou-closed); }
 .enemy-portrait-viola > i {
   inset: -8px auto auto 50%;

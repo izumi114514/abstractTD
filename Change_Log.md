@@ -12,6 +12,14 @@
 
 ## 2026-08-19
 
+### 03:37:31｜补全"说的道理-石"敌军详情立绘
+
+- 敌军情报详情页立绘（`enemy-portrait-frame`）此前缺少 `.enemy-portrait-shuodedaoli_stone` 规则，导致"说的道理-石"详情无立绘（其余五种敌人均有）。
+- `app/globals.css` 新增 `.enemy-portrait-shuodedaoli_stone > i { background-image: var(--art-enemy-shuodedaoli-stone1); }`，与敌人种类渲染共用同一素材。
+- `tests/rendered-html.test.mjs` 新增断言（立绘规则必须存在），防止后续新增敌人再次漏配立绘。
+- 涉及：`app/globals.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 03:36:24｜修复 FBFQ-01 出怪 ID：shuodedaoli-stone → shuodedaoli_stone
 
 - 修复 FBFQ-01 第三波出怪 ID 拼写错误：`"shuodedaoli-stone"`（连字符）→ `"shuodedaoli_stone"`（下划线，与 `EnemyKind` 联合类型一致）。

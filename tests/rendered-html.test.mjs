@@ -538,6 +538,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /className=\{`enemy-portrait-frame enemy-portrait-\$\{selectedEnemyProfile\.kind\}`\}/);
   assert.match(game, /aria-label=\{`\$\{selectedEnemyProfile\.name\}敌军立绘`\}/);
   assert.match(globals, /\.enemy-portrait-frame\s*\{[^}]*height: 86px;[^}]*overflow: hidden;/s);
+  assert.match(globals, /\.enemy-portrait-shuodedaoli_stone > i \{ background-image: var\(--art-enemy-shuodedaoli-stone1\);/);
   assert.match(globals, /\.enemy-type-list strong[^}]*font-size: 15px;[^}]*font-weight: 900;[^}]*line-height: 1\.2;/s);
   assert.match(globals, /\.enemy-type-list small[^}]*font-size: 12px;[^}]*font-weight: 700;[^}]*line-height: 1\.2;/s);
   assert.match(globals, /\.enemy-portrait-cowcome > i[^}]*var\(--art-enemy-cowcome\)/s);

@@ -2092,7 +2092,13 @@ export function Game() {
       );
       return;
     }
-    if (!selectedKind) return;
+    if (!selectedKind) {
+      if (selectedUnit !== null) {
+        setSelectedUnit(null);
+        setNotice("已取消单位检视");
+      }
+      return;
+    }
 
     if (!canDeployDuring(battle.phase)) {
       setNotice("行动尚未开始，当前仅可查看单位资料");

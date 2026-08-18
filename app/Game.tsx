@@ -1305,7 +1305,22 @@ function GameMap({
                     <i className="enemy-body"><b /></i>
                   </>
                 )}
-                <span className="enemy-hp"><i style={{ width: `${(enemy.hp / enemy.maxHp) * 100}%` }} /></span>
+                <span
+                  className="enemy-hp"
+                  style={
+                    {
+                      "--hp-cells": `${Math.max(1, Math.round(enemy.maxHp / 10))}`,
+                    } as CSSProperties
+                  }
+                >
+                  <i
+                    style={{
+                      width: `${
+                        (Math.round(enemy.hp / 10) / Math.max(1, Math.round(enemy.maxHp / 10))) * 100
+                      }%`,
+                    }}
+                  />
+                </span>
               </span>
             );
           })}
@@ -1347,12 +1362,21 @@ function GameMap({
             <span
               key={`friendly-hp-${unit.id}`}
               className="friendly-hp"
-              style={{
-                left: `${((unit.x + 0.5) / COLS) * 100}%`,
-                top: `${((unit.y + 0.04) / ROWS) * 100}%`,
-              }}
+              style={
+                {
+                  left: `${((unit.x + 0.5) / COLS) * 100}%`,
+                  top: `${((unit.y + 0.04) / ROWS) * 100}%`,
+                  "--hp-cells": `${Math.max(1, Math.round(unit.maxHp / 10))}`,
+                } as CSSProperties
+              }
             >
-              <i style={{ width: `${Math.max(0, (unit.hp / unit.maxHp) * 100)}%` }} />
+              <i
+                style={{
+                  width: `${
+                    (Math.round(unit.hp / 10) / Math.max(1, Math.round(unit.maxHp / 10))) * 100
+                  }%`,
+                }}
+              />
             </span>
           ))}
         </div>

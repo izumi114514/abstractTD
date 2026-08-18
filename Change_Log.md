@@ -12,6 +12,14 @@
 
 ## 2026-08-18
 
+### 23:56:38｜血条细分格子与平滑掉落动画
+
+- 怪物与我方单位血条改为"每 10 HP 一格"的细分刻度：刻度线由血条容器的 `::after` 覆盖层绘制（`repeating-linear-gradient`，间距 `calc(100% / var(--hp-cells))`），刻度固定在全长坐标上、不随血量收缩；格数 = `Math.round(最大HP / 10)`（不足 10 HP 四舍五入），通过 CSS 变量 `--hp-cells` 按单位传入。
+- 血条填充宽度改为按格数计算：`Math.round(当前HP / 10) / Math.round(最大HP / 10)`，血条以整格为单位掉落。
+- 血条掉血改为 0.3s 匀速渐变：敌方 `.enemy-hp i` 与友方 `.friendly-hp i` 的 `transition` 统一为 `width 300ms linear`（原分别为 100ms ease、120ms ease）。
+- 涉及 `app/Game.tsx`（敌方/友方血条渲染）、`Art Materials/enemy/enemy.css`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`（新增血条刻度与过渡断言）。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 23:50:36｜糖果放大与战斗帧率提升
 
 - 糖果视觉尺寸由 0.5 格放大至 0.65 格（约 +30%），见 `Art Materials/effects/effects.css` 的 `.candy-projectile`。

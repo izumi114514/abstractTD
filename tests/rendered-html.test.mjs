@@ -265,6 +265,13 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(friendStyles, /\.friendly-hp-layer/);
   assert.match(friendStyles, /\.friendly-unit-layer[^}]*z-index: var\(--layer-friendly, 3\)/s);
   assert.match(friendStyles, /\.friendly-hp-layer[^}]*z-index: var\(--layer-effects, 999\)/s);
+  assert.match(friendStyles, /\.friendly-hp::after/);
+  assert.match(friendStyles, /\.friendly-hp i[^}]*transition: width 300ms linear/s);
+  assert.match(enemyStyles, /\.enemy-hp::after/);
+  assert.match(enemyStyles, /\.enemy-hp i[^}]*transition: width 300ms linear/s);
+  assert.match(game, /--hp-cells/);
+  assert.match(game, /Math\.round\(enemy\.hp \/ 10\)/);
+  assert.match(game, /Math\.round\(unit\.hp \/ 10\)/);
   assert.match(friendStyles, /\.attack-effect-layer[^}]*z-index: var\(--layer-effects, 999\)/s);
   assert.match(globals, /\.map-tile[^}]*z-index: var\(--layer-map, 1\)/s);
   assert.match(globals, /\.route-preview-layer[^}]*z-index: var\(--layer-effects, 999\)/s);

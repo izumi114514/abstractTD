@@ -1073,6 +1073,7 @@ i.currency-coin {
 .battle-slow-motion .viola-walker { animation-duration: 6.8s; }
 .battle-slow-motion .enemy-kind-viola.enemy-attacking .viola-walker { animation-duration: 6.8s, 3s; }
 .battle-slow-motion .enemy-kind-viola.enemy-skill-active .viola-walker { animation-duration: 6.8s, 5.5s; }
+.battle-slow-motion .viola-laugh-sprite { animation-duration: 6s; }
 .battle-speed-2 .molotov-projectile > i { animation-duration: 300ms; }
 .battle-slow-motion.battle-speed-1 .molotov-projectile > i { animation-duration: 6s; }
 .battle-slow-motion.battle-speed-2 .molotov-projectile > i { animation-duration: 3s; }

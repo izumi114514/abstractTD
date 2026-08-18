@@ -26,3 +26,10 @@ export const VIOLA_MOLOTOV = {
   burnDamagePerSecond: 10,
   impactDamage: 50,
 } as const;
+
+export const VIOLA_PHASE2 = {
+  transformingDuration: 5,
+  healDuration: 0.5,
+  laughFrameInterval: 0.2,
+  attackMultiplier: 2,
+} as const;

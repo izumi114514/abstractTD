@@ -15,6 +15,10 @@ import {
 import dagouClosedArtUrl from "../Art Materials/enemy/dagou-closed.png?url";
 import dagouOpenArtUrl from "../Art Materials/enemy/dagou-open.png?url";
 import violaWalkArtUrl from "../Art Materials/enemy/viola-walk.png?url";
+import violaAngryArtUrl from "../Art Materials/enemy/viola-angry.png?url";
+import violaLaugh01ArtUrl from "../Art Materials/enemy/viola-laugh01.png?url";
+import violaLaugh02ArtUrl from "../Art Materials/enemy/viola-laugh02.png?url";
+import violaLaugh03ArtUrl from "../Art Materials/enemy/viola-laugh03.png?url";
 import cowComeArtUrl from "../Art Materials/enemy/CowCome.png?url";
 import dingdongChickenArtUrl from "../Art Materials/enemy/dingdong_Chicken.png?url";
 import kangarooStrikeArtUrl from "../Art Materials/enemy/kangaroo strike.png?url";
@@ -97,6 +101,9 @@ type Enemy = {
   molotovCooldown: number;
   blockedByUnitId: number | null;
   reward: number;
+  /** viola 二阶段：0 普通、1 转场（锁血 1）、2 二阶段（回满并强化） */
+  phase: 0 | 1 | 2;
+  phaseTimer: number;
 };
 
 type EnemyProfile = {
@@ -270,6 +277,10 @@ const BATTLE_ART_STYLE = {
   "--art-environment-high": `url("${highTileArtUrl}")`,
   "--art-environment-low": `url("${lowTileArtUrl}")`,
   "--art-enemy-viola": `url("${violaWalkArtUrl}")`,
+  "--art-enemy-viola-angry": `url("${violaAngryArtUrl}")`,
+  "--art-enemy-viola-laugh-01": `url("${violaLaugh01ArtUrl}")`,
+  "--art-enemy-viola-laugh-02": `url("${violaLaugh02ArtUrl}")`,
+  "--art-enemy-viola-laugh-03": `url("${violaLaugh03ArtUrl}")`,
   "--art-enemy-dagou-closed": `url("${dagouClosedArtUrl}")`,
   "--art-enemy-dagou-open": `url("${dagouOpenArtUrl}")`,
   "--art-enemy-cowcome": `url("${cowComeArtUrl}")`,
@@ -1336,7 +1347,16 @@ function GameMap({
                 ) : enemy.kind === "dingdong" ? (
                   <i className="dingdong-chicken-sprite" />
                 ) : enemy.kind === "viola" ? (
-                  <i className="viola-walker" />
+                  enemy.phase === 1 ? (
+                    <>
+                      <i className="viola-angry-sprite" />
+                      <i className="viola-shadow-aura" />
+                    </>
+                  ) : enemy.phase === 2 ? (
+                    <i className="viola-laugh-sprite" />
+                  ) : (
+                    <i className="viola-walker" />
+                  )
                 ) : enemy.kind === "dagou" ? (
                   <i className="dagou-sprite" />
                 ) : enemy.kind === "shuodedaoli" ? (
@@ -1929,12 +1949,33 @@ export function Game() {
             molotovCooldown: profile.kind === "viola" ? VIOLA_MOLOTOV.initialCooldown : 0,
             blockedByUnitId: null,
             reward: profile.reward,
+            phase: 0,
+            phaseTimer: 0,
           });
           if (profile.kind === "viola") violaSpawnCue += 1;
           if (profile.kind === "cowcome") cowComeSpawnCue += 1;
           if (profile.kind === "shuodedaoli") shuodedaoliSpawnCue += 1;
           spawnedInWave += 1;
           spawned += 1;
+        }
+
+        // viola 二阶段：转场计时 → 进入二阶段（攻击翻倍、血量回满）
+        for (const enemy of enemies) {
+          if (enemy.kind !== "viola") continue;
+          if (enemy.phase === 1) {
+            enemy.phaseTimer -= dt;
+            if (enemy.phaseTimer <= 0) {
+              enemy.phase = 2;
+              enemy.phaseTimer = VIOLA_PHASE2.healDuration;
+              enemy.attack *= VIOLA_PHASE2.attackMultiplier;
+            }
+          } else if (enemy.phase === 2 && enemy.hp < enemy.maxHp) {
+            // 二阶段开始 0.5s 内血量从 1 逐渐回满
+            enemy.hp = Math.min(
+              enemy.maxHp,
+              enemy.hp + (enemy.maxHp - 1) * (dt / VIOLA_PHASE2.healDuration),
+            );
+          }
         }
 
         const units = current.units.map((unit) => ({
@@ -2074,6 +2115,18 @@ export function Game() {
 
         let defeated = current.defeated;
         const alive = enemies.filter((enemy) => {
+          if (enemy.kind === "viola" && enemy.phase === 1) {
+            // 转场阶段：锁血 1，不死亡
+            enemy.hp = Math.max(1, enemy.hp);
+            return true;
+          }
+          if (enemy.hp <= 0 && enemy.kind === "viola" && enemy.phase === 0) {
+            // viola 首次濒死：锁血 1 进入转场阶段（5 秒）
+            enemy.hp = 1;
+            enemy.phase = 1;
+            enemy.phaseTimer = VIOLA_PHASE2.transformingDuration;
+            return true;
+          }
           if (enemy.hp <= 0) {
             defeated += 1;
             money += enemy.reward;
@@ -2084,7 +2137,7 @@ export function Game() {
         });
 
         for (const enemy of alive) {
-          if (enemy.kind !== "viola" || enemy.molotovCooldown > 0) continue;
+          if (enemy.kind !== "viola" || enemy.molotovCooldown > 0 || enemy.phase !== 0) continue;
           const position = pointAt(enemyPath(level, enemy), enemy.progress);
           const target = units
             .filter((unit) => unit.hp > 0)
@@ -2178,7 +2231,7 @@ export function Game() {
             }
 
             const reachedBlocker = enemy.progress >= stopProgress - 0.005;
-            if (reachedBlocker && enemy.attackCooldown <= 0 && blocker.unit.hp > 0) {
+            if (reachedBlocker && enemy.attackCooldown <= 0 && blocker.unit.hp > 0 && enemy.phase !== 1) {
               const enemyStats = ENEMY_STATS[enemy.kind];
               let damage = enemy.attack;
               let attackAnimationDuration = enemyStats.attackAnimationDuration;

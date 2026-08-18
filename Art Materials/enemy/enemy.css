@@ -221,6 +221,50 @@
   58% { transform: translate(13%, -7%) rotate(11deg) scale(1.08); filter: brightness(1.45) drop-shadow(7px -4px 5px #ff8a36); }
   78% { transform: translate(5%, 1%) rotate(3deg) scale(1.02); }
 }
+
+/* viola 转场阶段：愤怒立绘 + 阴沉黑气 */
+.viola-angry-sprite {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background-image: var(--art-enemy-viola-angry);
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center bottom;
+  animation: viola-angry-pulse 900ms ease-in-out infinite;
+}
+@keyframes viola-angry-pulse {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.05); filter: brightness(1.3) saturate(1.25); }
+}
+.viola-shadow-aura {
+  position: absolute;
+  z-index: 0;
+  inset: -18% -12%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 62%, rgba(24,9,32,.55), rgba(9,3,16,.78) 55%, transparent 78%);
+  filter: blur(7px);
+  animation: viola-aura-sway 1.6s ease-in-out infinite alternate;
+}
+@keyframes viola-aura-sway {
+  from { transform: translateY(2%) scale(.97); opacity: .72; }
+  to { transform: translateY(-5%) scale(1.05); opacity: 1; }
+}
+/* viola 二阶段：大笑立绘三帧循环（每 0.2s 一张） */
+.viola-laugh-sprite {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center bottom;
+  animation: viola-laugh-frames 600ms steps(1, end) infinite;
+}
+@keyframes viola-laugh-frames {
+  0%, 32.99% { background-image: var(--art-enemy-viola-laugh-01); }
+  33%, 65.99% { background-image: var(--art-enemy-viola-laugh-02); }
+  66%, 100% { background-image: var(--art-enemy-viola-laugh-03); }
+}
 .enemy-kind-dagou {
   width: calc(100% / 12 * 1.15);
   height: calc(100% / 7 * .98);

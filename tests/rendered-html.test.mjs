@@ -413,6 +413,16 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(viola, /baseHp: 287/);
   assert.match(viola, /hpPerMapLevel: 32/);
   assert.match(viola, /impactDamage: 50/);
+  assert.match(viola, /VIOLA_PHASE2/);
+  assert.match(viola, /transformingDuration: 5/);
+  assert.match(game, /viola-angry-sprite/);
+  assert.match(game, /viola-laugh-sprite/);
+  assert.match(game, /viola-shadow-aura/);
+  assert.match(game, /VIOLA_PHASE2\.transformingDuration/);
+  assert.match(game, /enemy\.phase !== 0/);
+  assert.match(enemyStyles, /\.viola-shadow-aura/);
+  assert.match(enemyStyles, /@keyframes viola-laugh-frames/);
+  assert.match(enemyStyles, /--art-enemy-viola-angry/);
   assert.match(game, /VIOLA_MOLOTOV\.impactDamage/);
   assert.match(game, /\[x \+ 1, y\],\s*\[x - 1, y\],\s*\[x, y \+ 1\],\s*\[x, y - 1\]/s);
   assert.match(viola, /attack: 29/);

@@ -12,6 +12,15 @@
 
 ## 2026-08-19
 
+### 01:14:18｜viola 濒死转场与二阶段
+
+- viola 首次濒死（HP 归零）不再死亡：锁血为 1 点进入【转场阶段】（`Enemy.phase: 0 普通 / 1 转场 / 2 二阶段`）：
+  - 转场期间不攻击、不投掷燃烧瓶，立绘切换为 `Art Materials/enemy/viola-angry.png`，身后渲染阴沉黑气特效（`.viola-shadow-aura`，径向渐变 + 模糊 + 浮动动画），持续 5 秒。
+- 5 秒后进入二阶段：攻击力提升 100%（`VIOLA_PHASE2.attackMultiplier = 2`），血量在 0.5 秒内从 1 逐渐回满（血条配合 300ms 渐变平滑上升）；立绘循环播放 `viola-laugh01/02/03.png`（每 0.2 秒一张，600ms 循环）；不投掷燃烧瓶。
+- 数值配置位于 `Enemy data/viola.ts`（`VIOLA_PHASE2`）；转场结束才算击杀（奖励与击杀数在二阶段死亡时结算）。
+- 涉及 `app/Game.tsx`（阶段状态机、锁血、回血、渲染切换）、`Art Materials/enemy/enemy.css`（愤怒/黑气/大笑动画）、`app/globals.css`（慢动作下大笑帧率）、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 01:08:19｜单位详情新增攻速
 
 - 场上选中单位的详情面板统计区新增【攻速】项：显示每秒攻击次数 `(1 / 攻击间隔).toFixed(2)/s`（四舍五入到小数点后 2 位），如磁暴线圈 Lv.1 显示 1.39/s、soyo Lv.1 显示 1.79/s。

@@ -12,6 +12,13 @@
 
 ## 2026-08-19
 
+### 00:21:12｜浏览器打开即全屏且画布不再超出
+
+- 修复浏览器打开时 1080p 画布上下超出的问题：`GameViewport` 的缩放比例改为在 `useLayoutEffect` 中同步计算（浏览器绘制前即设置正确值，首帧不再以未缩放状态溢出），并新增 `fullscreenchange`、`orientationchange` 监听，窗口缩放/全屏切换/屏幕旋转时即时重新适配。
+- 浏览器环境首次用户交互（点击或按键）自动进入网页全屏，进入后视口变化会立即触发缩放重算，无需手动缩放调整；Electron 桌面版由窗口管理尺寸，不执行自动全屏。
+- 同步更新 `tests/rendered-html.test.mjs` 断言。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 00:18:15｜游戏更名为赤石塔防
 
 - 游戏名称由"抽象mrfz"改为"赤石塔防"：主菜单标题（`app/Game.tsx`）、页面标题与 OpenGraph（`app/layout.tsx`）、Electron 桌面窗口标题（`desktop/index.html`）全部更新；英文副标题 "abstract tower defence" 保持不变。

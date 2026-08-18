@@ -292,6 +292,9 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(globals, /\.battle-unit-panel\s*\{[^}]*position: absolute;[^}]*right: clamp\(18px, 2cqw, 40px\);[^}]*width: clamp\(290px, 17cqw, 340px\)/s);
   assert.match(globals, /\.game-viewport-canvas[^}]*width: 1920px;[^}]*height: 1080px;[^}]*container: game \/ size;[^}]*scale\(var\(--game-viewport-scale, 1\)\)/s);
   assert.match(game, /Math\.min\(window\.innerWidth \/ 1920, window\.innerHeight \/ 1080\)/);
+  assert.match(game, /useLayoutEffect/);
+  assert.match(game, /window\.addEventListener\("fullscreenchange", updateScale\)/);
+  assert.match(game, /requestFullscreen/);
   assert.match(game, /toGamePoint\(event\.clientX, event\.clientY\)/);
   assert.match(globals, /\.battle-unit-panel \.unit-inspector[^}]*min-height: 300px/s);
   assert.match(globals, /\.battle-unit-panel \.unit-inspector[^}]*font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif/s);

@@ -4,6 +4,7 @@ import {
   Fragment,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -225,18 +226,43 @@ function initialDisplayResolution(): DisplayResolution {
 }
 
 function GameViewport({ children }: { children: ReactNode }) {
-  const [scale, setScale] = useState(() => {
-    if (typeof window === "undefined") return 1;
-    return Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
-  });
+  const [scale, setScale] = useState(1);
 
-  useEffect(() => {
+  // 同步计算缩放比例：绘制前即设置正确值，避免首帧 1080p 画布超出视口；
+  // 窗口缩放、全屏切换、屏幕方向变化时即时重新适配
+  useLayoutEffect(() => {
     const updateScale = () => {
       setScale(Math.max(0.1, Math.min(window.innerWidth / 1920, window.innerHeight / 1080)));
     };
     updateScale();
     window.addEventListener("resize", updateScale);
-    return () => window.removeEventListener("resize", updateScale);
+    window.addEventListener("fullscreenchange", updateScale);
+    window.addEventListener("orientationchange", updateScale);
+    return () => {
+      window.removeEventListener("resize", updateScale);
+      window.removeEventListener("fullscreenchange", updateScale);
+      window.removeEventListener("orientationchange", updateScale);
+    };
+  }, []);
+
+  // 浏览器环境：首次用户交互时自动进入网页全屏（全屏 API 要求由用户手势触发；桌面版由窗口管理，不自动全屏）
+  useLayoutEffect(() => {
+    if (typeof document === "undefined") return;
+    if (window.desktopDisplay) return;
+    const enterFullscreen = () => {
+      const target = document.documentElement;
+      if (target && !document.fullscreenElement) {
+        void target.requestFullscreen?.().catch(() => {});
+      }
+      window.removeEventListener("pointerdown", enterFullscreen);
+      window.removeEventListener("keydown", enterFullscreen);
+    };
+    window.addEventListener("pointerdown", enterFullscreen);
+    window.addEventListener("keydown", enterFullscreen);
+    return () => {
+      window.removeEventListener("pointerdown", enterFullscreen);
+      window.removeEventListener("keydown", enterFullscreen);
+    };
   }, []);
 
   return (

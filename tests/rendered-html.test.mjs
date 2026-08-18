@@ -514,6 +514,12 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /<small>Hopeless<\/small>/);
   assert.doesNotMatch(game, /ENTER OPERATION/);
   assert.match(game, /function enemyRosterForLevel/);
+  assert.match(game, /ENEMY_PINYIN_KEY/);
+  assert.match(game, /\.sort\(\(a, b\) => ENEMY_PINYIN_KEY\[a\.kind\]\.localeCompare\(ENEMY_PINYIN_KEY\[b\.kind\]\)\)/);
+  assert.match(game, /dagou: "da gou"/);
+  assert.match(game, /cowcome: "niu lai"/);
+  assert.match(game, /dingdong: "ding dong ji"/);
+  assert.match(game, /shuodedaoli_stone: "shuo de dao li shi"/);
   assert.match(game, /基础敌军，移动轻快，生命与攻击较低/);
   assert.doesNotMatch(game, /替代侦察机/);
   assert.match(globals, /\.enemy-stat-card p[^}]*font-size: 15px/s);

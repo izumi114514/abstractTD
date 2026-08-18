@@ -12,6 +12,14 @@
 
 ## 2026-08-19
 
+### 03:34:52｜地图敌军情报按中文名拼音首字母排序
+
+- 地图敌人预览（敌军情报 ENEMY INTEL）列表改为按敌人显示名**拼音首字母**字母顺序排列，仅展示该地图 `waves.spawns` 中实际出现的敌人（原有"读取 map 数据过滤"逻辑保留）。
+- 新增 `ENEMY_PINYIN_KEY` 拼音排序键表（按 `EnemyKind`）：大狗 `da gou`、叮咚鸡 `ding dong ji`、牛来 `niu lai`、说的道理 `shuo de dao li`、说的道理-石 `shuo de dao li shi`、Viola `viola`；同首字母按完整拼音排序（说的道理在说的道理-石之前）。
+- `enemyRosterForLevel` 返回前按排序键 `localeCompare` 排序：敌军种类列表、种类计数、默认选中的敌人（`[0]`）均保持一致顺序。
+- 涉及 `app/Game.tsx`、`tests/rendered-html.test.mjs`（新增排序键与排序调用断言）。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 03:32:27｜新敌人"说的道理-石"与大大狗提速
 
 - 新增敌人 **说的道理-石**（`shuodedaoli_stone`）：数值与动画完全照抄说的道理，生命 **+300**（基础 175 → 475），防御额外 **+5**（个体 DEF 10 + 说的道理加成 10 + 5 = **25**）；美术使用 `Art Materials/enemy/shuodedaoli-stone1.png`（新增素材，随代码引用）。

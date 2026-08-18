@@ -475,29 +475,41 @@ const ENEMY_BLUEPRINTS = [
   },
 ] as const;
 
+// 敌人中文名拼音排序键：首字母即拼音首字母，同首字母按完整拼音排（Viola 直接用英文）
+const ENEMY_PINYIN_KEY: Record<EnemyKind, string> = {
+  cowcome: "niu lai",
+  dingdong: "ding dong ji",
+  shuodedaoli: "shuo de dao li",
+  shuodedaoli_stone: "shuo de dao li shi",
+  viola: "viola",
+  dagou: "da gou",
+};
+
 function enemyRosterForLevel(level: Level): EnemyProfile[] {
   const configuredKinds = new Set(
     level.waves.flatMap((wave) => wave.spawns.map((spawn) => spawn.enemy)),
   );
-  return ENEMY_BLUEPRINTS.filter((enemy) => configuredKinds.has(enemy.kind)).map((enemy) => {
-    const stats = ENEMY_STATS[enemy.kind];
-    return {
-      id: enemy.id,
-      kind: enemy.kind,
-      variant: stats.variant,
-      name: enemy.name,
-      role: enemy.role,
-      icon: enemy.icon,
-      hp: Math.round(stats.baseHp),
-      attack: Math.round(stats.attack),
-      speed: stats.baseSpeed,
-      attackInterval: stats.attackInterval,
-      reward: stats.reward,
-      skillName: enemy.skillName,
-      skillDescription: enemy.skillDescription,
-      trait: enemy.trait,
-    };
-  });
+  return ENEMY_BLUEPRINTS.filter((enemy) => configuredKinds.has(enemy.kind))
+    .map((enemy) => {
+      const stats = ENEMY_STATS[enemy.kind];
+      return {
+        id: enemy.id,
+        kind: enemy.kind,
+        variant: stats.variant,
+        name: enemy.name,
+        role: enemy.role,
+        icon: enemy.icon,
+        hp: Math.round(stats.baseHp),
+        attack: Math.round(stats.attack),
+        speed: stats.baseSpeed,
+        attackInterval: stats.attackInterval,
+        reward: stats.reward,
+        skillName: enemy.skillName,
+        skillDescription: enemy.skillDescription,
+        trait: enemy.trait,
+      };
+    })
+    .sort((a, b) => ENEMY_PINYIN_KEY[a.kind].localeCompare(ENEMY_PINYIN_KEY[b.kind]));
 }
 
 function enemyProfileFor(level: Level, kind: EnemyKind, difficulty: Difficulty = "normal") {

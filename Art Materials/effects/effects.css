@@ -1,0 +1,128 @@
+.molotov-projectile {
+  position: absolute;
+  z-index: 8;
+  width: calc(100% / 12 * .48);
+  height: calc(100% / 7 * .66);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  filter: drop-shadow(0 0 7px rgba(255,116,40,.88)) drop-shadow(0 5px 4px rgba(0,0,0,.72));
+}
+.molotov-projectile > i {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: var(--art-effect-viola-molotov) center / contain no-repeat;
+  animation: molotov-spin 600ms linear infinite;
+}
+
+.burning-tile-effect {
+  position: absolute;
+  z-index: 7;
+  width: calc(100% / 12 * .952);
+  height: calc(100% / 7 * 1.12);
+  transform: translate(-50%, -57%);
+  pointer-events: none;
+  background: var(--art-effect-fire-01) center / contain no-repeat;
+  filter: drop-shadow(0 0 8px rgba(255,102,25,.92)) drop-shadow(0 5px 4px rgba(0,0,0,.54));
+  animation:
+    burning-fire-frames 540ms steps(1, end) infinite,
+    burning-ground-pulse 720ms ease-in-out infinite alternate;
+}
+
+@keyframes molotov-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes burning-ground-pulse {
+  to {
+    filter: brightness(1.13) drop-shadow(0 0 11px rgba(255,126,31,.98)) drop-shadow(0 5px 4px rgba(0,0,0,.54));
+    transform: translate(-50%, -57%) scale(1.025, .985);
+  }
+}
+@keyframes burning-fire-frames {
+  0%, 32% { background-image: var(--art-effect-fire-01); }
+  33%, 65% { background-image: var(--art-effect-fire-02); }
+  66%, 99% { background-image: var(--art-effect-fire-03); }
+  100% { background-image: var(--art-effect-fire-01); }
+}
+
+.unit-upgrade-prompt {
+  position: absolute;
+  z-index: 20;
+  width: calc(100% / 12 * .42);
+  height: calc(100% / 7 * .52);
+  pointer-events: none;
+  background: var(--art-effect-upgrade-prompt) center / contain no-repeat;
+  filter:
+    drop-shadow(0 0 4px rgba(255,196,34,.94))
+    drop-shadow(0 0 9px rgba(255,143,18,.58))
+    drop-shadow(0 3px 3px rgba(0,0,0,.66));
+  animation: unit-upgrade-prompt-float 920ms ease-in-out infinite alternate;
+}
+
+@keyframes unit-upgrade-prompt-float {
+  from { transform: translate(-50%, calc(-50% + 3px)); }
+  to { transform: translate(-50%, calc(-50% - 3px)); }
+}
+
+.mission-completed-overlay {
+  position: fixed;
+  z-index: var(--layer-interface, 1000);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: clamp(24px, 5vw, 72px);
+  overflow: hidden;
+  border: 0;
+  color: #eef2f3;
+  background: rgba(4,7,9,.82);
+  backdrop-filter: blur(9px);
+  cursor: pointer;
+  animation: mission-completed-backdrop 420ms ease both;
+}
+.mission-completed-panel {
+  width: min(1040px, 94vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: mission-completed-slide-in 760ms cubic-bezier(.16,.78,.18,1) both;
+}
+.mission-completed-art {
+  display: block;
+  width: 100%;
+  height: min(500px, 58vh);
+  background: var(--art-effect-mission-completed) center / contain no-repeat;
+  filter: drop-shadow(0 15px 24px rgba(0,0,0,.72));
+}
+.mission-completed-panel small {
+  margin-top: clamp(-82px, -7vh, -42px);
+  color: rgba(232,237,239,.88);
+  font: 700 clamp(11px, 1.1vw, 14px)/1 "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
+  letter-spacing: .22em;
+  text-shadow: 0 2px 8px #000;
+  animation: mission-completed-hint 1.15s 620ms ease-in-out infinite alternate both;
+}
+.mission-completed-overlay:focus-visible {
+  outline: 2px solid #e8c768;
+  outline-offset: -8px;
+}
+@keyframes mission-completed-backdrop {
+  from { opacity: 0; }
+}
+@keyframes mission-completed-slide-in {
+  0% { opacity: 0; transform: translateX(112vw) scale(.96); }
+  72% { opacity: 1; transform: translateX(-2.5vw) scale(1); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes mission-completed-hint {
+  from { opacity: .46; transform: translateY(2px); }
+  to { opacity: 1; transform: translateY(-2px); }
+}
+
+@media (max-width: 760px) {
+  .mission-completed-overlay { padding: 16px; }
+  .mission-completed-panel { width: 100vw; }
+  .mission-completed-art { height: min(390px, 52vh); }
+  .mission-completed-panel small { margin-top: -50px; }
+}

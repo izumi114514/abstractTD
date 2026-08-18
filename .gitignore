@@ -35,6 +35,12 @@ yarn-error.log*
 .vercel
 
 /dist/
+/desktop-dist/
+/release/
 /.wrangler/
 /outputs/
 /work/
+
+# local tooling caches / intermediate files
+/.pnpm-store/
+/tmp/

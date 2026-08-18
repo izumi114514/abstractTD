@@ -1,0 +1,253 @@
+.enemy-layer { position: absolute; z-index: var(--layer-enemy, 2); inset: 0; pointer-events: none; }
+.enemy {
+  position: absolute;
+  width: calc(100% / 12 * .68);
+  aspect-ratio: 1;
+  transform: translate(-50%, -56%);
+  filter: drop-shadow(0 5px 5px rgba(0,0,0,.8));
+  transition: left 80ms linear, top 80ms linear;
+}
+.enemy-antenna { position: absolute; left: 46%; top: 4%; width: 8%; height: 24%; background: #bec3c3; transform: rotate(-18deg); }
+.enemy-antenna::after { content: ""; position: absolute; width: 7px; height: 7px; left: -2px; top: -4px; border-radius: 50%; background: var(--red); box-shadow: 0 0 8px var(--red); }
+.enemy-body { position: absolute; inset: 18% 10% 12%; border: 2px solid #c3c9ca; background: #20272a; clip-path: polygon(18% 0, 82% 0, 100% 30%, 90% 100%, 10% 100%, 0 30%); }
+.enemy-body::before, .enemy-body::after { content: ""; position: absolute; top: 35%; width: 18%; height: 18%; background: var(--red); box-shadow: 0 0 7px var(--red); }
+.enemy-body::before { left: 17%; }
+.enemy-body::after { right: 17%; }
+.enemy-body b { position: absolute; left: 29%; right: 29%; bottom: 14%; height: 3px; background: #7f898c; }
+.enemy-1 .enemy-body { border-color: #f0a965; background: #322820; }
+.enemy-2 { width: calc(100% / 12 * .84); }
+.enemy-2 .enemy-body { border-width: 3px; border-color: #db7b57; background: #39231f; }
+/* “说的道理” replaces the former heavy robot and advances with a side-to-side twist. */
+.enemy-kind-shuodedaoli {
+  width: calc(100% / 12 * 1.02);
+  height: calc(100% / 7 * 1.22);
+  aspect-ratio: auto;
+  transform: translate(-50%, -67%);
+  filter: drop-shadow(0 8px 6px rgba(0,0,0,.84));
+}
+.shuodedaoli-sprite {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: var(--art-enemy-shuodedaoli) center bottom / contain no-repeat;
+  transform-origin: 50% 88%;
+  animation: shuodedaoli-waddle 620ms ease-in-out infinite;
+  will-change: transform;
+}
+.enemy-kind-shuodedaoli .enemy-hp { left: 12%; right: 12%; bottom: -2%; }
+.enemy-kind-shuodedaoli.enemy-attacking .shuodedaoli-sprite {
+  animation: shuodedaoli-waddle 620ms ease-in-out infinite, shuodedaoli-strike 300ms cubic-bezier(.2,.8,.2,1);
+}
+@keyframes shuodedaoli-waddle {
+  0%, 100% { transform: translate(-7%, 1%) rotate(-6deg) scale(.97, 1.02); }
+  50% { transform: translate(7%, -2%) rotate(6deg) scale(1.03, .98); }
+}
+@keyframes shuodedaoli-strike {
+  0%, 100% { transform: none; }
+  42% { transform: translate(-5%, -4%) rotate(-5deg) scale(.98, 1.05); }
+  68% { transform: translate(13%, 5%) rotate(7deg) scale(1.08, .93); filter: brightness(1.3) drop-shadow(7px 0 5px var(--red)); }
+}
+.enemy-kind-cowcome {
+  width: calc(100% / 12 * .92);
+  height: calc(100% / 7 * 1.16);
+  aspect-ratio: auto;
+  transform: translate(-50%, -69%);
+  filter: drop-shadow(0 7px 5px rgba(0,0,0,.78));
+}
+.cowcome-sprite {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background-image: var(--art-enemy-cowcome);
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  background-size: contain;
+  transform-origin: 50% 88%;
+  animation: cowcome-step 520ms ease-in-out infinite;
+}
+.enemy-kind-cowcome .enemy-hp { left: 13%; right: 13%; bottom: -2%; }
+.enemy-kind-cowcome.enemy-attacking .cowcome-sprite {
+  animation: cowcome-step 520ms ease-in-out infinite, cowcome-strike 300ms cubic-bezier(.2,.8,.2,1);
+}
+@keyframes cowcome-step {
+  0%, 100% { transform: translateY(1%) rotate(-1.5deg); }
+  50% { transform: translateY(-4%) rotate(1.5deg); }
+}
+@keyframes cowcome-strike {
+  45% { transform: translateX(14%) scale(1.08) rotate(4deg); filter: brightness(1.25) drop-shadow(7px 0 5px var(--red)); }
+  75% { transform: translateX(5%) scale(1.03); }
+}
+/* Dingdong Chicken replaces the former raider art while keeping its combat slot. */
+.enemy-kind-dingdong {
+  width: calc(100% / 12 * 1.02);
+  height: calc(100% / 7 * 1.28);
+  aspect-ratio: auto;
+  transform: translate(-50%, -70%);
+  filter: drop-shadow(0 7px 5px rgba(0,0,0,.82));
+}
+.dingdong-chicken-sprite {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: block;
+  background: var(--art-enemy-dingdong-chicken) center bottom / contain no-repeat;
+  transform-origin: 50% 88%;
+  animation: dingdong-chicken-step 500ms ease-in-out infinite;
+}
+.enemy-kind-dingdong .enemy-hp { left: 13%; right: 13%; bottom: -2%; }
+.enemy-kind-dingdong.enemy-attacking .dingdong-chicken-sprite {
+  animation: dingdong-chicken-step 500ms ease-in-out infinite, dingdong-chicken-strike 300ms cubic-bezier(.2,.8,.2,1);
+}
+@keyframes dingdong-chicken-step {
+  0%, 100% { transform: translateY(1%) rotate(-1.8deg); }
+  50% { transform: translateY(-5%) rotate(1.8deg); }
+}
+@keyframes dingdong-chicken-strike {
+  45% { transform: translateX(13%) scale(1.08) rotate(5deg); filter: brightness(1.3) drop-shadow(7px 0 5px var(--red)); }
+  75% { transform: translateX(4%) scale(1.02); }
+}
+.enemy-kind-dingdong.enemy-skill-active .dingdong-chicken-sprite {
+  animation: dingdong-headbutt 1.2s cubic-bezier(.18,.74,.18,1) both;
+}
+.kangaroo-strike-phantom {
+  position: absolute;
+  inset: -58% -45% -30%;
+  display: block;
+  pointer-events: none;
+}
+.enemy-skill-effect {
+  position: absolute;
+  width: calc(100% / 12 * 1.02);
+  height: calc(100% / 7 * 1.28);
+  transform: translate(-50%, -70%);
+  pointer-events: none;
+}
+.kangaroo-strike-phantom > i {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: block;
+  opacity: 0;
+  background: var(--art-enemy-kangaroo-strike) center bottom / contain no-repeat;
+  filter: saturate(.72) brightness(1.25) drop-shadow(0 0 11px rgba(116,222,255,.82)) drop-shadow(0 0 22px rgba(255,198,83,.48));
+  mix-blend-mode: screen;
+  transform-origin: 50% 80%;
+  animation: kangaroo-phantom-reveal 1.2s ease-out both;
+}
+.kangaroo-strike-phantom > b {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 8%;
+  color: #fff7c7;
+  font: 1000 clamp(15px, 1.6vw, 25px)/1 var(--font-geist-sans), sans-serif;
+  letter-spacing: .08em;
+  white-space: nowrap;
+  text-shadow: -1px -1px 0 #7d1a0e, 1px -1px 0 #7d1a0e, -1px 1px 0 #7d1a0e, 1px 1px 0 #7d1a0e, 0 0 9px #ffbc45, 0 3px 7px rgba(0,0,0,.85);
+  opacity: 0;
+  transform: translateX(-50%) scale(.55);
+  animation: kangaroo-skill-title 1.2s cubic-bezier(.18,.8,.2,1) both;
+}
+@keyframes dingdong-headbutt {
+  0% { transform: translateY(0) rotate(0); }
+  28% { transform: translate(-4%, -18%) rotate(-8deg) scale(1.06); filter: brightness(1.35); }
+  55% { transform: translate(10%, 17%) rotate(13deg) scale(1.12); filter: brightness(1.7) drop-shadow(7px 9px 6px var(--red)); }
+  76% { transform: translate(4%, 7%) rotate(5deg) scale(1.04); }
+  100% { transform: none; }
+}
+@keyframes kangaroo-phantom-reveal {
+  0% { opacity: 0; transform: translateY(18%) scale(.42); }
+  22% { opacity: .72; transform: translateY(-4%) scale(1.08); }
+  58% { opacity: .56; transform: translate(8%, 10%) scale(1.16) rotate(6deg); }
+  100% { opacity: 0; transform: translate(14%, 20%) scale(.82) rotate(10deg); }
+}
+@keyframes kangaroo-skill-title {
+  0%, 12% { opacity: 0; transform: translateX(-50%) scale(.55); }
+  28%, 68% { opacity: 1; transform: translateX(-50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -20%) scale(1.18); }
+}
+.enemy-kind-viola {
+  width: calc(100% / 12 * 1.18);
+  height: calc(100% / 7 * 1.72);
+  aspect-ratio: auto;
+  transform: translate(-50%, -75%);
+  filter: drop-shadow(0 7px 5px rgba(0,0,0,.82));
+}
+.viola-walker {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background-image: var(--art-enemy-viola);
+  background-repeat: no-repeat;
+  background-size: 400% 100%;
+  background-position: 0 center;
+  animation: viola-walk 680ms linear infinite;
+  will-change: background-position;
+}
+.enemy-kind-viola .enemy-hp { left: 20%; right: 20%; bottom: 3%; }
+.enemy-kind-viola.enemy-attacking .viola-walker {
+  animation: viola-walk 680ms linear infinite, viola-strike 300ms cubic-bezier(.2,.8,.2,1);
+}
+.enemy-kind-viola.enemy-skill-active .viola-walker {
+  animation: viola-walk 680ms linear infinite, viola-throw 550ms cubic-bezier(.2,.74,.2,1);
+}
+.enemy-kind-viola::before {
+  content: "BOSS";
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  top: 7%;
+  padding: 2px 5px;
+  color: white;
+  border: 1px solid rgba(255,184,70,.88);
+  background: rgba(125,24,20,.82);
+  box-shadow: 0 0 9px rgba(255,87,49,.65);
+  font: 900 7px/1 var(--font-geist-mono, monospace);
+  letter-spacing: .08em;
+  transform: translateX(-50%);
+}
+@keyframes viola-walk {
+  0%, 24.99% { background-position: 0 center; }
+  25%, 49.99% { background-position: 33.333% center; }
+  50%, 74.99% { background-position: 66.666% center; }
+  75%, 100% { background-position: 100% center; }
+}
+@keyframes viola-strike {
+  45% { transform: translateX(-9%) scale(1.06); filter: brightness(1.35) drop-shadow(-6px 0 4px var(--red)); }
+}
+@keyframes viola-throw {
+  0%, 100% { transform: none; }
+  30% { transform: translate(-8%, -3%) rotate(-7deg) scale(1.03); filter: brightness(1.15); }
+  58% { transform: translate(13%, -7%) rotate(11deg) scale(1.08); filter: brightness(1.45) drop-shadow(7px -4px 5px #ff8a36); }
+  78% { transform: translate(5%, 1%) rotate(3deg) scale(1.02); }
+}
+.enemy-kind-dagou {
+  width: calc(100% / 12 * 1.15);
+  height: calc(100% / 7 * .98);
+  aspect-ratio: auto;
+  transform: translate(-50%, -62%);
+  filter: drop-shadow(0 7px 5px rgba(0,0,0,.85));
+}
+.dagou-sprite {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background-image: var(--art-enemy-dagou-closed);
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+.enemy-kind-dagou .enemy-hp { left: 12%; right: 12%; bottom: -3%; }
+.enemy-kind-dagou.enemy-attacking .dagou-sprite {
+  background-image: var(--art-enemy-dagou-open);
+  animation: dagou-bite 300ms cubic-bezier(.15,.78,.2,1);
+}
+@keyframes dagou-bite {
+  45% { transform: translateX(14%) scale(1.08); filter: brightness(1.25) drop-shadow(7px 0 5px var(--red)); }
+  75% { transform: translateX(5%) scale(1.03); }
+}
+.enemy-attacking .enemy-body { animation: enemy-strike 300ms cubic-bezier(.2,.8,.2,1); }
+.enemy-attacking .enemy-antenna::after { background: white; box-shadow: 0 0 13px 5px var(--red); }
+@keyframes enemy-strike { 45% { transform: translateX(-18%) scale(1.08); filter: brightness(1.7) drop-shadow(-8px 0 5px var(--red)); } }
+.enemy-hp { position: absolute; z-index: 5; left: 5%; right: 5%; bottom: -4%; height: 5px; background: rgba(0,0,0,.8); border: 1px solid rgba(255,255,255,.34); }
+.enemy-hp i { display: block; height: 100%; background: linear-gradient(90deg, var(--red), #ff9a54); transition: width 100ms ease; }

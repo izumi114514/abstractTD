@@ -1,146 +1,535 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
+import dagouClosedArtUrl from "../Art Materials/enemy/dagou-closed.png?url";
+import dagouOpenArtUrl from "../Art Materials/enemy/dagou-open.png?url";
+import violaWalkArtUrl from "../Art Materials/enemy/viola-walk.png?url";
+import cowComeArtUrl from "../Art Materials/enemy/CowCome.png?url";
+import dingdongChickenArtUrl from "../Art Materials/enemy/dingdong_Chicken.png?url";
+import kangarooStrikeArtUrl from "../Art Materials/enemy/kangaroo strike.png?url";
+import shuodedaoliArtUrl from "../Art Materials/enemy/shuodedaoli.png?url";
+import violaMolotovArtUrl from "../Art Materials/effects/viola-molotov.png?url";
+import fire01ArtUrl from "../Art Materials/effects/fire01.png?url";
+import fire02ArtUrl from "../Art Materials/effects/fire02.png?url";
+import fire03ArtUrl from "../Art Materials/effects/fire03.png?url";
+import missionCompletedArtUrl from "../Art Materials/effects/mission completed.png?url";
+import upgradePromptArtUrl from "../Art Materials/effects/upgrade-prompt.png?url";
+import highTileArtUrl from "../Art Materials/environment/tile-high-metal.png?url";
+import lowTileArtUrl from "../Art Materials/environment/tile-low-concrete.png?url";
+import coinArtUrl from "../Art Materials/ui/coin.png?url";
+import anonSugarLaughArtUrl from "../Art Materials/Friend Units/anon_sugar_laugh.png?url";
+import magneticStormCoilArtUrl from "../Art Materials/Friend Units/magnetic storm coil.png?url";
+import soyoArtUrl from "../Art Materials/Friend Units/soyo.png?url";
+import anonSugarLaughAudioUrl from "../Sound Materials/爱音唐笑七秒钟.MP3?url";
+import anonSugarCryAudioUrl from "../Sound Materials/爱音唐哭.MP3?url";
+import violaSpawnAudioUrl from "../Sound Materials/Viola语音1.MP3?url";
+import cowComeSpawnAudioUrl from "../Sound Materials/牛来.MP3?url";
+import cowComeDeathAudioUrl from "../Sound Materials/牛来妈妈.MP3?url";
+import shuodedaoliSpawnAudioUrl from "../Sound Materials/说的道理1.MP3?url";
+import battleBgmAudioUrl from "../Sound Materials/PVZ daylight.MP3?url";
+import { ENEMY_STATS, VIOLA_MOLOTOV, type EnemyKind } from "../Enemy data";
+import { LEVELS, type Level } from "../map";
 
-type Screen = "menu" | "levels" | "battle";
+type Screen = "menu" | "settings" | "audio-settings" | "display-settings" | "levels" | "battle";
 type Phase = "ready" | "playing" | "paused" | "victory" | "defeat";
-type UnitKind = "tower" | "guard";
-type Point = readonly [number, number];
-
-type Level = {
+type UnitKind = "tower" | "soyo";
+type UnitLevel = 1 | 2 | 3;
+type AudioSettings = { bgm: number; character: number };
+type DisplayResolution = "1280x720" | "1920x1080" | "2560x1440";
+type EnemyArchetype = "scout" | "raider" | "shuodedaoli" | "viola" | "dagou";
+type PendingDeployment = { kind: UnitKind; x: number; y: number };
+type DragCell = { x: number; y: number; valid: boolean };
+type MolotovProjectile = {
   id: number;
-  code: string;
-  name: string;
-  subtitle: string;
-  difficulty: string;
-  enemyCount: number;
-  spawnRate: number;
-  lives: number;
-  path: Point[];
-  high: Set<string>;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  remaining: number;
+  duration: number;
+};
+type BurningTile = {
+  x: number;
+  y: number;
+  remaining: number;
+  damageClock: number;
 };
 
 type Enemy = {
   id: number;
+  kind: EnemyKind;
+  waveIndex: number;
   progress: number;
   hp: number;
   maxHp: number;
   speed: number;
   variant: number;
+  attack: number;
+  attackInterval: number;
+  attackCooldown: number;
+  attackTimer: number;
+  attackCount: number;
+  skillTimer: number;
+  molotovCooldown: number;
+  blockedByUnitId: number | null;
+  reward: number;
+};
+
+type EnemyProfile = {
+  id: EnemyArchetype;
+  kind: EnemyKind;
+  variant: number;
+  name: string;
+  role: string;
+  icon: string;
+  hp: number;
+  attack: number;
+  speed: number;
+  attackInterval: number;
+  reward: number;
+  skillName: string | null;
+  skillDescription: string | null;
+  trait: string;
 };
 
 type Unit = {
   id: number;
   kind: UnitKind;
+  level: UnitLevel;
   x: number;
   y: number;
+  hp: number;
+  maxHp: number;
+  block: number;
   cooldown: number;
   shotTimer: number;
+  hitTimer: number;
+  shotX: number;
+  shotY: number;
+  splashShotX: number | null;
+  splashShotY: number | null;
 };
 
 type Battle = {
   phase: Phase;
   dp: number;
+  money: number;
   lives: number;
   spawned: number;
   defeated: number;
+  violaSpawnCue: number;
+  cowComeSpawnCue: number;
+  cowComeDeathCue: number;
+  shuodedaoliSpawnCue: number;
+  gateBreachCue: number;
+  currentWave: number;
+  spawnedInWave: number;
   spawnClock: number;
+  waveBreak: number;
+  routePreview: number | null;
   units: Unit[];
   enemies: Enemy[];
+  molotovs: MolotovProjectile[];
+  burningTiles: BurningTile[];
 };
 
 const COLS = 12;
 const ROWS = 7;
-const keyOf = (x: number, y: number) => `${x},${y}`;
-
-const LEVELS: Level[] = [
-  {
-    id: 1,
-    code: "OP-01",
-    name: "灰港入口",
-    subtitle: "单线推进 / 基础防守",
-    difficulty: "训练",
-    enemyCount: 12,
-    spawnRate: 1.35,
-    lives: 5,
-    path: [
-      [0, 3], [1, 3], [2, 3], [3, 3], [3, 2], [4, 2], [5, 2],
-      [6, 2], [6, 3], [7, 3], [8, 3], [9, 3], [10, 3], [11, 3],
-    ],
-    high: new Set([
-      "1,1", "2,1", "4,1", "5,1", "7,1", "8,1", "10,1",
-      "1,5", "2,5", "4,4", "5,4", "7,5", "8,5", "10,5",
-    ]),
-  },
-  {
-    id: 2,
-    code: "OP-02",
-    name: "折返货场",
-    subtitle: "复合路线 / 长线拦截",
-    difficulty: "普通",
-    enemyCount: 16,
-    spawnRate: 1.08,
-    lives: 4,
-    path: [
-      [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [4, 2], [4, 3],
-      [4, 4], [4, 5], [5, 5], [6, 5], [7, 5], [8, 5], [8, 4],
-      [8, 3], [8, 2], [9, 2], [10, 2], [11, 2],
-    ],
-    high: new Set([
-      "1,3", "2,3", "3,3", "5,1", "6,1", "6,3", "7,3",
-      "9,4", "10,4", "2,5", "6,6", "10,6",
-    ]),
-  },
+const INITIAL_DP = 35;
+const MAX_DP = 99;
+const DP_REGEN = 1.65;
+const GAME_SPEED_UNIT = 0.5;
+const PRE_DEPLOY_TIME_SCALE = 0.1;
+const ROUTE_PREVIEW_DURATION = 1.45;
+const BLOCK_MIN_DISTANCE = 0.2;
+const BLOCK_KNOCKBACK_DISTANCE = 0.1;
+const AUDIO_SETTINGS_STORAGE_KEY = "border-protocol-audio-settings";
+const DISPLAY_SETTINGS_STORAGE_KEY = "abstract-tower-defence-display-resolution";
+const DEFAULT_AUDIO_SETTINGS: AudioSettings = { bgm: 36, character: 100 };
+const DEFAULT_DISPLAY_RESOLUTION: DisplayResolution = "1920x1080";
+const DISPLAY_RESOLUTIONS: Array<{
+  id: DisplayResolution;
+  width: number;
+  height: number;
+  label: string;
+}> = [
+  { id: "1280x720", width: 1280, height: 720, label: "1280 × 720p" },
+  { id: "1920x1080", width: 1920, height: 1080, label: "1920 × 1080p" },
+  { id: "2560x1440", width: 2560, height: 1440, label: "2560 × 1440p" },
 ];
+
+declare global {
+  interface Window {
+    desktopDisplay?: {
+      setResolution: (width: number, height: number) => Promise<{
+        width: number;
+        height: number;
+        scale: number;
+      }>;
+    };
+  }
+}
+
+function initialAudioSettings(): AudioSettings {
+  if (typeof window === "undefined") return DEFAULT_AUDIO_SETTINGS;
+  try {
+    const stored = window.localStorage.getItem(AUDIO_SETTINGS_STORAGE_KEY);
+    if (!stored) return DEFAULT_AUDIO_SETTINGS;
+    const parsed = JSON.parse(stored) as Partial<AudioSettings>;
+    return {
+      bgm: typeof parsed.bgm === "number" ? Math.max(0, Math.min(100, parsed.bgm)) : DEFAULT_AUDIO_SETTINGS.bgm,
+      character: typeof parsed.character === "number" ? Math.max(0, Math.min(100, parsed.character)) : DEFAULT_AUDIO_SETTINGS.character,
+    };
+  } catch {
+    return DEFAULT_AUDIO_SETTINGS;
+  }
+}
+
+function initialDisplayResolution(): DisplayResolution {
+  if (typeof window === "undefined") return DEFAULT_DISPLAY_RESOLUTION;
+  const stored = window.localStorage.getItem(DISPLAY_SETTINGS_STORAGE_KEY);
+  return DISPLAY_RESOLUTIONS.some((preset) => preset.id === stored)
+    ? stored as DisplayResolution
+    : DEFAULT_DISPLAY_RESOLUTION;
+}
+
+function GameViewport({ children }: { children: ReactNode }) {
+  const [scale, setScale] = useState(() => {
+    if (typeof window === "undefined") return 1;
+    return Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+  });
+
+  useEffect(() => {
+    const updateScale = () => {
+      setScale(Math.max(0.1, Math.min(window.innerWidth / 1920, window.innerHeight / 1080)));
+    };
+    updateScale();
+    window.addEventListener("resize", updateScale);
+    return () => window.removeEventListener("resize", updateScale);
+  }, []);
+
+  return (
+    <div className="game-viewport-shell">
+      <div
+        className="game-viewport-canvas"
+        style={{ "--game-viewport-scale": scale } as CSSProperties}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+const BATTLE_LAYERS = {
+  map: 1,
+  enemy: 2,
+  friendly: 3,
+  effects: 999,
+  interface: 1000,
+} as const;
+const keyOf = (x: number, y: number) => `${x},${y}`;
+const BATTLE_ART_STYLE = {
+  "--art-environment-high": `url("${highTileArtUrl}")`,
+  "--art-environment-low": `url("${lowTileArtUrl}")`,
+  "--art-enemy-viola": `url("${violaWalkArtUrl}")`,
+  "--art-enemy-dagou-closed": `url("${dagouClosedArtUrl}")`,
+  "--art-enemy-dagou-open": `url("${dagouOpenArtUrl}")`,
+  "--art-enemy-cowcome": `url("${cowComeArtUrl}")`,
+  "--art-enemy-dingdong-chicken": `url("${dingdongChickenArtUrl}")`,
+  "--art-enemy-kangaroo-strike": `url("${kangarooStrikeArtUrl}")`,
+  "--art-enemy-shuodedaoli": `url("${shuodedaoliArtUrl}")`,
+  "--art-effect-viola-molotov": `url("${violaMolotovArtUrl}")`,
+  "--art-effect-fire-01": `url("${fire01ArtUrl}")`,
+  "--art-effect-fire-02": `url("${fire02ArtUrl}")`,
+  "--art-effect-fire-03": `url("${fire03ArtUrl}")`,
+  "--art-effect-mission-completed": `url("${missionCompletedArtUrl}")`,
+  "--art-effect-upgrade-prompt": `url("${upgradePromptArtUrl}")`,
+  "--art-friend-anon": `url("${anonSugarLaughArtUrl}")`,
+  "--art-friend-magnetic-storm-coil": `url("${magneticStormCoilArtUrl}")`,
+  "--art-friend-soyo": `url("${soyoArtUrl}")`,
+  "--art-ui-coin": `url("${coinArtUrl}")`,
+  "--layer-map": BATTLE_LAYERS.map,
+  "--layer-enemy": BATTLE_LAYERS.enemy,
+  "--layer-friendly": BATTLE_LAYERS.friendly,
+  "--layer-effects": BATTLE_LAYERS.effects,
+  "--layer-interface": BATTLE_LAYERS.interface,
+} as CSSProperties;
+
+type BattleAudioCueState = {
+  lastCue: number;
+  pausedByBattle: boolean;
+};
+
+function useBattleEventAudio(
+  audioRef: { current: HTMLAudioElement | null },
+  cue: number,
+  phase: Phase,
+  battleActive: boolean,
+  cueStateRef: { current: BattleAudioCueState },
+  playFailureMessage: string,
+  resumeFailureMessage: string,
+  onFailure: (message: string) => void,
+) {
+  useEffect(() => {
+    if (cue < cueStateRef.current.lastCue) {
+      cueStateRef.current.lastCue = cue;
+      cueStateRef.current.pausedByBattle = false;
+    }
+    if (!battleActive || phase === "paused" || cue <= cueStateRef.current.lastCue) return;
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    cueStateRef.current.lastCue = cue;
+    cueStateRef.current.pausedByBattle = false;
+    audio.pause();
+    audio.currentTime = 0;
+    void audio.play().catch(() => onFailure(playFailureMessage));
+  }, [audioRef, battleActive, cue, cueStateRef, onFailure, phase, playFailureMessage]);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (!battleActive) {
+      cueStateRef.current.pausedByBattle = false;
+      audio.pause();
+      return;
+    }
+
+    if (phase === "paused") {
+      cueStateRef.current.pausedByBattle = !audio.paused && !audio.ended;
+      audio.pause();
+      return;
+    }
+
+    if (cueStateRef.current.pausedByBattle) {
+      cueStateRef.current.pausedByBattle = false;
+      void audio.play().catch(() => onFailure(resumeFailureMessage));
+    }
+  }, [audioRef, battleActive, cueStateRef, onFailure, phase, resumeFailureMessage]);
+}
+
+const ENEMY_BLUEPRINTS = [
+  {
+    id: "scout",
+    kind: "cowcome",
+    name: "牛来",
+    role: "基础单位",
+    icon: "牛",
+    skillName: null,
+    skillDescription: null,
+    trait: "替代侦察机登场的基础敌军，移动轻快，生命与攻击较低。",
+  },
+  {
+    id: "raider",
+    kind: "dingdong",
+    name: "叮咚鸡",
+    role: "强化单位",
+    icon: "鸡",
+    skillName: "袋鼠击",
+    skillDescription: `每第 ${ENEMY_STATS.dingdong.skillEveryAttacks} 次攻击召唤袋鼠虚影发动头槌，造成普通攻击 ${ENEMY_STATS.dingdong.skillDamageMultiplier} 倍伤害（${Math.round(
+      ENEMY_STATS.dingdong.attack * ENEMY_STATS.dingdong.skillDamageMultiplier
+    )} ATK）。`,
+    trait: "普通攻击较轻但出手更快；通过连续攻击积蓄强化头槌。",
+  },
+  {
+    id: "shuodedaoli",
+    kind: "shuodedaoli",
+    name: "说的道理",
+    role: "重型扭行单位",
+    icon: "理",
+    skillName: null,
+    skillDescription: null,
+    trait: "体型沉重，以左右扭动的姿态推进，拥有更高生命和单次攻击力。",
+  },
+  {
+    id: "viola",
+    kind: "viola",
+    name: "Viola",
+    role: "BOSS单位",
+    icon: "V",
+    skillName: VIOLA_MOLOTOV.name,
+    skillDescription: `向 ${VIOLA_MOLOTOV.range} 格内的我方单位投掷燃烧瓶，可锁定高台。落地后使目标格燃烧 ${VIOLA_MOLOTOV.burnDuration} 秒，每秒造成 ${VIOLA_MOLOTOV.burnDamagePerSecond} HP 伤害。`,
+    trait: "每波最后登场的 BOSS，生命与赏金更高，并会优先威胁高台单位。",
+  },
+  {
+    id: "dagou",
+    kind: "dagou",
+    name: "大狗",
+    role: "高速猛攻",
+    icon: "犬",
+    skillName: null,
+    skillDescription: null,
+    trait: "高速接近阻挡单位，张嘴后发动连续咬击。",
+  },
+] as const;
+
+function enemyRosterForLevel(level: Level): EnemyProfile[] {
+  const configuredKinds = new Set(
+    level.waves.flatMap((wave) => wave.spawns.map((spawn) => spawn.enemy)),
+  );
+  return ENEMY_BLUEPRINTS.filter((enemy) => configuredKinds.has(enemy.kind)).map((enemy) => {
+    const stats = ENEMY_STATS[enemy.kind];
+    return {
+      id: enemy.id,
+      kind: enemy.kind,
+      variant: stats.variant,
+      name: enemy.name,
+      role: enemy.role,
+      icon: enemy.icon,
+      hp: Math.round(stats.baseHp + stats.hpPerMapLevel * level.id),
+      attack: Math.round(stats.attack),
+      speed: stats.baseSpeed + stats.speedPerMapLevel * level.id,
+      attackInterval: stats.attackInterval,
+      reward: stats.reward,
+      skillName: enemy.skillName,
+      skillDescription: enemy.skillDescription,
+      trait: enemy.trait,
+    };
+  });
+}
+
+function enemyProfileFor(level: Level, kind: EnemyKind) {
+  const profile = enemyRosterForLevel(level).find((enemy) => enemy.kind === kind);
+  if (!profile) throw new Error(`Enemy ${kind} is not configured for ${level.code}`);
+  return profile;
+}
+
+const TOWER_SPLASH_RADIUS = 1;
+const TOWER_SPLASH_DAMAGE_MULTIPLIER = 0.5;
+const TOWER_SPLASH_DESCRIPTION =
+  "主目标承受 100% ATK，并电击其 1 格内最近的第二名敌人，造成 50% ATK。";
 
 const UNIT_DATA = {
   tower: {
-    name: "脉冲塔",
-    role: "高台 · 远程",
+    name: "磁暴线圈",
+    role: "高台 · 电击",
     cost: 20,
-    damage: 22,
-    range: 2.65,
-    interval: 0.72,
-    icon: "⌁",
+    icon: "⚡",
   },
-  guard: {
-    name: "边防卫士",
+  soyo: {
+    name: "soyo",
     role: "低地 · 阻挡",
     cost: 15,
-    damage: 15,
-    range: 1.28,
-    interval: 0.56,
-    icon: "◆",
+    icon: "S",
   },
 } as const;
+
+type UnitCombatStats = {
+  maxHp: number;
+  damage: number;
+  range: number;
+  interval: number;
+  block: number;
+  upgradeCost: number | null;
+};
+
+const UNIT_LEVEL_STATS: Record<UnitKind, readonly UnitCombatStats[]> = {
+  tower: [
+    { maxHp: 260, damage: 22, range: 2.65, interval: 0.72, block: 0, upgradeCost: 45 },
+    { maxHp: 340, damage: 32, range: 2.85, interval: 0.64, block: 0, upgradeCost: 85 },
+    { maxHp: 450, damage: 46, range: 3.1, interval: 0.56, block: 0, upgradeCost: null },
+  ],
+  soyo: [
+    { maxHp: 504, damage: 14, range: 1.28, interval: 0.56, block: 3, upgradeCost: 40 },
+    { maxHp: 660, damage: 20, range: 1.36, interval: 0.5, block: 4, upgradeCost: 75 },
+    { maxHp: 864, damage: 28, range: 1.48, interval: 0.44, block: 4, upgradeCost: null },
+  ],
+};
+
+function unitStats(kind: UnitKind, level: UnitLevel = 1) {
+  return UNIT_LEVEL_STATS[kind][level - 1];
+}
 
 function freshBattle(level: Level): Battle {
   return {
     phase: "ready",
-    dp: 35,
+    dp: INITIAL_DP,
+    money: 0,
     lives: level.lives,
     spawned: 0,
     defeated: 0,
-    spawnClock: 0.85,
+    violaSpawnCue: 0,
+    cowComeSpawnCue: 0,
+    cowComeDeathCue: 0,
+    shuodedaoliSpawnCue: 0,
+    gateBreachCue: 0,
+    currentWave: 0,
+    spawnedInWave: 0,
+    spawnClock: 0,
+    waveBreak: 0,
+    routePreview: null,
     units: [],
     enemies: [],
+    molotovs: [],
+    burningTiles: [],
   };
 }
 
-function pointAt(level: Level, progress: number) {
-  const max = level.path.length - 1;
+function pointAt(path: Level["waves"][number]["path"], progress: number) {
+  const max = path.length - 1;
   const safe = Math.max(0, Math.min(progress, max));
   const index = Math.floor(safe);
   const next = Math.min(index + 1, max);
   const mix = safe - index;
-  const [x1, y1] = level.path[index];
-  const [x2, y2] = level.path[next];
+  const [x1, y1] = path[index];
+  const [x2, y2] = path[next];
   return { x: x1 + (x2 - x1) * mix, y: y1 + (y2 - y1) * mix };
+}
+
+function enemyPath(level: Level, enemy: Enemy) {
+  return level.waves[enemy.waveIndex]?.path ?? level.waves[0].path;
+}
+
+function canDeployDuring(phase: Phase) {
+  return phase === "playing" || phase === "paused";
+}
+
+function isValidPlacement(
+  level: Level,
+  battle: Battle,
+  kind: UnitKind,
+  x: number,
+  y: number,
+) {
+  if (!canDeployDuring(battle.phase)) return false;
+  if (battle.dp < UNIT_DATA[kind].cost) return false;
+  if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return false;
+  if (battle.units.some((unit) => unit.x === x && unit.y === y)) return false;
+
+  const isHigh = level.high.has(keyOf(x, y));
+  const isGate = level.waves.some((wave) => {
+    const start = wave.path[0];
+    const end = wave.path[wave.path.length - 1];
+    return (x === start[0] && y === start[1]) || (x === end[0] && y === end[1]);
+  });
+
+  return !isGate && (kind === "tower" ? isHigh : !isHigh);
 }
 
 function MiniMap({ level }: { level: Level }) {
   const pathSet = useMemo(
-    () => new Set(level.path.map(([x, y]) => keyOf(x, y))),
+    () => new Set(level.waves.flatMap((wave) => wave.path.map(([x, y]) => keyOf(x, y)))),
+    [level],
+  );
+  const startSet = useMemo(
+    () => new Set(level.waves.map((wave) => keyOf(wave.path[0][0], wave.path[0][1]))),
+    [level],
+  );
+  const endSet = useMemo(
+    () => new Set(level.waves.map((wave) => {
+      const end = wave.path[wave.path.length - 1];
+      return keyOf(end[0], end[1]);
+    })),
     [level],
   );
 
@@ -150,9 +539,8 @@ function MiniMap({ level }: { level: Level }) {
         const x = index % COLS;
         const y = Math.floor(index / COLS);
         const key = keyOf(x, y);
-        const isStart = x === level.path[0][0] && y === level.path[0][1];
-        const end = level.path[level.path.length - 1];
-        const isEnd = x === end[0] && y === end[1];
+        const isStart = startSet.has(key);
+        const isEnd = endSet.has(key);
         return (
           <span
             key={key}
@@ -166,7 +554,13 @@ function MiniMap({ level }: { level: Level }) {
   );
 }
 
-function MainMenu({ onNewGame }: { onNewGame: () => void }) {
+function MainMenu({
+  onNewGame,
+  onSettings,
+}: {
+  onNewGame: () => void;
+  onSettings: () => void;
+}) {
   return (
     <main className="menu-screen screen-enter">
       <div className="menu-noise" />
@@ -177,9 +571,9 @@ function MainMenu({ onNewGame }: { onNewGame: () => void }) {
           <i />
         </span>
         <div>
-          <p>TACTICAL DEFENSE SYSTEM // 01</p>
-          <h1>边界协议</h1>
-          <span>BLOCK / LINE</span>
+          <p>ABSTRACT TOWER DEFENCE</p>
+          <h1>抽象mrfz</h1>
+          <span>TACTICAL DEFENSE SYSTEM // 01</span>
         </div>
       </header>
 
@@ -190,6 +584,14 @@ function MainMenu({ onNewGame }: { onNewGame: () => void }) {
           <span className="button-copy">
             <strong>新游戏</strong>
             <small>NEW OPERATION</small>
+          </span>
+          <span className="button-arrow" aria-hidden="true">→</span>
+        </button>
+        <button className="new-game-button" onClick={onSettings}>
+          <span className="button-index">02</span>
+          <span className="button-copy">
+            <strong>设置</strong>
+            <small>SETTINGS</small>
           </span>
           <span className="button-arrow" aria-hidden="true">→</span>
         </button>
@@ -209,6 +611,154 @@ function MainMenu({ onNewGame }: { onNewGame: () => void }) {
   );
 }
 
+function SettingsMenu({
+  onAudioSettings,
+  onDisplaySettings,
+  onBack,
+}: {
+  onAudioSettings: () => void;
+  onDisplaySettings: () => void;
+  onBack: () => void;
+}) {
+  return (
+    <main className="settings-screen screen-enter">
+      <header className="settings-header">
+        <button className="back-button" onClick={onBack} aria-label="返回首页">←</button>
+        <div>
+          <p>SYSTEM CONFIGURATION</p>
+          <h1>设置</h1>
+        </div>
+        <span>LOCAL PROFILE</span>
+      </header>
+
+      <section className="settings-list" aria-label="设置选项">
+        <button className="settings-option" onClick={onAudioSettings}>
+          <span className="settings-option-index">01</span>
+          <span>
+            <strong>音频设置</strong>
+            <small>AUDIO SETTINGS</small>
+          </span>
+          <b aria-hidden="true">→</b>
+        </button>
+        <button className="settings-option" onClick={onDisplaySettings}>
+          <span className="settings-option-index">02</span>
+          <span>
+            <strong>画面设置</strong>
+            <small>DISPLAY SETTINGS</small>
+          </span>
+          <b aria-hidden="true">→</b>
+        </button>
+      </section>
+    </main>
+  );
+}
+
+function DisplaySettingsScreen({
+  resolution,
+  onChange,
+  onBack,
+}: {
+  resolution: DisplayResolution;
+  onChange: (next: DisplayResolution) => void;
+  onBack: () => void;
+}) {
+  return (
+    <main className="settings-screen screen-enter">
+      <header className="settings-header">
+        <button className="back-button" onClick={onBack} aria-label="返回设置">←</button>
+        <div>
+          <p>SETTINGS / DISPLAY</p>
+          <h1>画面设置</h1>
+        </div>
+        <span>16:9 DISPLAY</span>
+      </header>
+
+      <section className="display-settings-panel" aria-label="画面分辨率设置">
+        <p className="audio-settings-kicker">RESOLUTION // 16:9</p>
+        <div className="resolution-grid">
+          {DISPLAY_RESOLUTIONS.map((preset, index) => {
+            const active = resolution === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                className={`resolution-option ${active ? "resolution-option-active" : ""}`}
+                onClick={() => onChange(preset.id)}
+                aria-pressed={active}
+              >
+                <span>0{index + 1}</span>
+                <strong>{preset.label}</strong>
+                <small>{active ? "当前使用" : "点击切换"}</small>
+                <b aria-hidden="true">{active ? "✓" : "→"}</b>
+              </button>
+            );
+          })}
+        </div>
+        <p className="display-settings-note">
+          界面以 1920 × 1080 为设计基准；拖动窗口时会保持 16:9，并整体等比例缩放，确保底部待部署区始终可见。
+        </p>
+      </section>
+    </main>
+  );
+}
+
+function AudioSettingsScreen({
+  settings,
+  onChange,
+  onBack,
+}: {
+  settings: AudioSettings;
+  onChange: (next: AudioSettings) => void;
+  onBack: () => void;
+}) {
+  const setVolume = (channel: keyof AudioSettings, value: number) => {
+    onChange({ ...settings, [channel]: Math.max(0, Math.min(100, value)) });
+  };
+
+  return (
+    <main className="settings-screen screen-enter">
+      <header className="settings-header">
+        <button className="back-button" onClick={onBack} aria-label="返回设置">←</button>
+        <div>
+          <p>SETTINGS / AUDIO</p>
+          <h1>音频设置</h1>
+        </div>
+        <span>AUDIO MIXER</span>
+      </header>
+
+      <section className="audio-settings-panel" aria-label="音频音量设置">
+        <p className="audio-settings-kicker">OUTPUT LEVEL // 0—100</p>
+        <label className="audio-setting-row">
+          <span><strong>BGM</strong><small>战斗背景音乐</small></span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={settings.bgm}
+            onChange={(event) => setVolume("bgm", Number(event.target.value))}
+            aria-label="BGM 音量"
+          />
+          <output>{settings.bgm}</output>
+        </label>
+        <label className="audio-setting-row">
+          <span><strong>角色音效</strong><small>登场、攻击与互动语音</small></span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={settings.character}
+            onChange={(event) => setVolume("character", Number(event.target.value))}
+            aria-label="角色音效音量"
+          />
+          <output>{settings.character}</output>
+        </label>
+      </section>
+    </main>
+  );
+}
+
 function LevelSelect({
   onSelect,
   onBack,
@@ -216,6 +766,32 @@ function LevelSelect({
   onSelect: (level: Level) => void;
   onBack: () => void;
 }) {
+  const [previewLevel, setPreviewLevel] = useState<Level | null>(null);
+  const [showEnemyIntel, setShowEnemyIntel] = useState(false);
+  const [selectedEnemy, setSelectedEnemy] = useState<EnemyArchetype>("scout");
+  const previewRoster = previewLevel ? enemyRosterForLevel(previewLevel) : [];
+  const selectedEnemyProfile = previewRoster.find((enemy) => enemy.id === selectedEnemy);
+
+  const openPreview = (level: Level) => {
+    setPreviewLevel(level);
+    setShowEnemyIntel(false);
+    setSelectedEnemy(enemyRosterForLevel(level)[0]?.id ?? "scout");
+  };
+
+  const closePreview = useCallback(() => {
+    setPreviewLevel(null);
+    setShowEnemyIntel(false);
+  }, []);
+
+  useEffect(() => {
+    if (!previewLevel) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closePreview();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [closePreview, previewLevel]);
+
   return (
     <main className="level-screen screen-enter">
       <header className="level-header">
@@ -234,7 +810,7 @@ function LevelSelect({
           <button
             className="level-card"
             key={level.id}
-            onClick={() => onSelect(level)}
+            onClick={() => openPreview(level)}
           >
             <div className="level-card-topline">
               <span>{level.code}</span>
@@ -251,7 +827,7 @@ function LevelSelect({
                 <span>防线 {level.lives}</span>
               </div>
             </div>
-            <span className="level-enter">进入部署区 →</span>
+            <span className="level-enter">查看作战预览 →</span>
           </button>
         ))}
       </section>
@@ -259,8 +835,118 @@ function LevelSelect({
       <footer className="level-footer">
         <span><i className="legend-red" /> 红色入口：敌人出现</span>
         <span><i className="legend-blue" /> 蓝色目标：我方防线</span>
-        <span>选择一张行动记录开始作战</span>
+        <span>选择关卡后查看地图与敌军情报</span>
       </footer>
+
+      {previewLevel && selectedEnemyProfile && (
+        <section
+          className="level-preview-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="level-preview-title"
+          style={BATTLE_ART_STYLE}
+        >
+          <button
+            className="level-preview-backdrop"
+            onClick={closePreview}
+            aria-label="关闭关卡预览"
+          />
+          <div className="level-preview-shell">
+            <div className="level-preview-main">
+              <header className="level-preview-heading">
+                <div>
+                  <span>{previewLevel.code} · OPERATION PREVIEW</span>
+                  <h2 id="level-preview-title">{previewLevel.name}</h2>
+                  <p>{previewLevel.subtitle}</p>
+                </div>
+                <button onClick={closePreview} aria-label="关闭关卡预览">×</button>
+              </header>
+
+              <div className="level-preview-map">
+                <MiniMap level={previewLevel} />
+              </div>
+
+              <div className="level-preview-summary">
+                <span><i>敌军总数</i><strong>{previewLevel.enemyCount}</strong></span>
+                <span><i>防线耐久</i><strong>{previewLevel.lives}</strong></span>
+                <span><i>敌军种类</i><strong>{previewRoster.length}</strong></span>
+                <span><i>波次数</i><strong>{previewLevel.waves.length}</strong></span>
+              </div>
+            </div>
+
+            <aside className="level-preview-actions" aria-label="关卡操作">
+              <button
+                className={`preview-side-action ${showEnemyIntel ? "preview-side-action-active" : ""}`}
+                onClick={() => setShowEnemyIntel((current) => !current)}
+                aria-expanded={showEnemyIntel}
+              >
+                <span>01</span>
+                <span><strong>敌军详情</strong><small>ENEMY INTEL</small></span>
+                <b>{showEnemyIntel ? "−" : "+"}</b>
+              </button>
+
+              {showEnemyIntel ? (
+                <div className="enemy-intel-panel">
+                  <div className="enemy-type-list" aria-label="敌军种类">
+                    {previewRoster.map((enemy) => (
+                      <button
+                        key={enemy.id}
+                        className={selectedEnemy === enemy.id ? "enemy-type-active" : ""}
+                        onClick={() => setSelectedEnemy(enemy.id)}
+                        aria-pressed={selectedEnemy === enemy.id}
+                      >
+                        <i>{enemy.icon}</i>
+                        <span><strong>{enemy.name}</strong><small>{enemy.role}</small></span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <article className="enemy-stat-card" aria-live="polite">
+                    <header>
+                      <span>SELECTED TARGET</span>
+                      <strong>{selectedEnemyProfile.name}</strong>
+                    </header>
+                    <figure
+                      key={selectedEnemyProfile.kind}
+                      className={`enemy-portrait-frame enemy-portrait-${selectedEnemyProfile.kind}`}
+                      role="img"
+                      aria-label={`${selectedEnemyProfile.name}敌军立绘`}
+                    >
+                      <i aria-hidden="true" />
+                    </figure>
+                    <div>
+                      <span><i>HP</i><b>{selectedEnemyProfile.hp}</b></span>
+                      <span><i>ATK</i><b>{selectedEnemyProfile.attack}</b></span>
+                      <span><i>移速</i><b>{selectedEnemyProfile.speed.toFixed(2)}</b></span>
+                      <span><i>攻击间隔</i><b>{selectedEnemyProfile.attackInterval.toFixed(2)}s</b></span>
+                      <span>
+                        <i>击杀赏金</i>
+                        <b className="currency-value"><i className="currency-coin" />{selectedEnemyProfile.reward}</b>
+                      </span>
+                    </div>
+                    {selectedEnemyProfile.skillName && selectedEnemyProfile.skillDescription && (
+                      <section className="enemy-skill-note">
+                        <span>ENEMY SKILL</span>
+                        <strong>【{selectedEnemyProfile.skillName}】</strong>
+                        <p>{selectedEnemyProfile.skillDescription}</p>
+                      </section>
+                    )}
+                    <p>{selectedEnemyProfile.trait}</p>
+                  </article>
+                </div>
+              ) : (
+                <p className="level-preview-hint">展开敌军情报，查看本关所有敌人的具体数值与特性。</p>
+              )}
+
+              <button className="preview-enter-battle" onClick={() => onSelect(previewLevel)}>
+                <span>02</span>
+                <span><strong>进入战斗</strong><small>ENTER OPERATION</small></span>
+                <b>→</b>
+              </button>
+            </aside>
+          </div>
+        </section>
+      )}
     </main>
   );
 }
@@ -270,23 +956,55 @@ function GameMap({
   battle,
   selectedKind,
   selectedUnit,
+  pendingDeployment,
+  dragCell,
+  placementEnabled,
+  guardianPlaying,
   onTileClick,
+  onBlueGateClick,
+  onConfirmDeployment,
+  onCancelDeployment,
 }: {
   level: Level;
   battle: Battle;
   selectedKind: UnitKind | null;
   selectedUnit: number | null;
+  pendingDeployment: PendingDeployment | null;
+  dragCell: DragCell | null;
+  placementEnabled: boolean;
+  guardianPlaying: boolean;
   onTileClick: (x: number, y: number) => void;
+  onBlueGateClick: () => void;
+  onConfirmDeployment: () => void;
+  onCancelDeployment: () => void;
 }) {
   const pathSet = useMemo(
-    () => new Set(level.path.map(([x, y]) => keyOf(x, y))),
+    () => new Set(level.waves.flatMap((wave) => wave.path.map(([x, y]) => keyOf(x, y)))),
     [level],
   );
-  const start = level.path[0];
-  const end = level.path[level.path.length - 1];
+  const startSet = useMemo(
+    () => new Set(level.waves.map((wave) => keyOf(wave.path[0][0], wave.path[0][1]))),
+    [level],
+  );
+  const endSet = useMemo(
+    () => new Set(level.waves.map((wave) => {
+      const end = wave.path[wave.path.length - 1];
+      return keyOf(end[0], end[1]);
+    })),
+    [level],
+  );
+  const previewPath = level.waves[battle.currentWave]?.path ?? level.waves[0].path;
+  const focusedUnit = battle.units.find((unit) => unit.id === selectedUnit);
+  const rangeFocus = pendingDeployment
+    ? pendingDeployment
+    : focusedUnit
+      ? { kind: focusedUnit.kind, x: focusedUnit.x, y: focusedUnit.y }
+      : null;
+  const rangeLevel: UnitLevel = pendingDeployment ? 1 : focusedUnit?.level ?? 1;
+  const rangeStats = rangeFocus ? unitStats(rangeFocus.kind, rangeLevel) : null;
 
   return (
-    <div className={`map-frame ${selectedKind ? "deploying" : ""}`}>
+    <div className={`map-frame ${selectedKind && placementEnabled ? "deploying" : ""}`}>
       <div className="map-corner map-corner-a" />
       <div className="map-corner map-corner-b" />
       <div className="battle-map">
@@ -296,68 +1014,319 @@ function GameMap({
           const key = keyOf(x, y);
           const isHigh = level.high.has(key);
           const isPath = pathSet.has(key);
-          const isStart = x === start[0] && y === start[1];
-          const isEnd = x === end[0] && y === end[1];
+          const isStart = startSet.has(key);
+          const isEnd = endSet.has(key);
           const unit = battle.units.find((item) => item.x === x && item.y === y);
-          const valid = selectedKind
+          const valid = selectedKind && placementEnabled
             ? !unit && !isStart && !isEnd && (selectedKind === "tower" ? isHigh : !isHigh)
             : false;
+          const isDragCell = dragCell?.x === x && dragCell?.y === y;
+          const isPendingCell = pendingDeployment?.x === x && pendingDeployment?.y === y;
           return (
             <button
               key={key}
+              data-grid-x={x}
+              data-grid-y={y}
               className={`map-tile ${isHigh ? "tile-high" : "tile-low"} ${
                 isPath ? "tile-path" : ""
               } ${isStart ? "tile-red-gate" : ""} ${isEnd ? "tile-blue-gate" : ""} ${
                 valid ? "tile-valid" : ""
-              } ${unit?.id === selectedUnit ? "tile-unit-selected" : ""}`}
-              onClick={() => onTileClick(x, y)}
-              aria-label={`第 ${y + 1} 行第 ${x + 1} 列，${
-                isHigh ? "高台" : "低地"
-              }${unit ? `，已部署${UNIT_DATA[unit.kind].name}` : ""}`}
+              } ${unit?.id === selectedUnit ? "tile-unit-selected" : ""} ${
+                isDragCell ? (dragCell.valid ? "tile-drag-hover" : "tile-drag-invalid") : ""
+              } ${isPendingCell ? "tile-pending" : ""}`}
+              onClick={() => (isEnd ? onBlueGateClick() : onTileClick(x, y))}
+              aria-label={isEnd
+                ? "蓝门防守点，爱音唐笑，点击播放语音"
+                : `第 ${y + 1} 行第 ${x + 1} 列，${
+                    isHigh ? "高台" : "低地"
+                  }${unit ? `，已部署${UNIT_DATA[unit.kind].name}` : ""}`}
             >
               <span className="tile-grid-mark" />
               {isStart && <span className="gate gate-red"><i />敌</span>}
-              {isEnd && <span className="gate gate-blue"><i />守</span>}
-              {unit && (
-                <span className={`unit unit-${unit.kind} ${unit.shotTimer > 0 ? "unit-firing" : ""}`}>
-                  {unit.kind === "tower" ? (
-                    <>
-                      <i className="tower-base" />
-                      <i className="tower-core" />
-                      <i className="tower-barrel" />
-                    </>
-                  ) : (
-                    <>
-                      <i className="guard-body" />
-                      <i className="guard-head" />
-                      <i className="guard-shield">◆</i>
-                    </>
-                  )}
-                  <b className="unit-level">1</b>
+              {isEnd && (
+                <span className="gate gate-blue">
+                  <i />
+                  <span
+                    className={`blue-gate-guardian ${guardianPlaying ? "blue-gate-guardian-playing" : ""}`}
+                    aria-hidden="true"
+                  />
+                  <b className="blue-gate-audio-mark" aria-hidden="true">♪</b>
                 </span>
               )}
             </button>
           );
         })}
 
+        {battle.routePreview !== null && (
+          <div className="route-preview-layer" aria-hidden="true">
+            {previewPath.map(([x, y], index) => {
+              const cursor = battle.routePreview! * (previewPath.length - 1);
+              const trailDistance = cursor - index;
+              const opacity = trailDistance < -0.8 || trailDistance > 4.5
+                ? 0
+                : trailDistance < 0
+                  ? 0.9 * (1 + trailDistance / 0.8)
+                  : 0.16 + 0.74 * (1 - trailDistance / 4.5);
+              return (
+                <span
+                  key={`route-preview-${battle.currentWave}-${index}`}
+                  className={`route-preview-cell ${Math.abs(trailDistance) < 0.58 ? "route-preview-head" : ""}`}
+                  style={{
+                    left: `${((x + 0.5) / COLS) * 100}%`,
+                    top: `${((y + 0.5) / ROWS) * 100}%`,
+                    opacity: Math.max(0, opacity),
+                  }}
+                />
+              );
+            })}
+          </div>
+        )}
+
+        {rangeFocus && rangeStats && (
+          <div
+            className={`attack-range range-${rangeFocus.kind} ${pendingDeployment ? "range-pending" : ""}`}
+            style={{
+              left: `${((rangeFocus.x + 0.5) / COLS) * 100}%`,
+              top: `${((rangeFocus.y + 0.5) / ROWS) * 100}%`,
+              width: `${(rangeStats.range * 2 * 100) / COLS}%`,
+              height: `${(rangeStats.range * 2 * 100) / ROWS}%`,
+            }}
+            aria-hidden="true"
+          >
+            <span>攻击范围 · {rangeStats.range.toFixed(1)}</span>
+          </div>
+        )}
+
+        {pendingDeployment && (
+          <>
+            <div
+              className={`pending-unit-marker pending-${pendingDeployment.kind}`}
+              style={{
+                left: `${((pendingDeployment.x + 0.5) / COLS) * 100}%`,
+                top: `${((pendingDeployment.y + 0.5) / ROWS) * 100}%`,
+              }}
+              aria-hidden="true"
+            >
+              <span>{UNIT_DATA[pendingDeployment.kind].icon}</span>
+              <small>待确认</small>
+            </div>
+            <div className="pending-deploy-panel" role="dialog" aria-label="确认部署">
+              <span>DEPLOYMENT PREVIEW</span>
+              <strong>{UNIT_DATA[pendingDeployment.kind].name}</strong>
+              <p>
+                HP {unitStats(pendingDeployment.kind).maxHp} · ATK {unitStats(pendingDeployment.kind).damage} ·
+                阻挡 {unitStats(pendingDeployment.kind).block}
+              </p>
+              <div>
+                <button onClick={onCancelDeployment}>取消</button>
+                <button onClick={onConfirmDeployment}>确认部署 · {UNIT_DATA[pendingDeployment.kind].cost} DP</button>
+              </div>
+            </div>
+          </>
+        )}
+
+        <div className="attack-effect-layer" aria-hidden="true">
+          {battle.units
+            .filter((unit) => {
+              const upgradeCost = unitStats(unit.kind, unit.level).upgradeCost;
+              return upgradeCost !== null && battle.money >= upgradeCost;
+            })
+            .map((unit) => (
+              <span
+                key={`upgrade-prompt-${unit.id}`}
+                className="unit-upgrade-prompt"
+                style={{
+                  left: `${((unit.x + 0.93) / COLS) * 100}%`,
+                  top: `${((unit.y + 0.47) / ROWS) * 100}%`,
+                }}
+              />
+            ))}
+          {battle.burningTiles.map((fire) => (
+            <span
+              key={`burning-tile-${fire.x}-${fire.y}`}
+              className="burning-tile-effect"
+              style={{
+                left: `${((fire.x + 0.5) / COLS) * 100}%`,
+                top: `${((fire.y + 0.5) / ROWS) * 100}%`,
+              }}
+            />
+          ))}
+          {battle.molotovs.map((projectile) => {
+            const progress = 1 - projectile.remaining / projectile.duration;
+            const x = projectile.fromX + (projectile.toX - projectile.fromX) * progress;
+            const y = projectile.fromY + (projectile.toY - projectile.fromY) * progress
+              - Math.sin(Math.PI * progress) * 1.15;
+            return (
+              <span
+                key={`molotov-${projectile.id}`}
+                className="molotov-projectile"
+                style={{
+                  left: `${(x / COLS) * 100}%`,
+                  top: `${(y / ROWS) * 100}%`,
+                }}
+              >
+                <i />
+              </span>
+            );
+          })}
+          {battle.units
+            .filter((unit) => unit.shotTimer > 0)
+            .map((unit) => {
+              const startX = unit.x + 0.5;
+              const startY = unit.y + (unit.kind === "tower" ? 0.18 : 0.5);
+              const targetX = unit.shotX + 0.5;
+              const targetY = unit.shotY + 0.5;
+              const dx = targetX - startX;
+              const dy = targetY - startY;
+              const distance = Math.hypot(dx, dy);
+              const hasSplashTrace =
+                unit.kind === "tower" &&
+                unit.level >= 2 &&
+                unit.splashShotX !== null &&
+                unit.splashShotY !== null;
+              const splashTargetX = (unit.splashShotX ?? unit.shotX) + 0.5;
+              const splashTargetY = (unit.splashShotY ?? unit.shotY) + 0.5;
+              const splashDx = splashTargetX - targetX;
+              const splashDy = splashTargetY - targetY;
+              const splashDistance = Math.hypot(splashDx, splashDy);
+              return (
+                <Fragment key={`shot-${unit.id}`}>
+                  <span
+                    className={`attack-trace trace-${unit.kind}`}
+                    style={{
+                      left: `${(startX / COLS) * 100}%`,
+                      top: `${(startY / ROWS) * 100}%`,
+                      width: `${(distance * 100) / COLS}%`,
+                      transform: `rotate(${Math.atan2(dy, dx)}rad)`,
+                    }}
+                  >
+                    <i />
+                    {unit.kind === "tower" && (
+                      <>
+                        <b className="lightning-bolt lightning-main" />
+                        <b className="lightning-bolt lightning-secondary" />
+                      </>
+                    )}
+                  </span>
+                  {hasSplashTrace && (
+                    <span
+                      className="attack-trace trace-tower trace-tower-splash"
+                      style={{
+                        left: `${(targetX / COLS) * 100}%`,
+                        top: `${(targetY / ROWS) * 100}%`,
+                        width: `${(splashDistance * 100) / COLS}%`,
+                        transform: `rotate(${Math.atan2(splashDy, splashDx)}rad)`,
+                      }}
+                    >
+                      <i />
+                      <b className="lightning-bolt lightning-main" />
+                      <b className="lightning-bolt lightning-secondary" />
+                    </span>
+                  )}
+                </Fragment>
+              );
+            })}
+          {battle.enemies
+            .filter((enemy) => enemy.kind === "dingdong" && enemy.skillTimer > 0)
+            .map((enemy) => {
+              const pos = pointAt(enemyPath(level, enemy), enemy.progress);
+              return (
+                <span
+                  key={`enemy-skill-${enemy.id}`}
+                  className="enemy-skill-effect"
+                  style={{
+                    left: `${((pos.x + 0.5) / COLS) * 100}%`,
+                    top: `${((pos.y + 0.5) / ROWS) * 100}%`,
+                  }}
+                >
+                  <span className="kangaroo-strike-phantom">
+                    <i />
+                    <b>袋鼠击</b>
+                  </span>
+                </span>
+              );
+            })}
+        </div>
+
         <div className="enemy-layer" aria-hidden="true">
           {battle.enemies.map((enemy) => {
-            const pos = pointAt(level, enemy.progress);
+            const pos = pointAt(enemyPath(level, enemy), enemy.progress);
             return (
               <span
                 key={enemy.id}
-                className={`enemy enemy-${enemy.variant}`}
+                className={`enemy enemy-${enemy.variant} enemy-kind-${enemy.kind} ${enemy.attackTimer > 0 ? "enemy-attacking" : ""} ${enemy.skillTimer > 0 ? "enemy-skill-active" : ""}`}
+                data-enemy-kind={enemy.kind}
                 style={{
                   left: `${((pos.x + 0.5) / COLS) * 100}%`,
                   top: `${((pos.y + 0.5) / ROWS) * 100}%`,
                 }}
               >
-                <i className="enemy-antenna" />
-                <i className="enemy-body"><b /></i>
+                {enemy.kind === "cowcome" ? (
+                  <i className="cowcome-sprite" />
+                ) : enemy.kind === "dingdong" ? (
+                  <i className="dingdong-chicken-sprite" />
+                ) : enemy.kind === "viola" ? (
+                  <i className="viola-walker" />
+                ) : enemy.kind === "dagou" ? (
+                  <i className="dagou-sprite" />
+                ) : enemy.kind === "shuodedaoli" ? (
+                  <i className="shuodedaoli-sprite" />
+                ) : (
+                  <>
+                    <i className="enemy-antenna" />
+                    <i className="enemy-body"><b /></i>
+                  </>
+                )}
                 <span className="enemy-hp"><i style={{ width: `${(enemy.hp / enemy.maxHp) * 100}%` }} /></span>
               </span>
             );
           })}
+        </div>
+
+        <div className="friendly-unit-layer" aria-hidden="true">
+          {battle.units.map((unit) => (
+            <span
+              key={`friendly-unit-${unit.id}`}
+              className="friendly-unit-slot"
+              style={{
+                left: `${((unit.x + 0.5) / COLS) * 100}%`,
+                top: `${((unit.y + 0.5) / ROWS) * 100}%`,
+              }}
+            >
+              <span
+                className={`unit unit-${unit.kind} unit-level-${unit.level} ${unit.shotTimer > 0 ? "unit-firing" : ""} ${
+                  unit.hitTimer > 0 ? "unit-hit" : ""
+                }`}
+              >
+                {unit.kind === "tower" ? (
+                  <>
+                    <i className="magnetic-storm-coil" />
+                    <i className="coil-charge" />
+                  </>
+                ) : (
+                  <>
+                    <i className="soyo-sprite" />
+                  </>
+                )}
+                <b className="unit-level">{unit.level}</b>
+              </span>
+            </span>
+          ))}
+        </div>
+
+        <div className="friendly-hp-layer" aria-hidden="true">
+          {battle.units.map((unit) => (
+            <span
+              key={`friendly-hp-${unit.id}`}
+              className="friendly-hp"
+              style={{
+                left: `${((unit.x + 0.5) / COLS) * 100}%`,
+                top: `${((unit.y + 0.04) / ROWS) * 100}%`,
+              }}
+            >
+              <i style={{ width: `${Math.max(0, (unit.hp / unit.maxHp) * 100)}%` }} />
+            </span>
+          ))}
         </div>
       </div>
     </div>
@@ -366,25 +1335,349 @@ function GameMap({
 
 export function Game() {
   const [screen, setScreen] = useState<Screen>("menu");
+  const [audioSettings, setAudioSettings] = useState<AudioSettings>(initialAudioSettings);
+  const [displayResolution, setDisplayResolution] = useState<DisplayResolution>(initialDisplayResolution);
   const [level, setLevel] = useState<Level>(LEVELS[0]);
   const [battle, setBattle] = useState<Battle>(() => freshBattle(LEVELS[0]));
   const [selectedKind, setSelectedKind] = useState<UnitKind | null>(null);
   const [selectedUnit, setSelectedUnit] = useState<number | null>(null);
+  const [pendingDeployment, setPendingDeployment] = useState<PendingDeployment | null>(null);
+  const [draggingKind, setDraggingKind] = useState<UnitKind | null>(null);
+  const [dragCell, setDragCell] = useState<DragCell | null>(null);
+  const [dragPointer, setDragPointer] = useState<{ x: number; y: number } | null>(null);
   const [speed, setSpeed] = useState<1 | 2>(1);
-  const [notice, setNotice] = useState("请选择单位并部署至对应地形");
+  const [guardianPlaying, setGuardianPlaying] = useState(false);
+  const [notice, setNotice] = useState(
+    `初始 ${INITIAL_DP} DP · ×1 每秒恢复 ${(DP_REGEN * GAME_SPEED_UNIT).toFixed(2)} DP · 击杀敌人获得资金`,
+  );
   const enemyId = useRef(1);
   const unitId = useRef(1);
+  const effectId = useRef(1);
+  const guardianAudioRef = useRef<HTMLAudioElement | null>(null);
+  const guardianCryAudioRef = useRef<HTMLAudioElement | null>(null);
+  const violaAudioRef = useRef<HTMLAudioElement | null>(null);
+  const cowComeSpawnAudioRef = useRef<HTMLAudioElement | null>(null);
+  const cowComeDeathAudioRef = useRef<HTMLAudioElement | null>(null);
+  const shuodedaoliSpawnAudioRef = useRef<HTMLAudioElement | null>(null);
+  const battleBgmAudioRef = useRef<HTMLAudioElement | null>(null);
+  const guardianAudioPausedByBattleRef = useRef(false);
+  const violaAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
+  const cowComeSpawnAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
+  const cowComeDeathAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
+  const shuodedaoliSpawnAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
+  const gateBreachAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
+  const battleRef = useRef(battle);
+  const levelRef = useRef(level);
+  const dragOriginRef = useRef<{ kind: UnitKind; x: number; y: number } | null>(null);
+  const draggingKindRef = useRef<UnitKind | null>(null);
+  const suppressCardClickRef = useRef(false);
+
+  const stopBattleAudio = useCallback(() => {
+    [
+      guardianAudioRef.current,
+      guardianCryAudioRef.current,
+      violaAudioRef.current,
+      cowComeSpawnAudioRef.current,
+      cowComeDeathAudioRef.current,
+      shuodedaoliSpawnAudioRef.current,
+      battleBgmAudioRef.current,
+    ].forEach((audio) => {
+      if (!audio) return;
+      audio.pause();
+      audio.currentTime = 0;
+    });
+    guardianAudioPausedByBattleRef.current = false;
+  }, []);
+
+  useEffect(() => {
+    window.localStorage.setItem(AUDIO_SETTINGS_STORAGE_KEY, JSON.stringify(audioSettings));
+  }, [audioSettings]);
+
+  useEffect(() => {
+    window.localStorage.setItem(DISPLAY_SETTINGS_STORAGE_KEY, displayResolution);
+    const preset = DISPLAY_RESOLUTIONS.find((item) => item.id === displayResolution);
+    if (preset && window.desktopDisplay) {
+      void window.desktopDisplay.setResolution(preset.width, preset.height);
+    }
+  }, [displayResolution]);
+
+  useEffect(() => {
+    battleRef.current = battle;
+    levelRef.current = level;
+  }, [battle, level]);
+
+  useEffect(() => {
+    const guardianAudio = new Audio(anonSugarLaughAudioUrl);
+    const guardianCryAudio = new Audio(anonSugarCryAudioUrl);
+    const violaAudio = new Audio(violaSpawnAudioUrl);
+    const cowComeSpawnAudio = new Audio(cowComeSpawnAudioUrl);
+    const cowComeDeathAudio = new Audio(cowComeDeathAudioUrl);
+    const shuodedaoliSpawnAudio = new Audio(shuodedaoliSpawnAudioUrl);
+    const battleBgmAudio = new Audio(battleBgmAudioUrl);
+    guardianAudio.preload = "auto";
+    guardianCryAudio.preload = "auto";
+    violaAudio.preload = "auto";
+    cowComeSpawnAudio.preload = "auto";
+    cowComeDeathAudio.preload = "auto";
+    shuodedaoliSpawnAudio.preload = "auto";
+    battleBgmAudio.preload = "auto";
+    battleBgmAudio.loop = true;
+    battleBgmAudio.volume = DEFAULT_AUDIO_SETTINGS.bgm / 100;
+    [
+      guardianAudio,
+      guardianCryAudio,
+      violaAudio,
+      cowComeSpawnAudio,
+      cowComeDeathAudio,
+      shuodedaoliSpawnAudio,
+    ].forEach((audio) => {
+      audio.volume = DEFAULT_AUDIO_SETTINGS.character / 100;
+    });
+    const startGuardianRotation = () => setGuardianPlaying(true);
+    const stopGuardianRotation = () => setGuardianPlaying(false);
+    guardianAudio.addEventListener("play", startGuardianRotation);
+    guardianAudio.addEventListener("ended", stopGuardianRotation);
+    guardianAudio.addEventListener("pause", stopGuardianRotation);
+    guardianAudioRef.current = guardianAudio;
+    guardianCryAudioRef.current = guardianCryAudio;
+    violaAudioRef.current = violaAudio;
+    cowComeSpawnAudioRef.current = cowComeSpawnAudio;
+    cowComeDeathAudioRef.current = cowComeDeathAudio;
+    shuodedaoliSpawnAudioRef.current = shuodedaoliSpawnAudio;
+    battleBgmAudioRef.current = battleBgmAudio;
+    return () => {
+      guardianAudio.removeEventListener("play", startGuardianRotation);
+      guardianAudio.removeEventListener("ended", stopGuardianRotation);
+      guardianAudio.removeEventListener("pause", stopGuardianRotation);
+      guardianAudio.pause();
+      guardianCryAudio.pause();
+      violaAudio.pause();
+      cowComeSpawnAudio.pause();
+      cowComeDeathAudio.pause();
+      shuodedaoliSpawnAudio.pause();
+      battleBgmAudio.pause();
+      battleBgmAudio.currentTime = 0;
+      guardianAudioRef.current = null;
+      guardianCryAudioRef.current = null;
+      violaAudioRef.current = null;
+      cowComeSpawnAudioRef.current = null;
+      cowComeDeathAudioRef.current = null;
+      shuodedaoliSpawnAudioRef.current = null;
+      battleBgmAudioRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (battleBgmAudioRef.current) {
+      battleBgmAudioRef.current.volume = audioSettings.bgm / 100;
+    }
+    [
+      guardianAudioRef.current,
+      guardianCryAudioRef.current,
+      violaAudioRef.current,
+      cowComeSpawnAudioRef.current,
+      cowComeDeathAudioRef.current,
+      shuodedaoliSpawnAudioRef.current,
+    ].forEach((audio) => {
+      if (audio) audio.volume = audioSettings.character / 100;
+    });
+  }, [audioSettings]);
+
+  useEffect(() => {
+    const playbackRate = screen === "battle" ? speed : 1;
+    [
+      guardianAudioRef.current,
+      violaAudioRef.current,
+      cowComeSpawnAudioRef.current,
+      cowComeDeathAudioRef.current,
+      shuodedaoliSpawnAudioRef.current,
+      battleBgmAudioRef.current,
+    ].forEach((audio) => {
+      if (!audio) return;
+      audio.defaultPlaybackRate = playbackRate;
+      audio.playbackRate = playbackRate;
+    });
+  }, [screen, speed]);
+
+  useEffect(() => {
+    const audio = battleBgmAudioRef.current;
+    if (!audio) return;
+
+    if (screen !== "battle" || battle.phase === "victory" || battle.phase === "defeat") {
+      audio.pause();
+      audio.currentTime = 0;
+      return;
+    }
+
+    if (battle.phase === "paused") {
+      audio.pause();
+      return;
+    }
+
+    void audio.play().catch(() => {
+      setNotice("战斗 BGM 播放失败；请点击开始行动，并检查浏览器声音权限");
+    });
+  }, [battle.phase, screen]);
+
+  useEffect(() => {
+    if (screen === "battle") return;
+    stopBattleAudio();
+  }, [screen, stopBattleAudio]);
+
+  useEffect(() => {
+    const audio = guardianAudioRef.current;
+    if (!audio) return;
+
+    if (battle.phase === "paused") {
+      guardianAudioPausedByBattleRef.current = !audio.paused && !audio.ended;
+      audio.pause();
+      return;
+    }
+
+    if (battle.phase === "playing" && guardianAudioPausedByBattleRef.current) {
+      guardianAudioPausedByBattleRef.current = false;
+      void audio.play().catch(() => {
+        setNotice("爱音语音继续播放失败，请检查浏览器声音权限");
+      });
+    }
+  }, [battle.phase]);
+
+  useEffect(() => {
+    if (
+      battle.phase !== "paused" &&
+      battle.gateBreachCue > gateBreachAudioCueStateRef.current.lastCue
+    ) guardianAudioRef.current?.pause();
+  }, [battle.gateBreachCue, battle.phase]);
+
+  useBattleEventAudio(
+    violaAudioRef,
+    battle.violaSpawnCue,
+    battle.phase,
+    screen === "battle",
+    violaAudioCueStateRef,
+    "Viola 已出场；语音被浏览器的自动播放策略拦截",
+    "Viola 登场语音继续播放失败，请检查浏览器声音权限",
+    setNotice,
+  );
+  useBattleEventAudio(
+    cowComeSpawnAudioRef,
+    battle.cowComeSpawnCue,
+    battle.phase,
+    screen === "battle",
+    cowComeSpawnAudioCueStateRef,
+    "牛来已出场；语音被浏览器的自动播放策略拦截",
+    "牛来登场语音继续播放失败，请检查浏览器声音权限",
+    setNotice,
+  );
+  useBattleEventAudio(
+    cowComeDeathAudioRef,
+    battle.cowComeDeathCue,
+    battle.phase,
+    screen === "battle",
+    cowComeDeathAudioCueStateRef,
+    "牛来已被击败；语音被浏览器的自动播放策略拦截",
+    "牛来死亡语音继续播放失败，请检查浏览器声音权限",
+    setNotice,
+  );
+  useBattleEventAudio(
+    shuodedaoliSpawnAudioRef,
+    battle.shuodedaoliSpawnCue,
+    battle.phase,
+    screen === "battle",
+    shuodedaoliSpawnAudioCueStateRef,
+    "说的道理已出场；语音被浏览器的自动播放策略拦截",
+    "说的道理登场语音继续播放失败，请检查浏览器声音权限",
+    setNotice,
+  );
+  useBattleEventAudio(
+    guardianCryAudioRef,
+    battle.gateBreachCue,
+    battle.phase,
+    screen === "battle",
+    gateBreachAudioCueStateRef,
+    "蓝门遭到突破；哭声被浏览器的自动播放策略拦截",
+    "蓝门突破语音继续播放失败，请检查浏览器声音权限",
+    setNotice,
+  );
+
+  const tacticalSlowMotionActive =
+    battle.phase === "playing" &&
+    Boolean(
+      pendingDeployment ||
+      draggingKind ||
+      selectedUnit !== null ||
+      (selectedKind && battle.dp >= UNIT_DATA[selectedKind].cost),
+    );
+  const battleTimeScale = tacticalSlowMotionActive ? PRE_DEPLOY_TIME_SCALE : 1;
+
+  useEffect(() => {
+    const audio = guardianCryAudioRef.current;
+    if (!audio) return;
+    const cryPlaybackRate = screen === "battle" ? speed * battleTimeScale : 1;
+    audio.defaultPlaybackRate = cryPlaybackRate;
+    audio.playbackRate = cryPlaybackRate;
+  }, [battleTimeScale, screen, speed]);
 
   const enterLevel = useCallback((nextLevel: Level) => {
     setLevel(nextLevel);
     setBattle(freshBattle(nextLevel));
     setSelectedKind(null);
     setSelectedUnit(null);
+    setPendingDeployment(null);
+    setDraggingKind(null);
+    setDragCell(null);
+    setDragPointer(null);
     setSpeed(1);
-    setNotice("部署干员，然后开始行动");
+    setGuardianPlaying(false);
+    setNotice(`初始 ${INITIAL_DP} DP · ×1 每秒恢复 ${(DP_REGEN * GAME_SPEED_UNIT).toFixed(2)} DP · 击杀敌人获得资金`);
+    guardianAudioPausedByBattleRef.current = false;
+    violaAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
+    cowComeSpawnAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
+    cowComeDeathAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
+    shuodedaoliSpawnAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
+    gateBreachAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
+    stopBattleAudio();
     enemyId.current = 1;
     unitId.current = 1;
+    effectId.current = 1;
     setScreen("battle");
+  }, [stopBattleAudio]);
+
+  const leaveBattle = useCallback(() => {
+    const resetBattle = freshBattle(levelRef.current);
+    battleRef.current = resetBattle;
+    setBattle(resetBattle);
+    setSelectedKind(null);
+    setSelectedUnit(null);
+    setPendingDeployment(null);
+    setDraggingKind(null);
+    setDragCell(null);
+    setDragPointer(null);
+    draggingKindRef.current = null;
+    dragOriginRef.current = null;
+    violaAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
+    cowComeSpawnAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
+    cowComeDeathAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
+    shuodedaoliSpawnAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
+    gateBreachAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
+    stopBattleAudio();
+    setScreen("levels");
+  }, [stopBattleAudio]);
+
+  const playGuardianLaugh = useCallback(() => {
+    if (battleRef.current.phase === "paused") {
+      setNotice("行动暂停中，爱音唱片与语音已停止");
+      return;
+    }
+    const audio = guardianAudioRef.current;
+    if (!audio) return;
+
+    audio.pause();
+    audio.currentTime = 0;
+    setNotice("蓝门防守员 · 爱音唐笑");
+    void audio.play().catch(() => {
+      setNotice("语音播放失败，请检查浏览器声音权限或音频文件");
+    });
   }, []);
 
   useEffect(() => {
@@ -392,6 +1685,12 @@ export function Game() {
       if (event.key === "Escape") {
         setSelectedKind(null);
         setSelectedUnit(null);
+        setPendingDeployment(null);
+        setDraggingKind(null);
+        setDragCell(null);
+        setDragPointer(null);
+        draggingKindRef.current = null;
+        dragOriginRef.current = null;
       }
       if (event.code === "Space" && screen === "battle") {
         event.preventDefault();
@@ -411,30 +1710,73 @@ export function Game() {
   }, [screen]);
 
   useEffect(() => {
-    if (battle.phase !== "playing") return;
+    if (screen !== "battle" || battle.phase !== "playing") return;
     const tickMs = 80;
     const timer = window.setInterval(() => {
-      const dt = (tickMs / 1000) * speed;
+      const realDt = tickMs / 1000;
+      const dt = realDt * speed * GAME_SPEED_UNIT * battleTimeScale;
       setBattle((current) => {
         if (current.phase !== "playing") return current;
 
-        let dp = Math.min(99, current.dp + dt * 1.65);
-        let spawnClock = current.spawnClock + dt;
-        let spawned = current.spawned;
-        const enemies = current.enemies.map((enemy) => ({ ...enemy }));
+        const dp = Math.min(MAX_DP, current.dp + dt * DP_REGEN);
+        if (current.routePreview !== null) {
+          const routePreview = current.routePreview + realDt / ROUTE_PREVIEW_DURATION;
+          if (routePreview < 1) return { ...current, dp, routePreview };
+          return {
+            ...current,
+            dp,
+            routePreview: null,
+            spawnClock: 0,
+          };
+        }
 
-        if (spawned < level.enemyCount && spawnClock >= level.spawnRate) {
-          spawnClock = 0;
-          const heavy = (spawned + 1) % 5 === 0;
-          const hp = heavy ? 175 + level.id * 20 : 92 + level.id * 16;
+        let currentWave = current.currentWave;
+        let spawnedInWave = current.spawnedInWave;
+        let spawnClock = current.spawnClock + dt;
+        let waveBreak = current.waveBreak;
+        let routePreview = current.routePreview;
+        let spawned = current.spawned;
+        let money = current.money;
+        let violaSpawnCue = current.violaSpawnCue;
+        let cowComeSpawnCue = current.cowComeSpawnCue;
+        let cowComeDeathCue = current.cowComeDeathCue;
+        let shuodedaoliSpawnCue = current.shuodedaoliSpawnCue;
+        let gateBreachCue = current.gateBreachCue;
+        const enemies = current.enemies.map((enemy) => ({
+          ...enemy,
+          attackCooldown: Math.max(0, enemy.attackCooldown - dt),
+          attackTimer: Math.max(0, enemy.attackTimer - dt),
+          skillTimer: Math.max(0, enemy.skillTimer - dt),
+          molotovCooldown: Math.max(0, enemy.molotovCooldown - dt),
+        }));
+
+        const wave = level.waves[currentWave];
+        const scheduledSpawn = wave.spawns[spawnedInWave];
+        if (scheduledSpawn && spawnClock >= scheduledSpawn.at) {
+          const profile = enemyProfileFor(level, scheduledSpawn.enemy);
           enemies.push({
             id: enemyId.current++,
+            kind: profile.kind,
+            waveIndex: currentWave,
             progress: 0,
-            hp,
-            maxHp: hp,
-            speed: heavy ? 0.58 : 0.82 + level.id * 0.04,
-            variant: heavy ? 2 : (spawned % 2),
+            hp: profile.hp,
+            maxHp: profile.hp,
+            speed: profile.speed,
+            variant: profile.variant,
+            attack: profile.attack,
+            attackInterval: profile.attackInterval,
+            attackCooldown: 0.35 + (spawned % 3) * 0.12,
+            attackTimer: 0,
+            attackCount: 0,
+            skillTimer: 0,
+            molotovCooldown: profile.kind === "viola" ? VIOLA_MOLOTOV.initialCooldown : 0,
+            blockedByUnitId: null,
+            reward: profile.reward,
           });
+          if (profile.kind === "viola") violaSpawnCue += 1;
+          if (profile.kind === "cowcome") cowComeSpawnCue += 1;
+          if (profile.kind === "shuodedaoli") shuodedaoliSpawnCue += 1;
+          spawnedInWave += 1;
           spawned += 1;
         }
 
@@ -442,25 +1784,97 @@ export function Game() {
           ...unit,
           cooldown: Math.max(0, unit.cooldown - dt),
           shotTimer: Math.max(0, unit.shotTimer - dt),
+          hitTimer: Math.max(0, unit.hitTimer - dt),
         }));
 
+        let burningTiles = current.burningTiles.map((fire) => ({ ...fire }));
+        for (const fire of burningTiles) {
+          const activeDt = Math.min(dt, fire.remaining);
+          fire.remaining = Math.max(0, fire.remaining - activeDt);
+          fire.damageClock += activeDt;
+          const damageTicks = Math.floor(fire.damageClock + 1e-9);
+          if (damageTicks <= 0) continue;
+          fire.damageClock -= damageTicks;
+          for (const unit of units) {
+            if (unit.hp <= 0 || unit.x !== fire.x || unit.y !== fire.y) continue;
+            unit.hp = Math.max(0, unit.hp - damageTicks * VIOLA_MOLOTOV.burnDamagePerSecond);
+            unit.hitTimer = Math.max(unit.hitTimer, 0.22);
+          }
+        }
+        burningTiles = burningTiles.filter((fire) => fire.remaining > 0);
+
+        const landedMolotovs: MolotovProjectile[] = [];
+        let molotovs = current.molotovs
+          .map((projectile) => ({ ...projectile, remaining: Math.max(0, projectile.remaining - dt) }))
+          .filter((projectile) => {
+            if (projectile.remaining > 0) return true;
+            landedMolotovs.push(projectile);
+            return false;
+          });
+        for (const projectile of landedMolotovs) {
+          const x = Math.floor(projectile.toX);
+          const y = Math.floor(projectile.toY);
+          const existingFire = burningTiles.find((fire) => fire.x === x && fire.y === y);
+          if (existingFire) {
+            existingFire.remaining = VIOLA_MOLOTOV.burnDuration;
+            existingFire.damageClock = 0;
+          } else {
+            burningTiles.push({
+              x,
+              y,
+              remaining: VIOLA_MOLOTOV.burnDuration,
+              damageClock: 0,
+            });
+          }
+        }
+
         for (const unit of units) {
-          if (unit.cooldown > 0) continue;
+          if (unit.hp <= 0 || unit.cooldown > 0) continue;
+          const stats = unitStats(unit.kind, unit.level);
           let target: Enemy | undefined;
           let bestProgress = -1;
           for (const enemy of enemies) {
             if (enemy.hp <= 0) continue;
-            const pos = pointAt(level, enemy.progress);
+            const path = enemyPath(level, enemy);
+            const pos = pointAt(path, enemy.progress);
             const distance = Math.hypot(pos.x - unit.x, pos.y - unit.y);
-            if (distance <= UNIT_DATA[unit.kind].range && enemy.progress > bestProgress) {
+            const routeProgress = enemy.progress / Math.max(1, path.length - 1);
+            if (distance <= stats.range && routeProgress > bestProgress) {
               target = enemy;
-              bestProgress = enemy.progress;
+              bestProgress = routeProgress;
             }
           }
           if (target) {
-            target.hp -= UNIT_DATA[unit.kind].damage;
-            unit.cooldown = UNIT_DATA[unit.kind].interval;
-            unit.shotTimer = 0.13;
+            const targetPosition = pointAt(enemyPath(level, target), target.progress);
+            target.hp -= stats.damage;
+            let splashTargetPosition: { x: number; y: number } | null = null;
+            if (unit.kind === "tower" && unit.level >= 2) {
+              const splashTarget = enemies
+                .filter((enemy) => enemy.id !== target.id && enemy.hp > 0)
+                .map((enemy) => {
+                  const position = pointAt(enemyPath(level, enemy), enemy.progress);
+                  return {
+                    enemy,
+                    position,
+                    distance: Math.hypot(
+                      position.x - targetPosition.x,
+                      position.y - targetPosition.y,
+                    ),
+                  };
+                })
+                .filter((candidate) => candidate.distance <= TOWER_SPLASH_RADIUS)
+                .sort((a, b) => a.distance - b.distance)[0];
+              if (splashTarget) {
+                splashTarget.enemy.hp -= stats.damage * TOWER_SPLASH_DAMAGE_MULTIPLIER;
+                splashTargetPosition = splashTarget.position;
+              }
+            }
+            unit.cooldown = stats.interval;
+            unit.shotTimer = unit.kind === "tower" ? 0.22 : 0.28;
+            unit.shotX = targetPosition.x;
+            unit.shotY = targetPosition.y;
+            unit.splashShotX = splashTargetPosition?.x ?? null;
+            unit.splashShotY = splashTargetPosition?.y ?? null;
           }
         }
 
@@ -468,115 +1882,443 @@ export function Game() {
         const alive = enemies.filter((enemy) => {
           if (enemy.hp <= 0) {
             defeated += 1;
-            dp = Math.min(99, dp + 1.8);
+            money += enemy.reward;
+            if (enemy.kind === "cowcome") cowComeDeathCue += 1;
             return false;
           }
           return true;
         });
 
-        const blockers = new Set<number>();
+        for (const enemy of alive) {
+          if (enemy.kind !== "viola" || enemy.molotovCooldown > 0) continue;
+          const position = pointAt(enemyPath(level, enemy), enemy.progress);
+          const target = units
+            .filter((unit) => unit.hp > 0)
+            .map((unit) => ({
+              unit,
+              distance: Math.hypot(unit.x - position.x, unit.y - position.y),
+              highGround: level.high.has(keyOf(unit.x, unit.y)),
+            }))
+            .filter((candidate) => candidate.distance <= VIOLA_MOLOTOV.range)
+            .sort((a, b) => Number(b.highGround) - Number(a.highGround) || a.distance - b.distance)[0];
+          if (!target) continue;
+
+          molotovs.push({
+            id: effectId.current++,
+            fromX: position.x + 0.5,
+            fromY: position.y + 0.24,
+            toX: target.unit.x + 0.5,
+            toY: target.unit.y + 0.5,
+            remaining: VIOLA_MOLOTOV.projectileDuration,
+            duration: VIOLA_MOLOTOV.projectileDuration,
+          });
+          enemy.molotovCooldown = VIOLA_MOLOTOV.interval;
+          enemy.skillTimer = VIOLA_MOLOTOV.throwAnimationDuration;
+        }
+
+        const blockers: Array<{ unit: Unit; occupied: number }> = [];
         for (const unit of units) {
-          if (unit.kind !== "guard") continue;
-          const index = level.path.findIndex(([x, y]) => x === unit.x && y === unit.y);
-          if (index >= 0) blockers.add(index);
+          if (unit.kind !== "soyo" || unit.hp <= 0 || unit.block <= 0) continue;
+          const isOnEnemyRoute = level.waves.some((candidateWave) =>
+            candidateWave.path.some(([x, y]) => x === unit.x && y === unit.y),
+          );
+          if (isOnEnemyRoute) blockers.push({ unit, occupied: 0 });
+        }
+
+        const blockedBy = new Map<number, { unit: Unit; occupied: number; pathIndex: number }>();
+        for (const enemy of [...alive].sort((a, b) => {
+          const aPath = enemyPath(level, a);
+          const bPath = enemyPath(level, b);
+          return b.progress / Math.max(1, bPath.length - 1) - a.progress / Math.max(1, aPath.length - 1);
+        })) {
+          const path = enemyPath(level, enemy);
+          const candidates = blockers
+            .map((blocker) => ({
+              ...blocker,
+              pathIndex: path.findIndex(([x, y]) => x === blocker.unit.x && y === blocker.unit.y),
+            }))
+            .filter((blocker) => blocker.pathIndex >= 0)
+            .sort((a, b) => b.pathIndex - a.pathIndex);
+          const retainedBlocker = enemy.blockedByUnitId === null
+            ? undefined
+            : candidates.find(
+                (candidate) =>
+                  candidate.unit.id === enemy.blockedByUnitId &&
+                  candidate.occupied < candidate.unit.block &&
+                  enemy.progress >=
+                    candidate.pathIndex - BLOCK_MIN_DISTANCE - BLOCK_KNOCKBACK_DISTANCE - 0.04 &&
+                  enemy.progress <= candidate.pathIndex + 0.1,
+              );
+          const blocker = retainedBlocker ?? candidates.find(
+            (candidate) =>
+              candidate.occupied < candidate.unit.block &&
+              enemy.progress >= candidate.pathIndex - BLOCK_MIN_DISTANCE &&
+              enemy.progress <= candidate.pathIndex + 0.1,
+          );
+          if (blocker) {
+            const sharedBlocker = blockers.find((candidate) => candidate.unit.id === blocker.unit.id)!;
+            sharedBlocker.occupied += 1;
+            blocker.occupied = sharedBlocker.occupied;
+            blockedBy.set(enemy.id, blocker);
+          } else {
+            enemy.blockedByUnitId = null;
+          }
         }
 
         let leaked = 0;
         const moved = alive.filter((enemy) => {
-          let blocked = false;
-          for (const index of blockers) {
-            if (enemy.progress >= index - 0.12 && enemy.progress <= index + 0.05) {
-              blocked = true;
-              break;
+          const blocker = blockedBy.get(enemy.id);
+          if (blocker) {
+            const stopProgress = blocker.pathIndex - BLOCK_MIN_DISTANCE;
+            const newlyBlocked = enemy.blockedByUnitId !== blocker.unit.id;
+            if (newlyBlocked) {
+              enemy.progress = Math.min(
+                enemy.progress - BLOCK_KNOCKBACK_DISTANCE,
+                stopProgress,
+              );
+              enemy.blockedByUnitId = blocker.unit.id;
+            } else if (enemy.progress < stopProgress) {
+              enemy.progress = Math.min(stopProgress, enemy.progress + enemy.speed * dt);
+            } else {
+              enemy.progress = stopProgress;
             }
+
+            const reachedBlocker = enemy.progress >= stopProgress - 0.005;
+            if (reachedBlocker && enemy.attackCooldown <= 0 && blocker.unit.hp > 0) {
+              const enemyStats = ENEMY_STATS[enemy.kind];
+              let damage = enemy.attack;
+              let attackAnimationDuration = enemyStats.attackAnimationDuration;
+              if (enemy.kind === "dingdong") {
+                const nextAttackCount = enemy.attackCount + 1;
+                const isKangarooStrike = nextAttackCount >= enemyStats.skillEveryAttacks;
+                enemy.attackCount = isKangarooStrike ? 0 : nextAttackCount;
+                if (isKangarooStrike) {
+                  damage *= enemyStats.skillDamageMultiplier;
+                  enemy.skillTimer = enemyStats.skillAnimationDuration;
+                  attackAnimationDuration = enemyStats.skillAnimationDuration;
+                }
+              }
+              blocker.unit.hp = Math.max(0, blocker.unit.hp - damage);
+              blocker.unit.hitTimer = 0.22;
+              enemy.attackCooldown = enemy.attackInterval;
+              enemy.attackTimer = attackAnimationDuration;
+            }
+          } else {
+            enemy.blockedByUnitId = null;
+            enemy.progress += enemy.speed * dt;
           }
-          if (!blocked) enemy.progress += enemy.speed * dt;
-          if (enemy.progress >= level.path.length - 1) {
+          if (enemy.progress >= enemyPath(level, enemy).length - 1) {
             leaked += 1;
             return false;
           }
           return true;
         });
 
+        const survivingUnits = units.filter((unit) => unit.hp > 0);
+
         const lives = Math.max(0, current.lives - leaked);
+        if (leaked > 0) gateBreachCue += 1;
         let phase: Phase = current.phase;
         if (lives <= 0) phase = "defeat";
         else if (spawned >= level.enemyCount && moved.length === 0) phase = "victory";
+        else if (spawnedInWave >= wave.spawns.length && moved.length === 0) {
+          waveBreak += dt;
+          if (waveBreak >= wave.breakAfter && currentWave < level.waves.length - 1) {
+            currentWave += 1;
+            spawnedInWave = 0;
+            spawnClock = 0;
+            waveBreak = 0;
+            routePreview = 0;
+            molotovs = [];
+            burningTiles = [];
+          }
+        } else {
+          waveBreak = 0;
+        }
 
         return {
           ...current,
           phase,
           dp,
+          money,
           lives,
           spawned,
           defeated,
+          violaSpawnCue,
+          cowComeSpawnCue,
+          cowComeDeathCue,
+          shuodedaoliSpawnCue,
+          gateBreachCue,
+          currentWave,
+          spawnedInWave,
           spawnClock,
-          units,
+          waveBreak,
+          routePreview,
+          units: survivingUnits,
           enemies: moved,
+          molotovs,
+          burningTiles,
         };
       });
     }, tickMs);
     return () => window.clearInterval(timer);
-  }, [battle.phase, level, speed]);
+  }, [battle.phase, battleTimeScale, level, screen, speed]);
 
   const chooseKind = (kind: UnitKind) => {
     if (battle.phase === "victory" || battle.phase === "defeat") return;
-    if (battle.dp < UNIT_DATA[kind].cost) {
-      setNotice("部署点不足，请稍候");
-      return;
-    }
+    const nextKind = selectedKind === kind ? null : kind;
     setSelectedUnit(null);
-    setSelectedKind((current) => (current === kind ? null : kind));
-    setNotice(kind === "tower" ? "请选择一处高台" : "请选择一处低地");
+    setPendingDeployment(null);
+    setSelectedKind(nextKind);
+    if (!nextKind) {
+      setNotice("已收起单位资料");
+    } else if (!canDeployDuring(battle.phase)) {
+      setNotice("可查看基础资料；开始行动后才能拖拽部署");
+    } else if (battle.dp < UNIT_DATA[kind].cost) {
+      setNotice("部署点不足，可先查看资料并等待 DP 恢复");
+    } else {
+      setNotice(kind === "tower" ? "拖拽至高台，落位后确认部署" : "拖拽至低地，落位后确认部署");
+    }
   };
 
   const onTileClick = (x: number, y: number) => {
     const occupied = battle.units.find((unit) => unit.x === x && unit.y === y);
-    if (occupied && !selectedKind) {
+    if (occupied) {
+      setSelectedKind(null);
+      setPendingDeployment(null);
       setSelectedUnit((current) => (current === occupied.id ? null : occupied.id));
-      setNotice(`${UNIT_DATA[occupied.kind].name} · 作战状态正常`);
+      setNotice(
+        `${UNIT_DATA[occupied.kind].name} Lv.${occupied.level} · HP ${Math.round(occupied.hp)}/${occupied.maxHp} · 阻挡 ${occupied.block}`,
+      );
       return;
     }
     if (!selectedKind) return;
 
-    const isHigh = level.high.has(keyOf(x, y));
-    const start = level.path[0];
-    const end = level.path[level.path.length - 1];
-    const isGate = (x === start[0] && y === start[1]) || (x === end[0] && y === end[1]);
-    const correctTerrain = selectedKind === "tower" ? isHigh : !isHigh;
-    const cost = UNIT_DATA[selectedKind].cost;
-    if (occupied || isGate || !correctTerrain || battle.dp < cost) {
-      setNotice(isHigh ? "此处仅能部署高台单位" : "此处仅能部署地面单位");
+    if (!canDeployDuring(battle.phase)) {
+      setNotice("行动尚未开始，当前仅可查看单位资料");
+      return;
+    }
+    if (!isValidPlacement(level, battle, selectedKind, x, y)) {
+      const isHigh = level.high.has(keyOf(x, y));
+      setNotice(
+        battle.dp < UNIT_DATA[selectedKind].cost
+          ? "部署点不足，请等待 DP 恢复"
+          : isHigh
+            ? "此处仅能预部署高台单位"
+            : "此处仅能预部署地面单位",
+      );
+      return;
+    }
+
+    setPendingDeployment({ kind: selectedKind, x, y });
+    setSelectedUnit(null);
+    setNotice("已生成部署预览；检查攻击范围后点击确认部署");
+  };
+
+  const confirmDeployment = () => {
+    if (!pendingDeployment) return;
+    const { kind, x, y } = pendingDeployment;
+    const baseStats = unitStats(kind);
+    if (!isValidPlacement(level, battle, kind, x, y)) {
+      setPendingDeployment(null);
+      setNotice("该位置已失效或 DP 不足，请重新拖拽部署");
       return;
     }
 
     setBattle((current) => ({
       ...current,
-      dp: current.dp - cost,
+      dp: current.dp - UNIT_DATA[kind].cost,
       units: [
         ...current.units,
-        { id: unitId.current++, kind: selectedKind, x, y, cooldown: 0, shotTimer: 0 },
+        {
+          id: unitId.current++,
+          kind,
+          level: 1,
+          x,
+          y,
+          hp: baseStats.maxHp,
+          maxHp: baseStats.maxHp,
+          block: baseStats.block,
+          cooldown: 0,
+          shotTimer: 0,
+          hitTimer: 0,
+          shotX: x,
+          shotY: y,
+          splashShotX: null,
+          splashShotY: null,
+        },
       ],
     }));
-    setNotice(`${UNIT_DATA[selectedKind].name}部署完成`);
+    setNotice(`${UNIT_DATA[kind].name}部署完成`);
+    setPendingDeployment(null);
     setSelectedKind(null);
   };
+
+  const cancelDeployment = () => {
+    setPendingDeployment(null);
+    setNotice(selectedKind ? "部署预览已取消，可重新拖拽选择位置" : "部署预览已取消");
+  };
+
+  const beginDragCandidate = (event: ReactPointerEvent<HTMLButtonElement>, kind: UnitKind) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    dragOriginRef.current = { kind, x: event.clientX, y: event.clientY };
+  };
+
+  useEffect(() => {
+    const tileAt = (clientX: number, clientY: number) => {
+      const element = document
+        .elementFromPoint(clientX, clientY)
+        ?.closest<HTMLElement>("[data-grid-x][data-grid-y]");
+      if (!element) return null;
+      const x = Number(element.dataset.gridX);
+      const y = Number(element.dataset.gridY);
+      return Number.isInteger(x) && Number.isInteger(y) ? { x, y } : null;
+    };
+
+    const toGamePoint = (clientX: number, clientY: number) => {
+      const canvas = document.querySelector<HTMLElement>(".game-viewport-canvas");
+      const rect = canvas?.getBoundingClientRect();
+      if (!rect || rect.width === 0 || rect.height === 0) {
+        return { x: clientX, y: clientY };
+      }
+      return {
+        x: ((clientX - rect.left) / rect.width) * 1920,
+        y: ((clientY - rect.top) / rect.height) * 1080,
+      };
+    };
+
+    const clearDrag = () => {
+      dragOriginRef.current = null;
+      draggingKindRef.current = null;
+      setDraggingKind(null);
+      setDragCell(null);
+      setDragPointer(null);
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      const origin = dragOriginRef.current;
+      if (!origin) return;
+
+      if (!draggingKindRef.current) {
+        const distance = Math.hypot(event.clientX - origin.x, event.clientY - origin.y);
+        if (distance < 7) return;
+
+        const snapshot = battleRef.current;
+        if (!canDeployDuring(snapshot.phase)) {
+          setNotice("行动尚未开始，不能部署单位");
+          clearDrag();
+          return;
+        }
+        if (snapshot.dp < UNIT_DATA[origin.kind].cost) {
+          setNotice("部署点不足，请等待 DP 恢复");
+          clearDrag();
+          return;
+        }
+
+        draggingKindRef.current = origin.kind;
+        setDraggingKind(origin.kind);
+        setSelectedKind(origin.kind);
+        setSelectedUnit(null);
+        setPendingDeployment(null);
+      }
+
+      event.preventDefault();
+      setDragPointer(toGamePoint(event.clientX, event.clientY));
+      const cell = tileAt(event.clientX, event.clientY);
+      if (!cell) {
+        setDragCell(null);
+        return;
+      }
+      const snapshot = battleRef.current;
+      setDragCell({
+        ...cell,
+        valid: isValidPlacement(levelRef.current, snapshot, origin.kind, cell.x, cell.y),
+      });
+    };
+
+    const onPointerUp = (event: PointerEvent) => {
+      const kind = draggingKindRef.current;
+      if (!kind) {
+        dragOriginRef.current = null;
+        return;
+      }
+
+      suppressCardClickRef.current = true;
+      window.setTimeout(() => {
+        suppressCardClickRef.current = false;
+      }, 250);
+      const cell = tileAt(event.clientX, event.clientY);
+      const snapshot = battleRef.current;
+      if (cell && isValidPlacement(levelRef.current, snapshot, kind, cell.x, cell.y)) {
+        setPendingDeployment({ kind, x: cell.x, y: cell.y });
+        setNotice("落位成功；查看攻击范围并点击确认部署");
+      } else {
+        setNotice("未落在合法地形，未进行部署");
+      }
+      clearDrag();
+    };
+
+    window.addEventListener("pointermove", onPointerMove, { passive: false });
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", clearDrag);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", clearDrag);
+    };
+  }, []);
 
   const retreatUnit = () => {
     const unit = battle.units.find((item) => item.id === selectedUnit);
     if (!unit) return;
     setBattle((current) => ({
       ...current,
-      dp: Math.min(99, current.dp + UNIT_DATA[unit.kind].cost * 0.5),
+      dp: Math.min(MAX_DP, current.dp + UNIT_DATA[unit.kind].cost * 0.5),
       units: current.units.filter((item) => item.id !== selectedUnit),
     }));
     setSelectedUnit(null);
     setNotice("单位已撤离，返还部分部署点");
   };
 
+  const upgradeSelectedUnit = () => {
+    const unit = battle.units.find((item) => item.id === selectedUnit);
+    if (!unit) return;
+    const currentStats = unitStats(unit.kind, unit.level);
+    const cost = currentStats.upgradeCost;
+    if (cost === null) {
+      setNotice(`${UNIT_DATA[unit.kind].name}已达到 Lv.3`);
+      return;
+    }
+    if (battle.money < cost) {
+      setNotice(`资金不足，升级需要 ${cost} 资金`);
+      return;
+    }
+
+    const nextLevel = (unit.level + 1) as UnitLevel;
+    const nextStats = unitStats(unit.kind, nextLevel);
+    setBattle((current) => ({
+      ...current,
+      money: current.money - cost,
+      units: current.units.map((item) => {
+        if (item.id !== unit.id) return item;
+        const maxHpIncrease = nextStats.maxHp - item.maxHp;
+        return {
+          ...item,
+          level: nextLevel,
+          hp: Math.min(nextStats.maxHp, item.hp + maxHpIncrease),
+          maxHp: nextStats.maxHp,
+          block: nextStats.block,
+        };
+      }),
+    }));
+    setNotice(`${UNIT_DATA[unit.kind].name}已升级至 Lv.${nextLevel} · 消耗 ${cost} 资金`);
+  };
+
   const beginOrPause = () => {
     setBattle((current) => {
-      if (current.phase === "ready") return { ...current, phase: "playing" };
+      if (current.phase === "ready") {
+        return { ...current, phase: "playing", routePreview: 0, spawnClock: 0 };
+      }
       if (current.phase === "playing") return { ...current, phase: "paused" };
       if (current.phase === "paused") return { ...current, phase: "playing" };
       return current;
@@ -584,26 +2326,91 @@ export function Game() {
   };
 
   if (screen === "menu") {
-    return <MainMenu onNewGame={() => setScreen("levels")} />;
+    return (
+      <GameViewport>
+        <MainMenu
+          onNewGame={() => setScreen("levels")}
+          onSettings={() => setScreen("settings")}
+        />
+      </GameViewport>
+    );
+  }
+
+  if (screen === "settings") {
+    return (
+      <GameViewport>
+        <SettingsMenu
+          onAudioSettings={() => setScreen("audio-settings")}
+          onDisplaySettings={() => setScreen("display-settings")}
+          onBack={() => setScreen("menu")}
+        />
+      </GameViewport>
+    );
+  }
+
+  if (screen === "audio-settings") {
+    return (
+      <GameViewport>
+        <AudioSettingsScreen
+          settings={audioSettings}
+          onChange={setAudioSettings}
+          onBack={() => setScreen("settings")}
+        />
+      </GameViewport>
+    );
+  }
+
+  if (screen === "display-settings") {
+    return (
+      <GameViewport>
+        <DisplaySettingsScreen
+          resolution={displayResolution}
+          onChange={setDisplayResolution}
+          onBack={() => setScreen("settings")}
+        />
+      </GameViewport>
+    );
   }
 
   if (screen === "levels") {
-    return <LevelSelect onSelect={enterLevel} onBack={() => setScreen("menu")} />;
+    return (
+      <GameViewport>
+        <LevelSelect onSelect={enterLevel} onBack={() => setScreen("menu")} />
+      </GameViewport>
+    );
   }
 
   const selectedUnitData = battle.units.find((unit) => unit.id === selectedUnit);
+  const selectedUnitStats = selectedUnitData
+    ? unitStats(selectedUnitData.kind, selectedUnitData.level)
+    : null;
   const remaining = Math.max(
     0,
     level.enemyCount - battle.defeated - (level.lives - battle.lives),
   );
+  const activeWave = level.waves[battle.currentWave];
 
   return (
-    <main className="battle-screen screen-enter">
+    <GameViewport>
+      <main
+        className={`battle-screen screen-enter battle-phase-${battle.phase} battle-speed-${speed} ${tacticalSlowMotionActive ? "battle-slow-motion" : ""}`}
+        style={BATTLE_ART_STYLE}
+      >
+      {draggingKind && dragPointer && (
+        <div
+          className={`deploy-drag-ghost ghost-${draggingKind}`}
+          style={{ left: dragPointer.x, top: dragPointer.y }}
+          aria-hidden="true"
+        >
+          <b>{UNIT_DATA[draggingKind].icon}</b>
+          <span>{UNIT_DATA[draggingKind].name}</span>
+        </div>
+      )}
       <header className="battle-header">
         <div className="battle-title">
           <button
             className="back-button battle-back"
-            onClick={() => setScreen("levels")}
+            onClick={leaveBattle}
             aria-label="返回关卡选择"
           >
             ←
@@ -614,11 +2421,29 @@ export function Game() {
           </div>
         </div>
         <div className="battle-metrics">
-          <div className="metric metric-dp"><span>DP</span><strong>{Math.floor(battle.dp)}</strong></div>
+          <div className="metric metric-dp">
+            <span>
+              部署点 DP
+              <small>+{(DP_REGEN * GAME_SPEED_UNIT * speed * battleTimeScale).toFixed(2)}/秒</small>
+            </span>
+            <strong>
+              {Math.floor(battle.dp)}
+              <i className="dp-gauge"><b style={{ width: `${(battle.dp / MAX_DP) * 100}%` }} /></i>
+            </strong>
+          </div>
+          <div className="metric metric-money">
+            <span>资金 CREDIT</span>
+            <strong className="currency-value"><i className="currency-coin" />{battle.money}</strong>
+          </div>
           <div className="metric"><span>剩余敌人</span><strong>{remaining}<small> / {level.enemyCount}</small></strong></div>
           <div className="metric metric-life"><span>防线耐久</span><strong>◆ {battle.lives}</strong></div>
         </div>
         <div className="battle-controls">
+          {tacticalSlowMotionActive && (
+            <span className="deploy-slow-badge" aria-live="polite">
+              {selectedUnit !== null ? "UNIT FOCUS" : "PRE-DEPLOY"} <b>10%</b>
+            </span>
+          )}
           <button onClick={() => setSpeed((current) => (current === 1 ? 2 : 1))} aria-label="切换游戏速度">
             ×{speed}
           </button>
@@ -630,25 +2455,128 @@ export function Game() {
 
       <section className="battle-stage">
         <div className="map-status-line">
-          <span>AREA / {level.code}</span>
-          <p><i /> {battle.phase === "ready" ? "等待行动开始" : battle.phase === "paused" ? "行动已暂停" : "战术链路稳定"}</p>
-          <span>GRID {COLS}×{ROWS}</span>
+          <span>AREA / {level.code} · WAVE {battle.currentWave + 1}/{level.waves.length}</span>
+          <p><i /> {
+            battle.phase === "ready"
+              ? "等待行动开始"
+              : battle.routePreview !== null
+                ? `${activeWave.name}路线扫描 · 敌军即将出现`
+              : battle.waveBreak > 0 && battle.currentWave < level.waves.length - 1
+                ? `第 ${battle.currentWave + 1} 波完成 · 队伍整备中`
+              : battle.phase === "paused"
+                ? "行动已暂停"
+                : selectedUnit !== null
+                  ? "单位检视 · 时间流速 10%"
+                  : tacticalSlowMotionActive
+                    ? "预部署 · 时间流速 10%"
+                  : "战术链路稳定"
+          }</p>
         </div>
         <GameMap
           level={level}
           battle={battle}
           selectedKind={selectedKind}
           selectedUnit={selectedUnit}
+          pendingDeployment={pendingDeployment}
+          dragCell={dragCell}
+          placementEnabled={canDeployDuring(battle.phase)}
+          guardianPlaying={guardianPlaying}
           onTileClick={onTileClick}
+          onBlueGateClick={playGuardianLaugh}
+          onConfirmDeployment={confirmDeployment}
+          onCancelDeployment={cancelDeployment}
         />
         {battle.phase === "ready" && (
           <button className="start-operation" onClick={beginOrPause}>
-            <span>▶</span>
-            <strong>开始行动</strong>
-            <small>START OPERATION</small>
+            <span className="start-operation-icon">▶</span>
+            <span className="start-operation-copy">
+              <strong>开始行动</strong>
+              <small>START OPERATION</small>
+            </span>
           </button>
         )}
       </section>
+
+      {(selectedKind || selectedUnitData) && (
+        <aside className="battle-unit-panel" aria-label="单位战术资料">
+          {selectedKind && !selectedUnitData && (
+            <div className="unit-inspector preview-inspector" aria-live="polite">
+              <div className="inspector-heading">
+                <span>PRE-DEPLOY // DATA</span>
+                <strong>{UNIT_DATA[selectedKind].name} · Lv.1</strong>
+              </div>
+              <div className="inspector-stats">
+                <span><i>HP</i>{unitStats(selectedKind).maxHp}</span>
+                <span><i>ATK</i>{unitStats(selectedKind).damage}</span>
+                <span><i>范围</i>{unitStats(selectedKind).range.toFixed(1)}</span>
+                <span><i>阻挡</i>{unitStats(selectedKind).block}</span>
+              </div>
+              {selectedKind === "tower" && (
+                <p className="inspector-trait">
+                  <strong>Lv.2 解锁 · 电弧溅射</strong>
+                  {TOWER_SPLASH_DESCRIPTION}
+                </p>
+              )}
+              {pendingDeployment ? (
+                <button
+                  type="button"
+                  className="preview-state preview-state-ready preview-confirm-button"
+                  onClick={confirmDeployment}
+                >
+                  <strong>确认部署</strong>
+                  <small>{UNIT_DATA[pendingDeployment.kind].cost} DP · CONFIRM</small>
+                </button>
+              ) : (
+                <div className="preview-state">
+                  <strong>{!canDeployDuring(battle.phase) ? "行动未开始" : "拖拽部署"}</strong>
+                  <small>{!canDeployDuring(battle.phase) ? "LOCKED" : "DRAG TO GRID"}</small>
+                </div>
+              )}
+            </div>
+          )}
+          {selectedUnitData && selectedUnitStats && (
+            <div className="unit-inspector" aria-live="polite">
+              <div className="inspector-heading">
+                <span>SELECTED // LV.{selectedUnitData.level}</span>
+                <strong>{UNIT_DATA[selectedUnitData.kind].name} · Lv.{selectedUnitData.level}</strong>
+              </div>
+              <div className="inspector-stats">
+                <span><i>HP</i>{Math.round(selectedUnitData.hp)} / {selectedUnitData.maxHp}</span>
+                <span><i>ATK</i>{selectedUnitStats.damage}</span>
+                <span><i>范围</i>{selectedUnitStats.range.toFixed(1)}</span>
+                <span><i>阻挡</i>{selectedUnitData.block}</span>
+              </div>
+              {selectedUnitData.kind === "tower" && (
+                <p className={`inspector-trait ${selectedUnitData.level >= 2 ? "inspector-trait-active" : ""}`}>
+                  <strong>{selectedUnitData.level >= 2 ? "电弧溅射 · 已启用" : "Lv.2 解锁 · 电弧溅射"}</strong>
+                  {TOWER_SPLASH_DESCRIPTION}
+                </p>
+              )}
+              <div className="inspector-actions">
+                <button
+                  className="upgrade-button"
+                  onClick={upgradeSelectedUnit}
+                  disabled={selectedUnitStats.upgradeCost === null || battle.money < selectedUnitStats.upgradeCost}
+                >
+                  <strong>
+                    {selectedUnitStats.upgradeCost === null
+                      ? "已满级"
+                      : `升级至 Lv.${selectedUnitData.level + 1}`}
+                  </strong>
+                  <small>
+                    {selectedUnitStats.upgradeCost === null
+                      ? "MAX"
+                      : <span className="currency-value"><i className="currency-coin" />{selectedUnitStats.upgradeCost}</span>}
+                  </small>
+                </button>
+                <button className="retreat-button" onClick={retreatUnit}>
+                  撤退 <small>返还 {UNIT_DATA[selectedUnitData.kind].cost / 2} DP</small>
+                </button>
+              </div>
+            </div>
+          )}
+        </aside>
+      )}
 
       <aside className="battle-brief">
         <span>任务</span>
@@ -665,14 +2593,26 @@ export function Game() {
         {(Object.keys(UNIT_DATA) as UnitKind[]).map((kind) => {
           const data = UNIT_DATA[kind];
           const disabled = battle.dp < data.cost;
+          const locked = !canDeployDuring(battle.phase);
           return (
             <button
               key={kind}
-              className={`unit-card ${selectedKind === kind ? "unit-card-active" : ""} ${disabled ? "unit-card-disabled" : ""}`}
-              onClick={() => chooseKind(kind)}
+              className={`unit-card ${selectedKind === kind ? "unit-card-active" : ""} ${
+                disabled ? "unit-card-disabled" : ""
+              } ${locked ? "unit-card-locked" : ""}`}
+              onPointerDown={(event) => beginDragCandidate(event, kind)}
+              onClick={() => {
+                if (suppressCardClickRef.current) {
+                  suppressCardClickRef.current = false;
+                  return;
+                }
+                chooseKind(kind);
+              }}
               aria-pressed={selectedKind === kind}
             >
-              <span className={`unit-portrait portrait-${kind}`}>{data.icon}</span>
+              <span className={`unit-portrait portrait-${kind}`}>
+                {kind === "tower" ? <i className="tower-card-art" /> : <i className="soyo-card-art" />}
+              </span>
               <span className="unit-card-copy">
                 <strong>{data.name}</strong>
                 <small>{data.role}</small>
@@ -681,30 +2621,36 @@ export function Game() {
             </button>
           );
         })}
-        {selectedUnitData && (
-          <button className="retreat-button" onClick={retreatUnit}>
-            撤退 <small>返还 {UNIT_DATA[selectedUnitData.kind].cost / 2} DP</small>
-          </button>
-        )}
       </section>
 
-      {(battle.phase === "victory" || battle.phase === "defeat") && (
+      {battle.phase === "victory" && (
+        <button
+          type="button"
+          className="mission-completed-overlay"
+          onClick={leaveBattle}
+          aria-label="任务完成，点击继续下一步"
+        >
+          <span className="mission-completed-panel">
+            <i className="mission-completed-art" aria-hidden="true" />
+            <small>点击继续下一步</small>
+          </span>
+        </button>
+      )}
+
+      {battle.phase === "defeat" && (
         <div className="result-overlay" role="dialog" aria-modal="true" aria-label="行动结果">
-          <div className={`result-card result-${battle.phase}`}>
-            <span>{battle.phase === "victory" ? "OPERATION COMPLETE" : "LINE BREACHED"}</span>
-            <h2>{battle.phase === "victory" ? "行动完成" : "防线失守"}</h2>
-            <p>
-              {battle.phase === "victory"
-                ? `已歼灭 ${battle.defeated} 名敌人，灰港区域恢复稳定。`
-                : "敌人突破了蓝色防线。调整部署位置后再试一次。"}
-            </p>
+          <div className="result-card result-defeat">
+            <span>LINE BREACHED</span>
+            <h2>防线失守</h2>
+            <p>敌人突破了蓝色防线。调整部署位置后再试一次。</p>
             <div className="result-actions">
               <button onClick={() => enterLevel(level)}>再次行动</button>
-              <button onClick={() => setScreen("levels")}>返回地图</button>
+              <button onClick={leaveBattle}>返回地图</button>
             </div>
           </div>
         </div>
       )}
-    </main>
+      </main>
+    </GameViewport>
   );
 }

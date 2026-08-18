@@ -1,0 +1,16 @@
+export type EnemyKind = "shuodedaoli" | "cowcome" | "dingdong" | "viola" | "dagou";
+
+export type EnemyStats = {
+  variant: number;
+  baseHp: number;
+  hpPerMapLevel: number;
+  attack: number;
+  baseSpeed: number;
+  speedPerMapLevel: number;
+  attackInterval: number;
+  attackAnimationDuration: number;
+  reward: number;
+  skillEveryAttacks: number;
+  skillDamageMultiplier: number;
+  skillAnimationDuration: number;
+};

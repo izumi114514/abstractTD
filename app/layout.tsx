@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { headers } from "next/headers";
+import "../Art Materials/environment/environment.css";
+import "../Art Materials/Friend Units/friend-units.css";
+import "../Art Materials/enemy/enemy.css";
+import "../Art Materials/effects/effects.css";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,8 +17,8 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const title = "边界协议 | 战术塔防 Demo";
-const description = "在网格战场部署高台防御塔与地面部队，守住灰港防线。";
+const title = "抽象mrfz | abstract tower defence";
+const description = "在网格战场部署高台防御塔与地面部队，守住我方防线。";
 
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();
@@ -36,7 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description,
       type: "website",
       locale: "zh_CN",
-      images: [{ url: socialImage, width: 1728, height: 906, alt: "边界协议战术塔防 Demo" }],
+      images: [{ url: socialImage, width: 1728, height: 906, alt: "抽象mrfz - abstract tower defence" }],
     },
     twitter: {
       card: "summary_large_image",

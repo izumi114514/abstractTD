@@ -1,0 +1,51 @@
+.tile-low {
+  border-color: rgba(11,16,19,.9);
+  background-image:
+    linear-gradient(135deg, rgba(255,255,255,.035), rgba(8,12,14,.18)),
+    var(--art-environment-low);
+  background-position: center;
+  background-size: cover;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.035), inset 0 -8px 14px rgba(0,0,0,.22);
+}
+
+.tile-path {
+  background-image:
+    linear-gradient(90deg, transparent 46%, rgba(255,255,255,.055) 47% 53%, transparent 54%),
+    linear-gradient(rgba(95,121,130,.3), rgba(58,75,81,.36)),
+    var(--art-environment-low);
+  background-position: center;
+  background-size: auto, auto, cover;
+  box-shadow: inset 0 0 0 2px rgba(120,144,151,.08), inset 0 0 18px rgba(0,0,0,.24);
+}
+
+.tile-path .tile-grid-mark::before,
+.tile-path .tile-grid-mark::after {
+  content: "";
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border: 1px solid rgba(255,255,255,.15);
+}
+.tile-path .tile-grid-mark::before { top: 6px; left: 6px; }
+.tile-path .tile-grid-mark::after { bottom: 6px; right: 6px; }
+
+.tile-high {
+  z-index: var(--layer-map, 1);
+  margin: 5%;
+  border: 2px solid #d5dde0;
+  background-image:
+    linear-gradient(135deg, rgba(255,255,255,.18), transparent 44%),
+    var(--art-environment-high);
+  background-position: center;
+  background-size: cover;
+  box-shadow: 0 10px 0 #222b2f, 0 14px 15px rgba(0,0,0,.7), inset 0 0 0 2px rgba(215,255,63,.12);
+}
+
+.tile-high::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,.2), transparent 35%, rgba(0,0,0,.12));
+  pointer-events: none;
+}
+.tile-high::after { content: ""; position: absolute; left: -2px; right: -2px; bottom: -8px; height: 7px; background: linear-gradient(#465158, #20282c); border-top: 1px solid rgba(255,255,255,.2); }

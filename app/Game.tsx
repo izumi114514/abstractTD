@@ -434,7 +434,7 @@ const ENEMY_BLUEPRINTS = [
     icon: "V",
     skillName: VIOLA_MOLOTOV.name,
     skillDescription: `向 ${VIOLA_MOLOTOV.range} 格内的我方单位投掷燃烧瓶，可锁定高台。落地时对落点格造成 ${VIOLA_MOLOTOV.impactDamage} 点冲击伤害，并使落点及上下左右共 5 格燃烧 ${VIOLA_MOLOTOV.burnDuration} 秒，每秒造成 ${VIOLA_MOLOTOV.burnDamagePerSecond} HP 伤害。`,
-    trait: "每波最后登场的 BOSS，生命与赏金更高，并会优先威胁高台单位。",
+    trait: `每波最后登场的 BOSS，生命与赏金更高，并会优先威胁高台单位。濒死后进入锁血阶段：生命上限 +${VIOLA_PHASE2.hpBonus} 并回满、无敌 ${VIOLA_PHASE2.transformingDuration} 秒；随后进入二阶段：攻击 ×${VIOLA_PHASE2.attackMultiplier}、攻速 ${(1 / VIOLA_PHASE2.attackInterval).toFixed(2)}/s（${VIOLA_PHASE2.attackInterval} 秒一次）、不再投掷燃烧瓶。`,
   },
   {
     id: "dagou",
@@ -1713,17 +1713,11 @@ export function Game() {
     const audio = battleBgmAudioRef.current;
     if (!audio) return;
 
-    // viola 锁血转场阶段暂停 BGM（配合大笑语音与黑气氛围），进入二阶段后从头恢复播放
-    const violaTransforming = battle.enemies.some(
-      (enemy) => enemy.kind === "viola" && enemy.phase === 1,
-    );
-
     if (
       screen !== "battle" ||
       battle.phase === "victory" ||
       battle.phase === "defeat" ||
-      battle.phase === "paused" ||
-      violaTransforming
+      battle.phase === "paused"
     ) {
       if (!audio.paused) {
         audio.pause();
@@ -1737,7 +1731,7 @@ export function Game() {
         setNotice("战斗 BGM 播放失败；请点击开始行动，并检查浏览器声音权限");
       });
     }
-  }, [battle.enemies, battle.phase, screen]);
+  }, [battle.phase, screen]);
 
   // 关卡结算音效：胜利 / 失败时播放对应音效
   useEffect(() => {
@@ -2090,6 +2084,7 @@ export function Game() {
             if (enemy.phaseTimer <= 0) {
               enemy.phase = 2;
               enemy.attack *= VIOLA_PHASE2.attackMultiplier;
+              enemy.attackInterval = VIOLA_PHASE2.attackInterval;
               violaPhase2Cue += 1; // 进入二阶段播放笑声语音
             }
           }
@@ -2238,8 +2233,9 @@ export function Game() {
             return true;
           }
           if (enemy.hp <= 0 && enemy.kind === "viola" && enemy.phase === 0) {
-            // viola 首次濒死：锁血 1 进入锁血阶段（5 秒），期间恢复至满血且无敌
+            // viola 首次濒死：锁血 1 进入锁血阶段（5 秒），生命上限 +1000 并回满、全程无敌
             enemy.hp = 1;
+            enemy.maxHp += VIOLA_PHASE2.hpBonus;
             enemy.phase = 1;
             enemy.phaseTimer = VIOLA_PHASE2.transformingDuration;
             return true;

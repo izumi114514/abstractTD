@@ -364,7 +364,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /const cryPlaybackRate = screen === "battle" \? speed \* battleTimeScale : 1/);
   assert.match(game, /audio\.defaultPlaybackRate = cryPlaybackRate/);
   assert.match(game, /audio\.playbackRate = cryPlaybackRate/);
-  assert.match(game, /screen !== "battle" \|\|[\s\S]*?violaTransforming/);
+  assert.match(game, /screen !== "battle" \|\|[\s\S]*?battle\.phase === "paused"/);
   assert.match(game, /if \(audio\.paused\) \{\s*void audio\.play\(\)/s);
   assert.match(game, /cowComeSpawnCue/);
   assert.match(game, /cowComeDeathCue/);
@@ -448,8 +448,12 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(enemyStyles, /@keyframes viola-laugh-frames/);
   assert.match(enemyStyles, /@keyframes viola-laugh-strike/);
   assert.match(enemyStyles, /\.enemy-kind-viola\.enemy-attacking \.viola-laugh-sprite/);
-  assert.match(game, /violaTransforming/);
-  assert.match(game, /enemy\.kind === "viola" && enemy\.phase === 1/);
+  assert.doesNotMatch(game, /violaTransforming/);
+  assert.match(game, /enemy\.maxHp \+= VIOLA_PHASE2\.hpBonus/);
+  assert.match(game, /enemy\.attackInterval = VIOLA_PHASE2\.attackInterval/);
+  assert.match(viola, /hpBonus: 1000/);
+  assert.match(viola, /attackInterval: 2/);
+  assert.match(game, /生命上限 \+/);
   assert.match(enemyStyles, /--art-enemy-viola-angry/);
   assert.match(game, /VIOLA_MOLOTOV\.impactDamage/);
   assert.match(game, /\[x \+ 1, y\],\s*\[x - 1, y\],\s*\[x, y \+ 1\],\s*\[x, y - 1\]/s);

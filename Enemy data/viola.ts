@@ -32,4 +32,6 @@ export const VIOLA_PHASE2 = {
   healDuration: 0.5,
   laughFrameInterval: 0.2,
   attackMultiplier: 2,
+  hpBonus: 1000,
+  attackInterval: 2,
 } as const;

@@ -4,7 +4,7 @@ import dingdongPortraitUrl from "../Art Materials/enemy/dingdong_Chicken.png?url
 export const DINGDONG_STATS = {
   variant: 1,
   def: 10,
-  baseHp: 143,
+  baseHp: 250,
   hpPerMapLevel: 25,
   attack: 14,
   baseSpeed: 0.82,

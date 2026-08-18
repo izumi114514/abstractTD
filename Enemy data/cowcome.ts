@@ -4,7 +4,7 @@ import cowcomePortraitUrl from "../Art Materials/enemy/CowCome.png?url";
 export const COWCOME_STATS = {
   variant: 0,
   def: 10,
-  baseHp: 92,
+  baseHp: 100,
   hpPerMapLevel: 16,
   attack: 22,
   baseSpeed: 0.82,

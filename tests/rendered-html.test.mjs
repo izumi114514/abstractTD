@@ -499,12 +499,13 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /skillName: VIOLA_MOLOTOV\.name/);
   assert.match(game, /可锁定高台/);
   assert.match(game, /skillName: "袋鼠击"/);
-  assert.match(dingdong, /baseHp: 143/);
+  assert.match(dingdong, /baseHp: 250/);
   assert.match(dingdong, /hpPerMapLevel: 25/);
   assert.match(dingdong, /attack: 14/);
   assert.match(dingdong, /attackInterval: 0\.82 \/ 1\.2/);
   assert.match(dingdong, /skillEveryAttacks: 3/);
   assert.match(dingdong, /skillDamageMultiplier: 1\.5/);
+  assert.match(cowcome, /baseHp: 100/);
   assert.match(dingdong, /skillAnimationDuration: 0\.6/);
   assert.match(game, /nextAttackCount >= enemyStats\.skillEveryAttacks/);
   assert.match(game, /damage \*= enemyStats\.skillDamageMultiplier/);

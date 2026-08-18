@@ -385,6 +385,16 @@ button:focus-visible {
 .audio-setting-row small { color: var(--muted); font-size: 11px; }
 .audio-setting-row output { display: grid; place-items: center; width: 62px; height: 42px; color: #111; background: var(--acid); font: 900 17px/1 var(--font-geist-mono), monospace; }
 .audio-setting-row input[type="range"] { width: 100%; height: 8px; accent-color: var(--acid); cursor: pointer; }
+.bgm-track-select {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  background: #151b1e;
+  color: #d1d6d7;
+  font: 700 13px/1.2 var(--font-geist-mono), monospace;
+  cursor: pointer;
+}
+.bgm-track-select:focus-visible { outline: 3px solid var(--acid); outline-offset: 2px; }
 
 .display-settings-panel {
   border: 1px solid var(--line);

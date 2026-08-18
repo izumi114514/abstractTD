@@ -12,6 +12,13 @@
 
 ## 2026-08-19
 
+### 01:56:25｜BGM 曲目下拉选择
+
+- 音频设置中 BGM 音量下方新增【BGM 选择】下拉菜单：通过 `import.meta.glob` 动态加载 `Sound Materials/battle bgm/` 下所有 mp3/mp4 音频（`BGM_TRACKS`），自由选择战斗背景音乐曲目；选择随音频设置持久化（`bgmTrack`），切换时更新 `battleBgmAudio` 的 src，播放中会自动重播新曲。
+- BGM 默认曲目改为 `battle bgm/` 文件夹内第一个文件（原根目录 `PVZ daylight.MP3` 已迁入该文件夹，旧 import 移除）。
+- 涉及 `app/Game.tsx`、`app/globals.css`（`.bgm-track-select` 下拉样式）、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 01:52:50｜难度按钮改为纵向三行
 
 - 关卡预览的三个难度按钮由横向三列改为从上到下三行排列（`app/globals.css` 的 `.preview-enter-row` 单列布局，行距 10px），去掉按钮前的数字（02/03/04），主文字放大至 21px、副文字 11px（原 14px/7px），按钮加高。

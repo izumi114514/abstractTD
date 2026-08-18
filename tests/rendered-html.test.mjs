@@ -279,6 +279,11 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /ENEMY_BODY_RADIUS = 0\.4/);
   assert.match(game, /Math\.floor\(battle\.money\)/);
   assert.match(game, /MONEY_REGEN = 2/);
+  assert.match(game, /battle bgm\//);
+  assert.match(game, /BGM_TRACKS/);
+  assert.match(game, /bgmTrack/);
+  assert.match(game, /aria-label="BGM 曲目"/);
+  assert.match(globals, /\.bgm-track-select/);
   assert.match(game, /被阻挡时优先攻击阻挡自己的目标/);
   assert.match(game, /unit\.id === enemy\.blockedByUnitId/);
   assert.match(game, /blocker\.unit\.hp - damage/);
@@ -348,7 +353,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /Sound Materials\/牛来\.MP3\?url/);
   assert.match(game, /Sound Materials\/牛来妈妈\.MP3\?url/);
   assert.match(game, /Sound Materials\/说的道理1\.MP3\?url/);
-  assert.match(game, /Sound Materials\/PVZ daylight\.MP3\?url/);
+  assert.match(game, /Sound Materials\/battle bgm\/\*\.\{mp3,MP3,mp4,MP4\}/);
   assert.match(game, /battleBgmAudio\.loop = true/);
   assert.match(game, /battleBgmAudio\.volume = DEFAULT_AUDIO_SETTINGS\.bgm \/ 100/);
   assert.match(game, /const playbackRate = screen === "battle" \? speed : 1/);

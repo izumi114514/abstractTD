@@ -43,11 +43,20 @@ import violaLaughVoiceAudioUrl from "../Sound Materials/viola_laugh_voice.MP3?ur
 import cowComeSpawnAudioUrl from "../Sound Materials/牛来.MP3?url";
 import cowComeDeathAudioUrl from "../Sound Materials/牛来妈妈.MP3?url";
 import shuodedaoliSpawnAudioUrl from "../Sound Materials/说的道理1.MP3?url";
-import battleBgmAudioUrl from "../Sound Materials/PVZ daylight.MP3?url";
 import victoryJingleAudioUrl from "../Sound Materials/胜利结算音效.MP3?url";
 import defeatAudioUrl from "../Sound Materials/失败音效.MP3?url";
 import { ENEMY_STATS, VIOLA_MOLOTOV, VIOLA_PHASE2, type EnemyKind } from "../Enemy data";
 import { LEVELS, type Level } from "../map";
+
+// 战斗 BGM 曲目：动态加载 Sound Materials/battle bgm/ 下所有音频，下拉菜单自由选择
+const bgmModules = import.meta.glob("../Sound Materials/battle bgm/*.{mp3,MP3,mp4,MP4}", {
+  eager: true,
+  query: "?url",
+  import: "default",
+}) as Record<string, string>;
+const BGM_TRACKS: Record<string, string> = Object.fromEntries(
+  Object.entries(bgmModules).map(([path, url]) => [path.split("/").pop() ?? path, url]),
+);
 
 type Screen = "menu" | "settings" | "audio-settings" | "display-settings" | "levels" | "battle";
 type Phase = "ready" | "playing" | "paused" | "victory" | "defeat";
@@ -64,7 +73,7 @@ const DIFFICULTY_LABEL: Record<Difficulty, string> = {
 };
 type UnitKind = "tower" | "soyo";
 type UnitLevel = 1 | 2 | 3;
-type AudioSettings = { bgm: number; character: number; system: number };
+type AudioSettings = { bgm: number; character: number; system: number; bgmTrack: string };
 type DisplayResolution = "1280x720" | "1920x1080" | "2560x1440";
 type EnemyArchetype = "scout" | "raider" | "shuodedaoli" | "viola" | "dagou";
 type PendingDeployment = { kind: UnitKind; x: number; y: number };
@@ -197,7 +206,12 @@ const CANDY_DISTANCE = 5;
 const CANDY_HIT_RADIUS = 0.55;
 const AUDIO_SETTINGS_STORAGE_KEY = "border-protocol-audio-settings";
 const DISPLAY_SETTINGS_STORAGE_KEY = "abstract-tower-defence-display-resolution";
-const DEFAULT_AUDIO_SETTINGS: AudioSettings = { bgm: 36, character: 100, system: 100 };
+const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
+  bgm: 36,
+  character: 100,
+  system: 100,
+  bgmTrack: Object.keys(BGM_TRACKS)[0] ?? "",
+};
 // 说的道理语音单独音量系数（角色音效基础上再缩小，因为原素材偏大）
 const SHUODEDAOLI_VOLUME_SCALE = 0.6;
 const DEFAULT_DISPLAY_RESOLUTION: DisplayResolution = "1920x1080";
@@ -234,6 +248,10 @@ function initialAudioSettings(): AudioSettings {
       bgm: typeof parsed.bgm === "number" ? Math.max(0, Math.min(100, parsed.bgm)) : DEFAULT_AUDIO_SETTINGS.bgm,
       character: typeof parsed.character === "number" ? Math.max(0, Math.min(100, parsed.character)) : DEFAULT_AUDIO_SETTINGS.character,
       system: typeof parsed.system === "number" ? Math.max(0, Math.min(100, parsed.system)) : DEFAULT_AUDIO_SETTINGS.system,
+      bgmTrack:
+        typeof parsed.bgmTrack === "string" && BGM_TRACKS[parsed.bgmTrack]
+          ? parsed.bgmTrack
+          : DEFAULT_AUDIO_SETTINGS.bgmTrack,
     };
   } catch {
     return DEFAULT_AUDIO_SETTINGS;
@@ -795,7 +813,7 @@ function AudioSettingsScreen({
       <section className="audio-settings-panel" aria-label="音频音量设置">
         <p className="audio-settings-kicker">OUTPUT LEVEL // 0—100</p>
         <label className="audio-setting-row">
-          <span><strong>BGM</strong><small>战斗背景音乐</small></span>
+          <span><strong>BGM</strong><small>战斗背景音乐音量</small></span>
           <input
             type="range"
             min="0"
@@ -806,6 +824,19 @@ function AudioSettingsScreen({
             aria-label="BGM 音量"
           />
           <output>{settings.bgm}</output>
+        </label>
+        <label className="audio-setting-row">
+          <span><strong>BGM 选择</strong><small>战斗背景音乐曲目</small></span>
+          <select
+            className="bgm-track-select"
+            value={settings.bgmTrack}
+            onChange={(event) => onChange({ ...settings, bgmTrack: event.target.value })}
+            aria-label="BGM 曲目"
+          >
+            {Object.keys(BGM_TRACKS).map((name) => (
+              <option key={name} value={name}>{name}</option>
+            ))}
+          </select>
         </label>
         <label className="audio-setting-row">
           <span><strong>角色音效</strong><small>登场、攻击与互动语音</small></span>
@@ -1549,7 +1580,7 @@ export function Game() {
     const cowComeSpawnAudio = new Audio(cowComeSpawnAudioUrl);
     const cowComeDeathAudio = new Audio(cowComeDeathAudioUrl);
     const shuodedaoliSpawnAudio = new Audio(shuodedaoliSpawnAudioUrl);
-    const battleBgmAudio = new Audio(battleBgmAudioUrl);
+    const battleBgmAudio = new Audio(BGM_TRACKS[DEFAULT_AUDIO_SETTINGS.bgmTrack] ?? "");
     const victoryAudio = new Audio(victoryJingleAudioUrl);
     const defeatAudio = new Audio(defeatAudioUrl);
     guardianAudio.preload = "auto";
@@ -1644,6 +1675,21 @@ export function Game() {
       shuodedaoliSpawnAudioRef.current.volume = (audioSettings.character / 100) * SHUODEDAOLI_VOLUME_SCALE;
     }
   }, [audioSettings]);
+
+  // 切换 BGM 曲目：更新 src 并在播放中时重播
+  useEffect(() => {
+    const audio = battleBgmAudioRef.current;
+    if (!audio) return;
+    const url = BGM_TRACKS[audioSettings.bgmTrack];
+    if (!url || audio.src === url) return;
+    audio.src = url;
+    audio.currentTime = 0;
+    if (!audio.paused) {
+      void audio.play().catch(() => {
+        setNotice("BGM 曲目切换播放失败，请检查浏览器声音权限");
+      });
+    }
+  }, [audioSettings.bgmTrack]);
 
   useEffect(() => {
     const playbackRate = screen === "battle" ? speed : 1;

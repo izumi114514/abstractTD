@@ -1169,7 +1169,6 @@ function GameMap({
               }}
               aria-hidden="true"
             >
-              <span>{UNIT_DATA[pendingDeployment.kind].icon}</span>
               <small>待确认</small>
             </div>
             <div className="pending-deploy-panel" role="dialog" aria-label="确认部署">
@@ -1349,22 +1348,8 @@ function GameMap({
                     <i className="enemy-body"><b /></i>
                   </>
                 )}
-                <span
-                  className="enemy-hp"
-                  style={
-                    {
-                      "--hp-cells-small": `${Math.max(1, Math.round(enemy.maxHp / 50))}`,
-                      "--hp-cells-large": `${Math.max(1, Math.round(enemy.maxHp / 100))}`,
-                    } as CSSProperties
-                  }
-                >
-                  <i
-                    style={{
-                      width: `${
-                        (Math.round(enemy.hp / 50) / Math.max(1, Math.round(enemy.maxHp / 50))) * 100
-                      }%`,
-                    }}
-                  />
+                <span className="enemy-hp">
+                  <i style={{ width: `${Math.max(0, (enemy.hp / enemy.maxHp) * 100)}%` }} />
                 </span>
               </span>
             );
@@ -1407,22 +1392,12 @@ function GameMap({
             <span
               key={`friendly-hp-${unit.id}`}
               className="friendly-hp"
-              style={
-                {
-                  left: `${((unit.x + 0.5) / COLS) * 100}%`,
-                  top: `${((unit.y + 0.85) / ROWS) * 100}%`,
-                  "--hp-cells-small": `${Math.max(1, Math.round(unit.maxHp / 50))}`,
-                  "--hp-cells-large": `${Math.max(1, Math.round(unit.maxHp / 100))}`,
-                } as CSSProperties
-              }
+              style={{
+                left: `${((unit.x + 0.5) / COLS) * 100}%`,
+                top: `${((unit.y + 0.85) / ROWS) * 100}%`,
+              }}
             >
-              <i
-                style={{
-                  width: `${
-                    (Math.round(unit.hp / 50) / Math.max(1, Math.round(unit.maxHp / 50))) * 100
-                  }%`,
-                }}
-              />
+              <i style={{ width: `${Math.max(0, (unit.hp / unit.maxHp) * 100)}%` }} />
             </span>
           ))}
         </div>
@@ -1441,6 +1416,7 @@ export function Game() {
   const [selectedUnit, setSelectedUnit] = useState<number | null>(null);
   const [pendingDeployment, setPendingDeployment] = useState<PendingDeployment | null>(null);
   const [settingsReturnTo, setSettingsReturnTo] = useState<"menu" | "battle">("menu");
+  const [briefOpen, setBriefOpen] = useState(true);
   const [draggingKind, setDraggingKind] = useState<UnitKind | null>(null);
   const [dragCell, setDragCell] = useState<DragCell | null>(null);
   const [dragPointer, setDragPointer] = useState<{ x: number; y: number } | null>(null);
@@ -1660,6 +1636,20 @@ export function Game() {
       });
     }
   }, [battle.phase]);
+
+  // 任务简报：每次进入战斗先展开一次，几秒后自动收纳为按钮
+  useEffect(() => {
+    if (screen !== "battle") return;
+    let closeTimer: number | undefined;
+    const openTimer = window.setTimeout(() => {
+      setBriefOpen(true);
+      closeTimer = window.setTimeout(() => setBriefOpen(false), 3500);
+    }, 0);
+    return () => {
+      window.clearTimeout(openTimer);
+      if (closeTimer !== undefined) window.clearTimeout(closeTimer);
+    };
+  }, [screen]);
 
   useEffect(() => {
     if (screen === "battle") return;
@@ -2613,7 +2603,7 @@ export function Game() {
           style={{ left: dragPointer.x, top: dragPointer.y }}
           aria-hidden="true"
         >
-          <b>{UNIT_DATA[draggingKind].icon}</b>
+          <i className={draggingKind === "tower" ? "ghost-coil-art" : "ghost-soyo-art"} />
           <span>{UNIT_DATA[draggingKind].name}</span>
         </div>
       )}
@@ -2790,11 +2780,16 @@ export function Game() {
         </aside>
       )}
 
-      <aside className="battle-brief">
-        <span>任务</span>
-        <p>阻止敌人进入蓝色防线</p>
-        <div><i className="legend-low" /> 低地</div>
-        <div><i className="legend-high" /> 高台</div>
+      <aside className={`battle-brief ${briefOpen ? "" : "brief-collapsed"}`}>
+        <button
+          className="brief-toggle"
+          onClick={() => setBriefOpen((open) => !open)}
+          aria-expanded={briefOpen}
+          aria-label={briefOpen ? "收起任务" : "展开任务"}
+        >
+          任务
+        </button>
+        {briefOpen && <p>阻止敌人进入蓝色防线</p>}
       </aside>
 
       <section className="deploy-dock" aria-label="可部署单位">

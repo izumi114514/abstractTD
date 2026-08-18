@@ -1028,6 +1028,7 @@ function LevelSelect({
                       <span><i>HP</i><b>{selectedEnemyProfile.hp}</b></span>
                       <span><i>ATK</i><b>{selectedEnemyProfile.attack}</b></span>
                       <span><i>移速</i><b>{selectedEnemyProfile.speed.toFixed(2)}</b></span>
+                      <span><i>攻速</i><b>{(1 / selectedEnemyProfile.attackInterval).toFixed(2)}/s</b></span>
                       <span><i>攻击间隔</i><b>{selectedEnemyProfile.attackInterval.toFixed(2)}s</b></span>
                       <span>
                         <i>击杀赏金</i>
@@ -2074,22 +2075,23 @@ export function Game() {
           spawned += 1;
         }
 
-        // viola 二阶段：转场计时 → 进入二阶段（攻击翻倍、血量回满）
+        // viola 阶段：一阶段（燃烧瓶）→ 锁血阶段（5 秒，0.5s 内回满、无敌）→ 二阶段（笑声、立绘切换、攻击翻倍）
         for (const enemy of enemies) {
           if (enemy.kind !== "viola") continue;
           if (enemy.phase === 1) {
+            // 锁血阶段：先 0.5s 内把血量从 1 回满，期间无敌（alive 过滤钳血）
+            if (enemy.hp < enemy.maxHp) {
+              enemy.hp = Math.min(
+                enemy.maxHp,
+                enemy.hp + (enemy.maxHp - 1) * (dt / VIOLA_PHASE2.healDuration),
+              );
+            }
             enemy.phaseTimer -= dt;
             if (enemy.phaseTimer <= 0) {
               enemy.phase = 2;
-              enemy.phaseTimer = VIOLA_PHASE2.healDuration;
               enemy.attack *= VIOLA_PHASE2.attackMultiplier;
+              violaPhase2Cue += 1; // 进入二阶段播放笑声语音
             }
-          } else if (enemy.phase === 2 && enemy.hp < enemy.maxHp) {
-            // 二阶段开始 0.5s 内血量从 1 逐渐回满
-            enemy.hp = Math.min(
-              enemy.maxHp,
-              enemy.hp + (enemy.maxHp - 1) * (dt / VIOLA_PHASE2.healDuration),
-            );
           }
         }
 
@@ -2236,11 +2238,10 @@ export function Game() {
             return true;
           }
           if (enemy.hp <= 0 && enemy.kind === "viola" && enemy.phase === 0) {
-            // viola 首次濒死：锁血 1 进入转场阶段（5 秒）
+            // viola 首次濒死：锁血 1 进入锁血阶段（5 秒），期间恢复至满血且无敌
             enemy.hp = 1;
             enemy.phase = 1;
             enemy.phaseTimer = VIOLA_PHASE2.transformingDuration;
-            violaPhase2Cue += 1;
             return true;
           }
           if (enemy.hp <= 0) {

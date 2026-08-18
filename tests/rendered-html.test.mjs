@@ -295,7 +295,9 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /viola_laugh_voice\.MP3/);
   assert.match(game, /violaPhase2AudioRef/);
   assert.match(game, /battle\.violaPhase2Cue/);
-  assert.match(game, /violaPhase2Cue \+= 1/);
+  assert.match(game, /\(1 \/ selectedEnemyProfile\.attackInterval\)\.toFixed\(2\)/);
+  assert.doesNotMatch(game, /enemy\.phase === 2 && enemy\.hp < enemy\.maxHp/);
+  assert.match(game, /violaPhase2Cue \+= 1; \/\/ 进入二阶段播放笑声语音/);
   assert.match(game, /else if \(battle\.phase === "defeat"\) \{\s*const audio = defeatAudioRef\.current;/s);
   assert.match(game, /aria-label="系统音效音量"/);
   assert.match(game, /victoryAudioRef\.current\.volume = audioSettings\.system \/ 100/);

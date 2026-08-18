@@ -23,6 +23,7 @@ import cowComeArtUrl from "../Art Materials/enemy/CowCome.png?url";
 import dingdongChickenArtUrl from "../Art Materials/enemy/dingdong_Chicken.png?url";
 import kangarooStrikeArtUrl from "../Art Materials/enemy/kangaroo strike.png?url";
 import shuodedaoliArtUrl from "../Art Materials/enemy/shuodedaoli.png?url";
+import shuodedaoliStone1ArtUrl from "../Art Materials/enemy/shuodedaoli-stone1.png?url";
 import violaMolotovArtUrl from "../Art Materials/effects/viola-molotov.png?url";
 import fire01ArtUrl from "../Art Materials/effects/fire01.png?url";
 import fire02ArtUrl from "../Art Materials/effects/fire02.png?url";
@@ -75,7 +76,7 @@ type UnitKind = "tower" | "soyo";
 type UnitLevel = 1 | 2 | 3;
 type AudioSettings = { bgm: number; character: number; system: number; bgmTrack: string };
 type DisplayResolution = "1280x720" | "1920x1080" | "2560x1440";
-type EnemyArchetype = "scout" | "raider" | "shuodedaoli" | "viola" | "dagou";
+type EnemyArchetype = "scout" | "raider" | "shuodedaoli" | "shuodedaoli_stone" | "viola" | "dagou";
 type PendingDeployment = { kind: UnitKind; x: number; y: number };
 type DragCell = { x: number; y: number; valid: boolean };
 type MolotovProjectile = {
@@ -336,6 +337,7 @@ const BATTLE_ART_STYLE = {
   "--art-enemy-dingdong-chicken": `url("${dingdongChickenArtUrl}")`,
   "--art-enemy-kangaroo-strike": `url("${kangarooStrikeArtUrl}")`,
   "--art-enemy-shuodedaoli": `url("${shuodedaoliArtUrl}")`,
+  "--art-enemy-shuodedaoli-stone1": `url("${shuodedaoliStone1ArtUrl}")`,
   "--art-effect-viola-molotov": `url("${violaMolotovArtUrl}")`,
   "--art-effect-fire-01": `url("${fire01ArtUrl}")`,
   "--art-effect-fire-02": `url("${fire02ArtUrl}")`,
@@ -440,6 +442,16 @@ const ENEMY_BLUEPRINTS = [
     skillName: null,
     skillDescription: null,
     trait: "体型沉重，以左右扭动的姿态推进，拥有更高生命和单次攻击力。",
+  },
+  {
+    id: "shuodedaoli_stone",
+    kind: "shuodedaoli_stone",
+    name: "说的道理-石",
+    role: "重型单位",
+    icon: "石",
+    skillName: null,
+    skillDescription: null,
+    trait: "石化形态的说的道理，行动沉重，生命更高且更加坚硬。",
   },
   {
     id: "viola",
@@ -1462,6 +1474,8 @@ function GameMap({
                   <i className="dagou-sprite" />
                 ) : enemy.kind === "shuodedaoli" ? (
                   <i className="shuodedaoli-sprite" />
+                ) : enemy.kind === "shuodedaoli_stone" ? (
+                  <i className="shuodedaoli-stone-sprite" />
                 ) : (
                   <>
                     <i className="enemy-antenna" />
@@ -2107,9 +2121,11 @@ export function Game() {
             hitDamage: 0,
             hitDamageTimer: 0,
             def:
-              profile.kind === "shuodedaoli"
-                ? ENEMY_DEF + SHUODEDAOLI_DEF_BONUS
-                : ENEMY_DEF,
+              profile.kind === "shuodedaoli_stone"
+                ? ENEMY_DEF + SHUODEDAOLI_DEF_BONUS + 5
+                : profile.kind === "shuodedaoli"
+                  ? ENEMY_DEF + SHUODEDAOLI_DEF_BONUS
+                  : ENEMY_DEF,
           });
           if (profile.kind === "viola") violaSpawnCue += 1;
           if (profile.kind === "cowcome") cowComeSpawnCue += 1;

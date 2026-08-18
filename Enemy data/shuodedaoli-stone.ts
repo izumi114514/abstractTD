@@ -1,0 +1,17 @@
+import type { EnemyStats } from "./types";
+
+// 说的道理-石：数值照抄说的道理，生命 +300，防御额外 +5（个体 DEF 25）
+export const SHUODEDAOLI_STONE_STATS = {
+  variant: 2,
+  baseHp: 475,
+  hpPerMapLevel: 20,
+  attack: 38,
+  baseSpeed: 0.58,
+  speedPerMapLevel: 0,
+  attackInterval: 1.18,
+  attackAnimationDuration: 0.3,
+  reward: 24,
+  skillEveryAttacks: 0,
+  skillDamageMultiplier: 1,
+  skillAnimationDuration: 0,
+} satisfies EnemyStats;

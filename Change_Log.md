@@ -12,6 +12,16 @@
 
 ## 2026-08-19
 
+### 03:32:27｜新敌人"说的道理-石"与大大狗提速
+
+- 新增敌人 **说的道理-石**（`shuodedaoli_stone`）：数值与动画完全照抄说的道理，生命 **+300**（基础 175 → 475），防御额外 **+5**（个体 DEF 10 + 说的道理加成 10 + 5 = **25**）；美术使用 `Art Materials/enemy/shuodedaoli-stone1.png`（新增素材，随代码引用）。
+- 数据层：新建 `Enemy data/shuodedaoli-stone.ts`（`SHUODEDAOLI_STONE_STATS`，variant 2）；`Enemy data/types.ts` 的 `EnemyKind` 联合类型加入 `"shuodedaoli_stone"`；`Enemy data/index.ts` 注册 `ENEMY_STATS`。
+- 表现层：`app/Game.tsx` 新增蓝图（名称"说的道理-石"、角色"重型单位"、图标"石"、说明文案）、CSS 变量 `--art-enemy-shuodedaoli-stone1`、敌人生成时防御力三分支特判（石 > 说的道理 > 默认）、渲染分支 `.shuodedaoli-stone-sprite`；`Art Materials/enemy/enemy.css` 新增 `.enemy-kind-shuodedaoli_stone`、`.shuodedaoli-stone-sprite`（复用 waddle/strike 动画）与血条样式。
+- 大狗（dagou）移动速度 **1.209 → 1.8**（`Enemy data/dagou.ts` baseSpeed）。
+- 同步更新 `tests/rendered-html.test.mjs` 断言（EnemyKind 多行格式、dagou baseSpeed 1.8、新敌人素材/类名/CSS 变量）。
+- 涉及：`Enemy data/`、`app/Game.tsx`、`Art Materials/enemy/enemy.css`、`Art Materials/enemy/shuodedaoli-stone1.png`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 03:20:08｜伤害下限 5、说的道理 DEF 加成、viola 二阶段恢复投瓶
 
 - 伤害结算下限由 1 提升至 **5**（`applyEnemyDamage` 与 `applyFriendlyDamage` 的 `Math.max(5, ...)`），敌我双方均避免"打不动"。

@@ -47,6 +47,27 @@
   42% { transform: translate(-5%, -4%) rotate(-5deg) scale(.98, 1.05); }
   68% { transform: translate(13%, 5%) rotate(7deg) scale(1.08, .93); filter: brightness(1.3) drop-shadow(7px 0 5px var(--red)); }
 }
+/* 说的道理-石：立绘换用 stone1，动作照抄说的道理 */
+.enemy-kind-shuodedaoli_stone {
+  width: calc(100% / 12 * 1.02);
+  height: calc(100% / 7 * 1.22);
+  aspect-ratio: auto;
+  transform: translate(-50%, -67%);
+  filter: drop-shadow(0 8px 6px rgba(0,0,0,.84));
+}
+.shuodedaoli-stone-sprite {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: var(--art-enemy-shuodedaoli-stone1) center bottom / contain no-repeat;
+  transform-origin: 50% 88%;
+  animation: shuodedaoli-waddle 620ms ease-in-out infinite;
+  will-change: transform;
+}
+.enemy-kind-shuodedaoli_stone .enemy-hp { left: 12%; right: 12%; bottom: -2%; }
+.enemy-kind-shuodedaoli_stone.enemy-attacking .shuodedaoli-stone-sprite {
+  animation: shuodedaoli-waddle 620ms ease-in-out infinite, shuodedaoli-strike 300ms cubic-bezier(.2,.8,.2,1);
+}
 .enemy-kind-cowcome {
   width: calc(100% / 12 * .92);
   height: calc(100% / 7 * 1.16);

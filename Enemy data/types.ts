@@ -1,4 +1,10 @@
-export type EnemyKind = "shuodedaoli" | "cowcome" | "dingdong" | "viola" | "dagou";
+export type EnemyKind =
+  | "shuodedaoli"
+  | "shuodedaoli_stone"
+  | "cowcome"
+  | "dingdong"
+  | "viola"
+  | "dagou";
 
 export type EnemyStats = {
   variant: number;

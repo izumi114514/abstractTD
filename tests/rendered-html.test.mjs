@@ -168,7 +168,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /<i>DEF<\/i>\{FRIENDLY_DEF\}/);
   assert.match(game, /<i>DEF<\/i><b>\{ENEMY_DEF\}<\/b>/);
   assert.match(game, /pointermove/);
-  assert.match(enemyTypes, /"shuodedaoli" \| "cowcome" \| "dingdong" \| "viola" \| "dagou"/);
+  assert.match(enemyTypes, /"shuodedaoli"\s*\|\s*"shuodedaoli_stone"\s*\|\s*"cowcome"\s*\|\s*"dingdong"\s*\|\s*"viola"\s*\|\s*"dagou"/);
   for (const enemyData of [cowcome, dingdong, shuodedaoli, viola, dagou]) {
     assert.match(enemyData, /satisfies EnemyStats/);
     assert.match(enemyData, /baseHp:/);
@@ -177,7 +177,11 @@ test("contains two maps and both deployable unit classes", async () => {
     assert.match(enemyData, /reward:/);
   }
   assert.doesNotMatch(game, /baseHp: \d/);
-  assert.match(dagou, /baseSpeed: 1\.209/);
+  assert.match(dagou, /baseSpeed: 1\.8/);
+  assert.match(game, /shuodedaoli_stone/);
+  assert.match(game, /说的道理-石/);
+  assert.match(game, /shuodedaoli-stone1\.png/);
+  assert.match(game, /className="shuodedaoli-stone-sprite"/);
   assert.match(dagou, /speedPerMapLevel: 0\.039/);
   assert.match(game, /enemy-kind-/);
   assert.match(game, /viola-walker/);
@@ -209,6 +213,8 @@ test("contains two maps and both deployable unit classes", async () => {
   const layout = await readFile(new URL("../app/layout.tsx", import.meta.url), "utf8");
   const globals = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
   const enemyStyles = await readFile(new URL("../Art Materials/enemy/enemy.css", import.meta.url), "utf8");
+  assert.match(enemyStyles, /\.shuodedaoli-stone-sprite/);
+  assert.match(enemyStyles, /--art-enemy-shuodedaoli-stone1/);
   const environmentStyles = await readFile(new URL("../Art Materials/environment/environment.css", import.meta.url), "utf8");
   const friendStyles = await readFile(new URL("../Art Materials/Friend Units/friend-units.css", import.meta.url), "utf8");
   const effectsStyles = await readFile(new URL("../Art Materials/effects/effects.css", import.meta.url), "utf8");

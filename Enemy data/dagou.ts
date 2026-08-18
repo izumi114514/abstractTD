@@ -5,7 +5,7 @@ export const DAGOU_STATS = {
   baseHp: 148,
   hpPerMapLevel: 20,
   attack: 34,
-  baseSpeed: 1.209,
+  baseSpeed: 1.8,
   speedPerMapLevel: 0.039,
   attackInterval: 0.78,
   attackAnimationDuration: 0.3,

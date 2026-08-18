@@ -362,8 +362,8 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /const cryPlaybackRate = screen === "battle" \? speed \* battleTimeScale : 1/);
   assert.match(game, /audio\.defaultPlaybackRate = cryPlaybackRate/);
   assert.match(game, /audio\.playbackRate = cryPlaybackRate/);
-  assert.match(game, /screen !== "battle" \|\| battle\.phase === "victory" \|\| battle\.phase === "defeat"/);
-  assert.match(game, /if \(battle\.phase === "paused"\) \{\s*audio\.pause\(\);\s*return;/s);
+  assert.match(game, /screen !== "battle" \|\|[\s\S]*?violaTransforming/);
+  assert.match(game, /if \(audio\.paused\) \{\s*void audio\.play\(\)/s);
   assert.match(game, /cowComeSpawnCue/);
   assert.match(game, /cowComeDeathCue/);
   assert.match(game, /shuodedaoliSpawnCue/);
@@ -444,6 +444,10 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /enemy\.phase !== 0/);
   assert.match(enemyStyles, /\.viola-shadow-aura/);
   assert.match(enemyStyles, /@keyframes viola-laugh-frames/);
+  assert.match(enemyStyles, /@keyframes viola-laugh-strike/);
+  assert.match(enemyStyles, /\.enemy-kind-viola\.enemy-attacking \.viola-laugh-sprite/);
+  assert.match(game, /violaTransforming/);
+  assert.match(game, /enemy\.kind === "viola" && enemy\.phase === 1/);
   assert.match(enemyStyles, /--art-enemy-viola-angry/);
   assert.match(game, /VIOLA_MOLOTOV\.impactDamage/);
   assert.match(game, /\[x \+ 1, y\],\s*\[x - 1, y\],\s*\[x, y \+ 1\],\s*\[x, y - 1\]/s);

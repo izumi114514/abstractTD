@@ -12,6 +12,13 @@
 
 ## 2026-08-19
 
+### 02:01:31｜二阶段 viola 撞击动画与 BGM 节奏
+
+- 二阶段 viola 攻击新增"撞击前方单位"动画（`.viola-laugh-strike`，300ms 向前冲撞 translateX(18%) + 放大旋转 + 红光，参考牛来/叮咚鸡的撞击表现），与大笑三帧循环叠加，绕脚部摆动（`Art Materials/enemy/enemy.css`）。
+- BGM 节奏调整：viola 进入锁血转场阶段（phase 1）时暂停 BGM（配合大笑语音与黑气氛围），进入二阶段（phase 2）后从头恢复播放（`app/Game.tsx` BGM 控制逻辑，检测 `violaTransforming`）。
+- 同步更新 `tests/rendered-html.test.mjs` 断言。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 01:56:25｜BGM 曲目下拉选择
 
 - 音频设置中 BGM 音量下方新增【BGM 选择】下拉菜单：通过 `import.meta.glob` 动态加载 `Sound Materials/battle bgm/` 下所有 mp3/mp4 音频（`BGM_TRACKS`），自由选择战斗背景音乐曲目；选择随音频设置持久化（`bgmTrack`），切换时更新 `battleBgmAudio` 的 src，播放中会自动重播新曲。

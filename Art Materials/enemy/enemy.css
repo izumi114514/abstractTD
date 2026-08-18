@@ -258,12 +258,22 @@
   background-repeat: no-repeat;
   background-size: contain;
   background-position: center bottom;
+  transform-origin: 50% 88%;
   animation: viola-laugh-frames 600ms steps(1, end) infinite;
 }
 @keyframes viola-laugh-frames {
   0%, 32.99% { background-image: var(--art-enemy-viola-laugh-01); }
   33%, 65.99% { background-image: var(--art-enemy-viola-laugh-02); }
   66%, 100% { background-image: var(--art-enemy-viola-laugh-03); }
+}
+/* viola 二阶段攻击：大笑立绘叠加向前撞击动画（参考牛来/叮咚鸡） */
+.enemy-kind-viola.enemy-attacking .viola-laugh-sprite {
+  animation: viola-laugh-frames 600ms steps(1, end) infinite, viola-laugh-strike 300ms cubic-bezier(.2,.8,.2,1);
+}
+@keyframes viola-laugh-strike {
+  0%, 100% { transform: none; }
+  45% { transform: translateX(18%) scale(1.1) rotate(4deg); filter: brightness(1.35) drop-shadow(8px 0 5px var(--red)); }
+  75% { transform: translateX(6%) scale(1.04); }
 }
 .enemy-kind-dagou {
   width: calc(100% / 12 * 1.15);

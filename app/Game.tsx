@@ -1712,21 +1712,31 @@ export function Game() {
     const audio = battleBgmAudioRef.current;
     if (!audio) return;
 
-    if (screen !== "battle" || battle.phase === "victory" || battle.phase === "defeat") {
-      audio.pause();
-      audio.currentTime = 0;
+    // viola 锁血转场阶段暂停 BGM（配合大笑语音与黑气氛围），进入二阶段后从头恢复播放
+    const violaTransforming = battle.enemies.some(
+      (enemy) => enemy.kind === "viola" && enemy.phase === 1,
+    );
+
+    if (
+      screen !== "battle" ||
+      battle.phase === "victory" ||
+      battle.phase === "defeat" ||
+      battle.phase === "paused" ||
+      violaTransforming
+    ) {
+      if (!audio.paused) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
       return;
     }
 
-    if (battle.phase === "paused") {
-      audio.pause();
-      return;
+    if (audio.paused) {
+      void audio.play().catch(() => {
+        setNotice("战斗 BGM 播放失败；请点击开始行动，并检查浏览器声音权限");
+      });
     }
-
-    void audio.play().catch(() => {
-      setNotice("战斗 BGM 播放失败；请点击开始行动，并检查浏览器声音权限");
-    });
-  }, [battle.phase, screen]);
+  }, [battle.enemies, battle.phase, screen]);
 
   // 关卡结算音效：胜利 / 失败时播放对应音效
   useEffect(() => {

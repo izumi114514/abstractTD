@@ -226,7 +226,11 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(enemyStyles, /@keyframes shuodedaoli-strike/);
   assert.match(enemyStyles, /dingdong-headbutt 1\.2s/);
   assert.match(enemyStyles, /kangaroo-phantom-reveal 1\.2s/);
-  assert.match(enemyStyles, /\.enemy-layer[^}]*z-index: var\(--layer-enemy, 2\)/s);
+  assert.match(enemyStyles, /\.enemy-layer[^}]*inset: 0; pointer-events: none/s);
+  assert.match(game, /ROW_Z_STEP = 1000/);
+  assert.match(game, /BATTLE_LAYERS\.enemy \+ Math\.round\(pos\.y\) \* ROW_Z_STEP/);
+  assert.match(game, /BATTLE_LAYERS\.friendly \+ unit\.y \* ROW_Z_STEP/);
+  assert.match(game, /BATTLE_LAYERS\.effects \+ fire\.y \* ROW_Z_STEP/);
   assert.match(enemyStyles, /\.enemy-skill-effect/);
   assert.match(game, /className="enemy-skill-effect"/);
   assert.match(environmentStyles, /var\(--art-environment-high\)/);
@@ -253,8 +257,8 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(friendStyles, /\.trace-soyo/);
   assert.doesNotMatch(friendStyles, /\.guard-body|\.guard-head|\.guard-shield|\.trace-guard/);
   assert.match(friendStyles, /\.friendly-hp-layer/);
-  assert.match(friendStyles, /\.friendly-unit-layer[^}]*z-index: var\(--layer-friendly, 3\)/s);
-  assert.match(friendStyles, /\.friendly-hp-layer[^}]*z-index: var\(--layer-effects, 999\)/s);
+  assert.match(friendStyles, /\.friendly-unit-layer[^}]*inset: 0; pointer-events: none/s);
+  assert.match(friendStyles, /\.friendly-hp-layer[^}]*inset: 0; pointer-events: none/s);
   assert.match(friendStyles, /\.friendly-hp i[^}]*transition: width 300ms linear/s);
   assert.match(enemyStyles, /\.enemy-hp i[^}]*transition: width 300ms linear/s);
   assert.doesNotMatch(friendStyles, /\.friendly-hp::after/);
@@ -277,7 +281,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /aria-label="打开设置"/);
   assert.match(game, /settingsReturnTo/);
   assert.match(game, /current\.phase === "playing" \? \{ \.\.\.current, phase: "paused" \} : current/);
-  assert.match(friendStyles, /\.attack-effect-layer[^}]*z-index: var\(--layer-effects, 999\)/s);
+  assert.match(friendStyles, /\.attack-effect-layer[^}]*inset: 0; pointer-events: none/s);
   assert.match(globals, /\.map-tile[^}]*z-index: var\(--layer-map, 1\)/s);
   assert.match(globals, /\.route-preview-layer[^}]*z-index: var\(--layer-effects, 999\)/s);
   assert.match(globals, /\.attack-range[^}]*z-index: var\(--layer-effects, 999\)/s);

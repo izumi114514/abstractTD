@@ -27,9 +27,9 @@
   line-height: 1;
   text-align: center;
 }
-.friendly-unit-layer { position: absolute; z-index: var(--layer-friendly, 3); inset: 0; pointer-events: none; }
+.friendly-unit-layer { position: absolute; inset: 0; pointer-events: none; }
 .friendly-unit-slot { position: absolute; width: calc(100% / 12); height: calc(100% / 7); transform: translate(-50%, -50%); }
-.friendly-hp-layer { position: absolute; z-index: var(--layer-effects, 999); inset: 0; pointer-events: none; }
+.friendly-hp-layer { position: absolute; inset: 0; pointer-events: none; }
 .friendly-hp { position: absolute; width: calc(100% / 12 * .62); height: 7.8px; padding: 1px; transform: translate(-50%, -50%); background: rgba(5,8,9,.92); border: 1px solid rgba(255,255,255,.72); box-shadow: 0 2px 5px rgba(0,0,0,.78), 0 0 5px rgba(110,255,145,.18); }
 .friendly-hp i { display: block; height: 100%; background: linear-gradient(90deg, #6eff91, var(--acid)); box-shadow: 0 0 5px rgba(110,255,145,.45); transition: width 300ms linear; }
 .unit-hit { animation: unit-hit 220ms ease both; }
@@ -90,7 +90,7 @@
 .portrait-soyo { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 34%, rgba(215,255,63,.2), transparent 43%), linear-gradient(145deg, #505d47, #242b2f); }
 .soyo-card-art { width: 100%; height: 116%; background: var(--art-friend-soyo) center 30% / contain no-repeat; filter: drop-shadow(0 4px 4px rgba(0,0,0,.72)); transform: translateY(8%) scale(1.22); }
 
-.attack-effect-layer { position: absolute; z-index: var(--layer-effects, 999); inset: 0; pointer-events: none; }
+.attack-effect-layer { position: absolute; inset: 0; pointer-events: none; }
 .attack-trace { position: absolute; display: block; height: 4px; transform-origin: 0 50%; background: linear-gradient(90deg, white, var(--cyan) 38%, rgba(85,216,255,0)); box-shadow: 0 0 9px 2px var(--cyan); animation: trace-flash 220ms ease-out both; }
 .attack-trace::before { content: ""; position: absolute; left: -5px; top: 50%; width: 10px; height: 10px; border-radius: 50%; background: white; box-shadow: 0 0 13px 5px var(--cyan); transform: translateY(-50%); }
 .attack-trace i { position: absolute; left: 0; top: 50%; width: 10px; height: 10px; border-radius: 50%; background: white; box-shadow: 0 0 11px 4px var(--cyan); transform: translate(-50%, -50%); animation: projectile 220ms linear both; }

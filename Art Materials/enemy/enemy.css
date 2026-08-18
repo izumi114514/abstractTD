@@ -1,4 +1,4 @@
-.enemy-layer { position: absolute; z-index: var(--layer-enemy, 2); inset: 0; pointer-events: none; }
+.enemy-layer { position: absolute; inset: 0; pointer-events: none; }
 .enemy {
   position: absolute;
   width: calc(100% / 12 * .68);

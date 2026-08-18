@@ -263,6 +263,8 @@ const BATTLE_LAYERS = {
   effects: 999,
   interface: 1000,
 } as const;
+// 行级图层步进：z = 层基准 + 行号(y) × ROW_Z_STEP，保证下方行的单位/特效不会被上方行覆盖
+const ROW_Z_STEP = 1000;
 const keyOf = (x: number, y: number) => `${x},${y}`;
 const BATTLE_ART_STYLE = {
   "--art-environment-high": `url("${highTileArtUrl}")`,
@@ -1179,6 +1181,7 @@ function GameMap({
                 style={{
                   left: `${((unit.x + 0.93) / COLS) * 100}%`,
                   top: `${((unit.y + 0.47) / ROWS) * 100}%`,
+                  zIndex: BATTLE_LAYERS.effects + unit.y * ROW_Z_STEP,
                 }}
               />
             ))}
@@ -1189,6 +1192,7 @@ function GameMap({
               style={{
                 left: `${((fire.x + 0.5) / COLS) * 100}%`,
                 top: `${((fire.y + 0.5) / ROWS) * 100}%`,
+                zIndex: BATTLE_LAYERS.effects + fire.y * ROW_Z_STEP,
               }}
             />
           ))}
@@ -1204,6 +1208,7 @@ function GameMap({
                 style={{
                   left: `${(x / COLS) * 100}%`,
                   top: `${(y / ROWS) * 100}%`,
+                  zIndex: BATTLE_LAYERS.effects + Math.round(y) * ROW_Z_STEP,
                 }}
               >
                 <i />
@@ -1217,6 +1222,7 @@ function GameMap({
               style={{
                 left: `${(candy.x / COLS) * 100}%`,
                 top: `${(candy.y / ROWS) * 100}%`,
+                zIndex: BATTLE_LAYERS.effects + Math.round(candy.y) * ROW_Z_STEP,
               }}
             />
           ))}
@@ -1249,6 +1255,7 @@ function GameMap({
                       top: `${(startY / ROWS) * 100}%`,
                       width: `${(distance * 100) / COLS}%`,
                       transform: `rotate(${Math.atan2(dy, dx)}rad)`,
+                      zIndex: BATTLE_LAYERS.effects + Math.round(startY) * ROW_Z_STEP,
                     }}
                   >
                     <i />
@@ -1267,6 +1274,7 @@ function GameMap({
                         top: `${(targetY / ROWS) * 100}%`,
                         width: `${(splashDistance * 100) / COLS}%`,
                         transform: `rotate(${Math.atan2(splashDy, splashDx)}rad)`,
+                        zIndex: BATTLE_LAYERS.effects + Math.round(targetY) * ROW_Z_STEP,
                       }}
                     >
                       <i />
@@ -1288,6 +1296,7 @@ function GameMap({
                   style={{
                     left: `${((pos.x + 0.5) / COLS) * 100}%`,
                     top: `${((pos.y + 0.5) / ROWS) * 100}%`,
+                    zIndex: BATTLE_LAYERS.effects + Math.round(pos.y) * ROW_Z_STEP,
                   }}
                 >
                   <span className="kangaroo-strike-phantom">
@@ -1310,6 +1319,7 @@ function GameMap({
                 style={{
                   left: `${((pos.x + 0.5) / COLS) * 100}%`,
                   top: `${((pos.y + 0.5) / ROWS) * 100}%`,
+                  zIndex: BATTLE_LAYERS.enemy + Math.round(pos.y) * ROW_Z_STEP,
                 }}
               >
                 {enemy.kind === "cowcome" ? (
@@ -1344,6 +1354,7 @@ function GameMap({
               style={{
                 left: `${((unit.x + 0.5) / COLS) * 100}%`,
                 top: `${((unit.y + 0.5) / ROWS) * 100}%`,
+                zIndex: BATTLE_LAYERS.friendly + unit.y * ROW_Z_STEP,
               }}
             >
               <span
@@ -1375,6 +1386,7 @@ function GameMap({
               style={{
                 left: `${((unit.x + 0.5) / COLS) * 100}%`,
                 top: `${((unit.y + 0.85) / ROWS) * 100}%`,
+                zIndex: BATTLE_LAYERS.effects + unit.y * ROW_Z_STEP,
               }}
             >
               <i style={{ width: `${Math.max(0, (unit.hp / unit.maxHp) * 100)}%` }} />

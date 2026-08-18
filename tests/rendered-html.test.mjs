@@ -20,8 +20,8 @@ test("server-renders the tower defense demo shell", async () => {
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
-  assert.match(html, /<title>抽象mrfz \| abstract tower defence<\/title>/i);
-  assert.match(html, /抽象mrfz/);
+  assert.match(html, /<title>赤石塔防 \| abstract tower defence<\/title>/i);
+  assert.match(html, /赤石塔防/);
   assert.match(html, /ABSTRACT TOWER DEFENCE/);
   assert.match(html, /新游戏/);
   assert.match(html, /NEW OPERATION/);

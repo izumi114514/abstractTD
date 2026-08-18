@@ -595,7 +595,7 @@ function MainMenu({
         </span>
         <div>
           <p>ABSTRACT TOWER DEFENCE</p>
-          <h1>抽象mrfz</h1>
+          <h1>赤石塔防</h1>
           <span>TACTICAL DEFENSE SYSTEM // 01</span>
         </div>
       </header>

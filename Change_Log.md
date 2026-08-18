@@ -12,6 +12,12 @@
 
 ## 2026-08-19
 
+### 00:18:15｜游戏更名为赤石塔防
+
+- 游戏名称由"抽象mrfz"改为"赤石塔防"：主菜单标题（`app/Game.tsx`）、页面标题与 OpenGraph（`app/layout.tsx`）、Electron 桌面窗口标题（`desktop/index.html`）全部更新；英文副标题 "abstract tower defence" 保持不变。
+- 同步更新 `tests/rendered-html.test.mjs` 标题断言。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 00:16:59｜战斗界面齿轮直达设置
 
 - 战斗界面右上角（倍速、播放按钮右侧）新增齿轮按钮（`⚙`，带文本变体选择符，复用 `.battle-controls button` 画风）：点击后暂停游戏（playing → paused，BGM 与语音随之暂停）、清除部署/检视残留状态，并进入设置界面。

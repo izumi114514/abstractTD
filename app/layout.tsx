@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const title = "抽象mrfz | abstract tower defence";
+const title = "赤石塔防 | abstract tower defence";
 const description = "在网格战场部署高台防御塔与地面部队，守住我方防线。";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -40,7 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description,
       type: "website",
       locale: "zh_CN",
-      images: [{ url: socialImage, width: 1728, height: 906, alt: "抽象mrfz - abstract tower defence" }],
+      images: [{ url: socialImage, width: 1728, height: 906, alt: "赤石塔防 - abstract tower defence" }],
     },
     twitter: {
       card: "summary_large_image",

@@ -209,14 +209,16 @@ const CANDY_DAMAGE = 100;
 const CANDY_SPEED = 6;
 const CANDY_DISTANCE = 5;
 const CANDY_HIT_RADIUS = 0.55;
-// 敌方防御力：我方对其造成伤害时按 ATK - DEF 结算（下限 1）；受击红字停留时长
+// 敌方防御力：我方对其造成伤害时按 ATK - DEF 结算（下限 5，避免打不动）；受击红字停留时长
 const ENEMY_DEF = 10;
 const DAMAGE_NUMBER_DURATION = 0.3;
 const applyEnemyDamage = (atk: number, def: number = ENEMY_DEF) =>
-  Math.max(1, atk - (Number.isFinite(def) ? def : ENEMY_DEF));
-// 我方防御力：敌方对我方造成伤害时同样按 ATK - DEF 结算（下限 1）
+  Math.max(5, atk - (Number.isFinite(def) ? def : ENEMY_DEF));
+// 说的道理额外 +10 防御（个体 DEF 20）
+const SHUODEDAOLI_DEF_BONUS = 10;
+// 我方防御力：敌方对我方造成伤害时同样按 ATK - DEF 结算（下限 5）
 const FRIENDLY_DEF = 5;
-const applyFriendlyDamage = (atk: number) => Math.max(1, atk - FRIENDLY_DEF);
+const applyFriendlyDamage = (atk: number) => Math.max(5, atk - FRIENDLY_DEF);
 const AUDIO_SETTINGS_STORAGE_KEY = "border-protocol-audio-settings";
 const DISPLAY_SETTINGS_STORAGE_KEY = "abstract-tower-defence-display-resolution";
 const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
@@ -447,7 +449,7 @@ const ENEMY_BLUEPRINTS = [
     icon: "V",
     skillName: VIOLA_MOLOTOV.name,
     skillDescription: `向 ${VIOLA_MOLOTOV.range} 格内的我方单位投掷燃烧瓶，可锁定高台。落地时对落点格造成 ${VIOLA_MOLOTOV.impactDamage} 点冲击伤害，并使落点及上下左右共 5 格燃烧 ${VIOLA_MOLOTOV.burnDuration} 秒，每秒造成 ${VIOLA_MOLOTOV.burnDamagePerSecond} HP 伤害。`,
-    trait: `每波最后登场的 BOSS，生命与赏金更高，并会优先威胁高台单位。濒死后进入锁血阶段：生命上限 +${VIOLA_PHASE2.hpBonus} 并回满、无敌 ${VIOLA_PHASE2.transformingDuration} 秒；随后进入二阶段：攻击 ×${VIOLA_PHASE2.attackMultiplier}、攻速 ${(1 / VIOLA_PHASE2.attackInterval).toFixed(2)}/s（${VIOLA_PHASE2.attackInterval} 秒一次）、不再投掷燃烧瓶。`,
+    trait: `每波最后登场的 BOSS，生命与赏金更高，并会优先威胁高台单位。濒死后进入锁血阶段：生命上限 +${VIOLA_PHASE2.hpBonus} 并回满、无敌 ${VIOLA_PHASE2.transformingDuration} 秒；随后进入二阶段：攻击 ×${VIOLA_PHASE2.attackMultiplier}、攻速 ${(1 / VIOLA_PHASE2.attackInterval).toFixed(2)}/s（${VIOLA_PHASE2.attackInterval} 秒一次），继续投掷燃烧瓶。`,
   },
   {
     id: "dagou",
@@ -2104,7 +2106,10 @@ export function Game() {
             phaseTimer: 0,
             hitDamage: 0,
             hitDamageTimer: 0,
-            def: ENEMY_DEF,
+            def:
+              profile.kind === "shuodedaoli"
+                ? ENEMY_DEF + SHUODEDAOLI_DEF_BONUS
+                : ENEMY_DEF,
           });
           if (profile.kind === "viola") violaSpawnCue += 1;
           if (profile.kind === "cowcome") cowComeSpawnCue += 1;
@@ -2307,7 +2312,7 @@ export function Game() {
         });
 
         for (const enemy of alive) {
-          if (enemy.kind !== "viola" || enemy.molotovCooldown > 0 || enemy.phase !== 0) continue;
+          if (enemy.kind !== "viola" || enemy.molotovCooldown > 0 || enemy.phase === 1) continue;
           const position = pointAt(enemyPath(level, enemy), enemy.progress);
           // 攻击优先级：被阻挡时优先攻击阻挡自己的目标
           let target: { unit: Unit; distance: number; highGround: boolean } | undefined;

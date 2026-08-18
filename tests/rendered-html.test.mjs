@@ -113,7 +113,12 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /\{ maxHp: 1014, damage: 38, range: 1\.48, interval: 0\.44, block: 3/);
   assert.match(game, /ENEMY_DEF = 10/);
   assert.match(game, /FRIENDLY_DEF = 5/);
-  assert.match(game, /const applyFriendlyDamage = \(atk: number\) => Math\.max\(1, atk - FRIENDLY_DEF\)/);
+  assert.match(game, /const applyFriendlyDamage = \(atk: number\) => Math\.max\(5, atk - FRIENDLY_DEF\)/);
+  assert.match(game, /Math\.max\(5, atk - \(Number\.isFinite\(def\) \? def : ENEMY_DEF\)\)/);
+  assert.match(game, /SHUODEDAOLI_DEF_BONUS = 10/);
+  assert.match(game, /enemy\.molotovCooldown > 0 \|\| enemy\.phase === 1/);
+  assert.match(game, /继续投掷燃烧瓶/);
+  assert.doesNotMatch(game, /不再投掷燃烧瓶/);
   assert.match(game, /Number\.isFinite\(def\) \? def : ENEMY_DEF/);
   assert.match(game, /DAMAGE_NUMBER_DURATION = 0\.3/);
   assert.match(game, /className="damage-number"/);
@@ -139,7 +144,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /candidate\.distance <= TOWER_SPLASH_RADIUS/);
   assert.match(game, /splashDealt = applyEnemyDamage\(/);
   assert.match(game, /applyEnemyDamage\(stats\.damage, target\.def\)/);
-  assert.match(game, /def: ENEMY_DEF/);
+  assert.match(game, /profile\.kind === "shuodedaoli"\s*\?\s*ENEMY_DEF \+ SHUODEDAOLI_DEF_BONUS\s*:\s*ENEMY_DEF/);
   assert.match(game, /enemy\.def \+= VIOLA_PHASE2\.defBonus/);
   assert.match(game, /className="attack-trace trace-tower trace-tower-splash"/);
   assert.match(game, /Lv\.2 解锁 · 电弧溅射/);
@@ -457,7 +462,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /viola-laugh-sprite/);
   assert.match(game, /viola-shadow-aura/);
   assert.match(game, /VIOLA_PHASE2\.transformingDuration/);
-  assert.match(game, /enemy\.phase !== 0/);
+  assert.match(game, /enemy\.molotovCooldown > 0 \|\| enemy\.phase === 1/);
   assert.match(enemyStyles, /\.viola-shadow-aura/);
   assert.match(enemyStyles, /@keyframes viola-laugh-frames/);
   assert.match(enemyStyles, /@keyframes viola-laugh-strike/);

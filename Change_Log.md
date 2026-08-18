@@ -12,6 +12,14 @@
 
 ## 2026-08-19
 
+### 03:20:08｜伤害下限 5、说的道理 DEF 加成、viola 二阶段恢复投瓶
+
+- 伤害结算下限由 1 提升至 **5**（`applyEnemyDamage` 与 `applyFriendlyDamage` 的 `Math.max(5, ...)`），敌我双方均避免"打不动"。
+- 说的道理个体防御 +10（`SHUODEDAOLI_DEF_BONUS = 10`，DEF 10 → 20），敌人生成时按种类特判。
+- viola **二阶段恢复投掷燃烧瓶**（仅锁血阶段不投）：投瓶条件由 `phase !== 0` 改为 `phase === 1` 跳过；viola 说明同步更新为"继续投掷燃烧瓶"。
+- 涉及 `app/Game.tsx`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 03:13:24｜修复 viola 二阶段伤害 NaN 并重新打包 v1.1
 
 - 修复 viola 二阶段受击红字显示 `-NaN HP`：`applyEnemyDamage` 对防御力增加 `Number.isFinite` 兜底（防御异常时回退 `ENEMY_DEF`），杜绝 `atk - undefined = NaN`；同时确认敌人个体 `def` 字段在生成时已初始化（`def: ENEMY_DEF`）。

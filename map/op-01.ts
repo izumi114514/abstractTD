@@ -56,6 +56,9 @@ export const OP_01_CONFIG = {
         { at: 1.1, enemy: "shuodedaoli" },
         { at: 1.4, enemy: "shuodedaoli" },
         { at: 1.7, enemy: "shuodedaoli" },
+        { at: 2.5, enemy: "dagou" },
+        { at: 3.0, enemy: "dagou" },
+        { at: 3.2, enemy: "dagou" },
       ],
     },
     {
@@ -66,7 +69,10 @@ export const OP_01_CONFIG = {
         [6, 3], [7, 3], [8, 3], [9, 3], [10, 3], [11, 3],
       ],
       spawns: [
+        { at: 0.2, enemy: "dagou" },
         { at: 0.5, enemy: "viola" },
+        { at: 0.6, enemy: "shuodedaoli" },
+        { at: 0.8, enemy: "shuodedaoli" },
       ],
     },
   ],

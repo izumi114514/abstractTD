@@ -12,6 +12,14 @@
 
 ## 2026-08-19
 
+### 02:16:37｜单位攻击力上调、敌方防御与受击红字
+
+- 我方单位 ATK 全部 +10：磁暴线圈 22/32/46 → 32/42/56，soyo 14/20/28 → 24/30/38（`UNIT_LEVEL_STATS`）。
+- 敌方新增防御力 `ENEMY_DEF = 10`：我方对其伤害按 `ATK − DEF` 结算（`applyEnemyDamage`，下限 1），应用于普攻、电弧溅射与糖果；怪物对我方伤害不变。
+- 怪物受击时头上显示 `-xxx HP` 小红字（`.damage-number`，红字 900 粗体）：0.3s 内渐变上浮消失；同格多次受击后刷新的红字 z 更高（按剩余显示时间加权），显示在上层。
+- 涉及 `app/Game.tsx`、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 02:13:01｜viola 锁血机制调整与二阶段数据说明
 
 - 锁血阶段 BGM 恢复全程播放（移除 viola 锁血时的暂停逻辑）。

@@ -125,6 +125,9 @@ type Enemy = {
   /** viola 二阶段：0 普通、1 转场（锁血 1）、2 二阶段（回满并强化） */
   phase: 0 | 1 | 2;
   phaseTimer: number;
+  /** 受击红字：最近一次受到的实际伤害与剩余显示时间 */
+  hitDamage: number;
+  hitDamageTimer: number;
 };
 
 type EnemyProfile = {
@@ -204,6 +207,10 @@ const CANDY_DAMAGE = 100;
 const CANDY_SPEED = 6;
 const CANDY_DISTANCE = 5;
 const CANDY_HIT_RADIUS = 0.55;
+// 敌方防御力：我方对其造成伤害时按 ATK - DEF 结算（下限 1）；受击红字停留时长
+const ENEMY_DEF = 10;
+const DAMAGE_NUMBER_DURATION = 0.3;
+const applyEnemyDamage = (atk: number) => Math.max(1, atk - ENEMY_DEF);
 const AUDIO_SETTINGS_STORAGE_KEY = "border-protocol-audio-settings";
 const DISPLAY_SETTINGS_STORAGE_KEY = "abstract-tower-defence-display-resolution";
 const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
@@ -517,14 +524,14 @@ type UnitCombatStats = {
 
 const UNIT_LEVEL_STATS: Record<UnitKind, readonly UnitCombatStats[]> = {
   tower: [
-    { maxHp: 260, damage: 22, range: 2.65, interval: 0.72, block: 0, upgradeCost: 45 },
-    { maxHp: 340, damage: 32, range: 2.85, interval: 0.64, block: 0, upgradeCost: 85 },
-    { maxHp: 450, damage: 46, range: 3.1, interval: 0.56, block: 0, upgradeCost: null },
+    { maxHp: 260, damage: 32, range: 2.65, interval: 0.72, block: 0, upgradeCost: 45 },
+    { maxHp: 340, damage: 42, range: 2.85, interval: 0.64, block: 0, upgradeCost: 85 },
+    { maxHp: 450, damage: 56, range: 3.1, interval: 0.56, block: 0, upgradeCost: null },
   ],
   soyo: [
-    { maxHp: 654, damage: 14, range: 1.28, interval: 0.56, block: 2, upgradeCost: 40 },
-    { maxHp: 810, damage: 20, range: 1.36, interval: 0.5, block: 3, upgradeCost: 75 },
-    { maxHp: 1014, damage: 28, range: 1.48, interval: 0.44, block: 3, upgradeCost: null },
+    { maxHp: 654, damage: 24, range: 1.28, interval: 0.56, block: 2, upgradeCost: 40 },
+    { maxHp: 810, damage: 30, range: 1.36, interval: 0.5, block: 3, upgradeCost: 75 },
+    { maxHp: 1014, damage: 38, range: 1.48, interval: 0.44, block: 3, upgradeCost: null },
   ],
 };
 
@@ -1302,6 +1309,28 @@ function GameMap({
               }}
             />
           ))}
+          {battle.enemies
+            .filter((enemy) => enemy.hitDamageTimer > 0)
+            .map((enemy) => {
+              const pos = pointAt(enemyPath(level, enemy), enemy.progress);
+              return (
+                <span
+                  key={`damage-number-${enemy.id}`}
+                  className="damage-number"
+                  style={{
+                    left: `${((pos.x + 0.5) / COLS) * 100}%`,
+                    top: `${((pos.y + 0.12) / ROWS) * 100}%`,
+                    // 后刷新的红字 z 更高，显示在上层
+                    zIndex:
+                      BATTLE_LAYERS.effects +
+                      Math.round(pos.y) * ROW_Z_STEP +
+                      Math.round(enemy.hitDamageTimer * 1000),
+                  }}
+                >
+                  -{enemy.hitDamage} HP
+                </span>
+              );
+            })}
           {battle.units
             .filter((unit) => unit.shotTimer > 0)
             .map((unit) => {
@@ -2035,6 +2064,7 @@ export function Game() {
           attackTimer: Math.max(0, enemy.attackTimer - dt),
           skillTimer: Math.max(0, enemy.skillTimer - dt),
           molotovCooldown: Math.max(0, enemy.molotovCooldown - dt),
+          hitDamageTimer: Math.max(0, enemy.hitDamageTimer - dt),
         }));
 
         const wave = level.waves[currentWave];
@@ -2061,6 +2091,8 @@ export function Game() {
             reward: profile.reward,
             phase: 0,
             phaseTimer: 0,
+            hitDamage: 0,
+            hitDamageTimer: 0,
           });
           if (profile.kind === "viola") violaSpawnCue += 1;
           if (profile.kind === "cowcome") cowComeSpawnCue += 1;
@@ -2173,7 +2205,10 @@ export function Game() {
           }
           if (target) {
             const targetPosition = pointAt(enemyPath(level, target), target.progress);
-            target.hp -= stats.damage;
+            const dealt = applyEnemyDamage(stats.damage);
+            target.hp = Math.max(0, target.hp - dealt);
+            target.hitDamage = dealt;
+            target.hitDamageTimer = DAMAGE_NUMBER_DURATION;
             let splashTargetPosition: { x: number; y: number } | null = null;
             if (unit.kind === "tower" && unit.level >= 2) {
               const splashTarget = enemies
@@ -2192,7 +2227,10 @@ export function Game() {
                 .filter((candidate) => candidate.distance <= TOWER_SPLASH_RADIUS)
                 .sort((a, b) => a.distance - b.distance)[0];
               if (splashTarget) {
-                splashTarget.enemy.hp -= stats.damage * TOWER_SPLASH_DAMAGE_MULTIPLIER;
+                const splashDealt = applyEnemyDamage(stats.damage * TOWER_SPLASH_DAMAGE_MULTIPLIER);
+                splashTarget.enemy.hp = Math.max(0, splashTarget.enemy.hp - splashDealt);
+                splashTarget.enemy.hitDamage = splashDealt;
+                splashTarget.enemy.hitDamageTimer = DAMAGE_NUMBER_DURATION;
                 splashTargetPosition = splashTarget.position;
               }
             }
@@ -2219,7 +2257,10 @@ export function Game() {
             if (enemy.hp <= 0 || candy.hitIds.includes(enemy.id)) continue;
             const pos = pointAt(enemyPath(level, enemy), enemy.progress);
             if (Math.hypot(pos.x - candy.x, pos.y - candy.y) <= CANDY_HIT_RADIUS) {
-              enemy.hp = Math.max(0, enemy.hp - CANDY_DAMAGE);
+              const dealt = applyEnemyDamage(CANDY_DAMAGE);
+              enemy.hp = Math.max(0, enemy.hp - dealt);
+              enemy.hitDamage = dealt;
+              enemy.hitDamageTimer = DAMAGE_NUMBER_DURATION;
               candy.hitIds.push(enemy.id);
             }
           }

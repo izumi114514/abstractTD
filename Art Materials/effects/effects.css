@@ -48,6 +48,20 @@
   to { transform: translate(-50%, -50%) rotate(360deg); }
 }
 .battle-phase-paused .candy-projectile { animation-play-state: paused; }
+
+.damage-number {
+  position: absolute;
+  color: var(--red);
+  font: 900 13px/1 var(--font-geist-mono), monospace;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .9);
+  pointer-events: none;
+  animation: damage-number-fade 300ms ease-out both;
+}
+@keyframes damage-number-fade {
+  from { opacity: 1; transform: translate(-50%, -20%); }
+  to { opacity: 0; transform: translate(-50%, -90%); }
+}
 @keyframes burning-ground-pulse {
   to {
     filter: brightness(1.13) drop-shadow(0 0 11px rgba(255,126,31,.98)) drop-shadow(0 5px 4px rgba(0,0,0,.54));

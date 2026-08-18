@@ -108,9 +108,16 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /battle-slow-motion/);
   assert.match(game, /attack-range/);
   assert.match(game, /attack-trace/);
-  assert.match(game, /\{ maxHp: 654, damage: 14, range: 1\.28, interval: 0\.56, block: 2/);
-  assert.match(game, /\{ maxHp: 810, damage: 20, range: 1\.36, interval: 0\.5, block: 3/);
-  assert.match(game, /\{ maxHp: 1014, damage: 28, range: 1\.48, interval: 0\.44, block: 3/);
+  assert.match(game, /\{ maxHp: 654, damage: 24, range: 1\.28, interval: 0\.56, block: 2/);
+  assert.match(game, /\{ maxHp: 810, damage: 30, range: 1\.36, interval: 0\.5, block: 3/);
+  assert.match(game, /\{ maxHp: 1014, damage: 38, range: 1\.48, interval: 0\.44, block: 3/);
+  assert.match(game, /ENEMY_DEF = 10/);
+  assert.match(game, /const applyEnemyDamage = \(atk: number\) => Math\.max\(1, atk - ENEMY_DEF\)/);
+  assert.match(game, /DAMAGE_NUMBER_DURATION = 0\.3/);
+  assert.match(game, /className="damage-number"/);
+  assert.match(game, /hitDamageTimer \* 1000/);
+  assert.match(effects, /\.damage-number/);
+  assert.match(effects, /@keyframes damage-number-fade/);
   assert.match(game, /hp: Math\.round\(stats\.baseHp\)/);
   assert.match(game, /attack: Math\.round\(stats\.attack\)/);
   assert.match(game, /const BLOCK_MIN_DISTANCE = 0\.2/);
@@ -128,7 +135,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /const TOWER_SPLASH_DAMAGE_MULTIPLIER = 0\.5/);
   assert.match(game, /unit\.kind === "tower" && unit\.level >= 2/);
   assert.match(game, /candidate\.distance <= TOWER_SPLASH_RADIUS/);
-  assert.match(game, /splashTarget\.enemy\.hp -= stats\.damage \* TOWER_SPLASH_DAMAGE_MULTIPLIER/);
+  assert.match(game, /splashDealt = applyEnemyDamage\(stats\.damage \* TOWER_SPLASH_DAMAGE_MULTIPLIER\)/);
   assert.match(game, /className="attack-trace trace-tower trace-tower-splash"/);
   assert.match(game, /Lv\.2 解锁 · 电弧溅射/);
   assert.match(game, /主目标承受 100% ATK/);

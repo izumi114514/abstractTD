@@ -148,6 +148,7 @@ type EnemyProfile = {
   skillName: string | null;
   skillDescription: string | null;
   trait: string;
+  portrait: string;
 };
 
 type Unit = {
@@ -507,6 +508,7 @@ function enemyRosterForLevel(level: Level): EnemyProfile[] {
         skillName: enemy.skillName,
         skillDescription: enemy.skillDescription,
         trait: enemy.trait,
+        portrait: stats.portrait,
       };
     })
     .sort((a, b) => ENEMY_PINYIN_KEY[a.kind].localeCompare(ENEMY_PINYIN_KEY[b.kind]));
@@ -1061,7 +1063,10 @@ function LevelSelect({
                       role="img"
                       aria-label={`${selectedEnemyProfile.name}敌军立绘`}
                     >
-                      <i aria-hidden="true" />
+                      <i
+                        aria-hidden="true"
+                        style={{ backgroundImage: `url("${selectedEnemyProfile.portrait}")` }}
+                      />
                     </figure>
                     <div>
                       <span><i>HP</i><b>{selectedEnemyProfile.hp}</b></span>

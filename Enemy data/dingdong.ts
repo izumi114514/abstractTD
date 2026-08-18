@@ -1,4 +1,5 @@
 import type { EnemyStats } from "./types";
+import dingdongPortraitUrl from "../Art Materials/enemy/dingdong_Chicken.png?url";
 
 export const DINGDONG_STATS = {
   variant: 1,
@@ -13,4 +14,5 @@ export const DINGDONG_STATS = {
   skillEveryAttacks: 3,
   skillDamageMultiplier: 1.5,
   skillAnimationDuration: 0.6,
+  portrait: dingdongPortraitUrl,
 } satisfies EnemyStats;

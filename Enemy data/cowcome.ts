@@ -1,4 +1,5 @@
 import type { EnemyStats } from "./types";
+import cowcomePortraitUrl from "../Art Materials/enemy/CowCome.png?url";
 
 export const COWCOME_STATS = {
   variant: 0,
@@ -13,4 +14,5 @@ export const COWCOME_STATS = {
   skillEveryAttacks: 0,
   skillDamageMultiplier: 1,
   skillAnimationDuration: 0,
+  portrait: cowcomePortraitUrl,
 } satisfies EnemyStats;

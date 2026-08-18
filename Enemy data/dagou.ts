@@ -1,4 +1,5 @@
 import type { EnemyStats } from "./types";
+import dagouPortraitUrl from "../Art Materials/enemy/dagou-closed.png?url";
 
 export const DAGOU_STATS = {
   variant: 0,
@@ -13,4 +14,5 @@ export const DAGOU_STATS = {
   skillEveryAttacks: 0,
   skillDamageMultiplier: 1,
   skillAnimationDuration: 0,
+  portrait: dagouPortraitUrl,
 } satisfies EnemyStats;

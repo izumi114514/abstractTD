@@ -19,4 +19,5 @@ export type EnemyStats = {
   skillEveryAttacks: number;
   skillDamageMultiplier: number;
   skillAnimationDuration: number;
+  portrait: string;
 };

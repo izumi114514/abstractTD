@@ -855,17 +855,13 @@ button:focus-visible {
   background-size: contain;
   filter: drop-shadow(0 5px 4px rgba(0,0,0,.82));
 }
-.enemy-portrait-cowcome > i { background-image: var(--art-enemy-cowcome); }
-.enemy-portrait-dingdong > i { background-image: var(--art-enemy-dingdong-chicken); }
-.enemy-portrait-shuodedaoli > i { background-image: var(--art-enemy-shuodedaoli); }
-.enemy-portrait-shuodedaoli_stone > i { background-image: var(--art-enemy-shuodedaoli-stone1); }
-.enemy-portrait-dagou > i { background-image: var(--art-enemy-dagou-closed); }
+/* 立绘地址由各敌人数据（Enemy data/*.ts 的 portrait 字段）内联传入，
+   此处仅保留 viola 的专属构图（高台 BOSS 竖幅立绘），不再逐敌人写背景图 */
 .enemy-portrait-viola > i {
   inset: -8px auto auto 50%;
   width: 125px;
   height: 175px;
   transform: translateX(-50%);
-  background-image: var(--art-enemy-viola);
   background-position: left top;
   background-size: auto 175px;
 }

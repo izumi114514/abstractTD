@@ -1,4 +1,5 @@
 import type { EnemyStats } from "./types";
+import violaPortraitUrl from "../Art Materials/enemy/viola-walk.png?url";
 
 export const VIOLA_STATS = {
   variant: 2,
@@ -13,6 +14,7 @@ export const VIOLA_STATS = {
   skillEveryAttacks: 0,
   skillDamageMultiplier: 1,
   skillAnimationDuration: 0,
+  portrait: violaPortraitUrl,
 } satisfies EnemyStats;
 
 export const VIOLA_MOLOTOV = {

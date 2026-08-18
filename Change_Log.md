@@ -12,6 +12,15 @@
 
 ## 2026-08-19
 
+### 03:40:26｜敌人立绘地址迁入各敌人数据文件
+
+- 敌军立绘地址统一写入每个敌人的数据文件：`Enemy data/*.ts` 各新增 `portrait` 字段（`EnemyStats` 类型同步加 `portrait: string`），如 `cowcome.ts` 的 `portrait: cowcomePortraitUrl`（来源 `Art Materials/enemy/CowCome.png`）。
+- 立绘引用改为数据驱动：`enemyRosterForLevel` 生成的 `EnemyProfile` 增加 `portrait`；敌军情报详情页立绘 `<i>` 改为内联样式 `style={{ backgroundImage: url("${selectedEnemyProfile.portrait}") }}`，不再依赖按种类的 CSS 背景规则。
+- `app/globals.css` 删除 6 条 `.enemy-portrait-* > i { background-image: var(--art-enemy-*) }` 规则，仅保留 viola 的专属构图（竖幅 BOSS 立绘，去掉其 background-image）；战斗内敌人动画仍走原有 CSS 变量，不受影响。
+- 以后新增敌人只需在数据文件写 `portrait`，无需再改 CSS；测试新增断言（每个敌人数据含 `portrait:`、详情页内联引用、CSS 不再含按种类背景规则）。
+- 涉及：`Enemy data/`（types + 6 个数据文件）、`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 03:37:31｜补全"说的道理-石"敌军详情立绘
 
 - 敌军情报详情页立绘（`enemy-portrait-frame`）此前缺少 `.enemy-portrait-shuodedaoli_stone` 规则，导致"说的道理-石"详情无立绘（其余五种敌人均有）。

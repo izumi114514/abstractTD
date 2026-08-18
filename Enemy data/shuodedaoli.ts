@@ -1,4 +1,5 @@
 import type { EnemyStats } from "./types";
+import shuodedaoliPortraitUrl from "../Art Materials/enemy/shuodedaoli.png?url";
 
 export const SHUODEDAOLI_STATS = {
   variant: 2,
@@ -13,4 +14,5 @@ export const SHUODEDAOLI_STATS = {
   skillEveryAttacks: 0,
   skillDamageMultiplier: 1,
   skillAnimationDuration: 0,
+  portrait: shuodedaoliPortraitUrl,
 } satisfies EnemyStats;

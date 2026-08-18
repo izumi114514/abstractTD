@@ -1,4 +1,5 @@
 import type { EnemyStats } from "./types";
+import shuodedaoliStonePortraitUrl from "../Art Materials/enemy/shuodedaoli-stone1.png?url";
 
 // 说的道理-石：数值照抄说的道理，生命 +300，防御额外 +5（个体 DEF 25）
 export const SHUODEDAOLI_STONE_STATS = {
@@ -14,4 +15,5 @@ export const SHUODEDAOLI_STONE_STATS = {
   skillEveryAttacks: 0,
   skillDamageMultiplier: 1,
   skillAnimationDuration: 0,
+  portrait: shuodedaoliStonePortraitUrl,
 } satisfies EnemyStats;

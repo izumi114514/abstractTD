@@ -31,7 +31,7 @@ test("server-renders the tower defense demo shell", async () => {
 });
 
 test("contains two maps and both deployable unit classes", async () => {
-  const [game, mapTypes, mapIndex, map01, map02, enemyTypes, cowcome, dingdong, shuodedaoli, viola, dagou, effects] = await Promise.all([
+  const [game, mapTypes, mapIndex, map01, map02, enemyTypes, cowcome, dingdong, shuodedaoli, shuodedaoliStone, viola, dagou, effects] = await Promise.all([
     readFile(new URL("../app/Game.tsx", import.meta.url), "utf8"),
     readFile(new URL("../map/types.ts", import.meta.url), "utf8"),
     readFile(new URL("../map/index.ts", import.meta.url), "utf8"),
@@ -41,6 +41,7 @@ test("contains two maps and both deployable unit classes", async () => {
     readFile(new URL("../Enemy data/cowcome.ts", import.meta.url), "utf8"),
     readFile(new URL("../Enemy data/dingdong.ts", import.meta.url), "utf8"),
     readFile(new URL("../Enemy data/shuodedaoli.ts", import.meta.url), "utf8"),
+    readFile(new URL("../Enemy data/shuodedaoli-stone.ts", import.meta.url), "utf8"),
     readFile(new URL("../Enemy data/viola.ts", import.meta.url), "utf8"),
     readFile(new URL("../Enemy data/dagou.ts", import.meta.url), "utf8"),
     readFile(new URL("../Art Materials/effects/effects.css", import.meta.url), "utf8"),
@@ -171,12 +172,13 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /<i>DEF<\/i><b>\{ENEMY_DEF\}<\/b>/);
   assert.match(game, /pointermove/);
   assert.match(enemyTypes, /"shuodedaoli"\s*\|\s*"shuodedaoli_stone"\s*\|\s*"cowcome"\s*\|\s*"dingdong"\s*\|\s*"viola"\s*\|\s*"dagou"/);
-  for (const enemyData of [cowcome, dingdong, shuodedaoli, viola, dagou]) {
+  for (const enemyData of [cowcome, dingdong, shuodedaoli, shuodedaoliStone, viola, dagou]) {
     assert.match(enemyData, /satisfies EnemyStats/);
     assert.match(enemyData, /baseHp:/);
     assert.match(enemyData, /attack:/);
     assert.match(enemyData, /attackInterval:/);
     assert.match(enemyData, /reward:/);
+    assert.match(enemyData, /portrait:/);
   }
   assert.doesNotMatch(game, /baseHp: \d/);
   assert.match(dagou, /baseSpeed: 1\.8/);
@@ -538,13 +540,13 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /className=\{`enemy-portrait-frame enemy-portrait-\$\{selectedEnemyProfile\.kind\}`\}/);
   assert.match(game, /aria-label=\{`\$\{selectedEnemyProfile\.name\}敌军立绘`\}/);
   assert.match(globals, /\.enemy-portrait-frame\s*\{[^}]*height: 86px;[^}]*overflow: hidden;/s);
-  assert.match(globals, /\.enemy-portrait-shuodedaoli_stone > i \{ background-image: var\(--art-enemy-shuodedaoli-stone1\);/);
+  assert.match(game, /style=\{\{ backgroundImage: `url\("\$\{selectedEnemyProfile\.portrait\}"\)` \}\}/);
+  assert.match(game, /portrait: stats\.portrait/);
+  assert.match(enemyTypes, /portrait: string;/);
+  assert.doesNotMatch(globals, /\.enemy-portrait-(cowcome|dingdong|shuodedaoli|shuodedaoli_stone|dagou|viola) > i \{[^}]*background-image:/s);
+  assert.match(globals, /\.enemy-portrait-viola > i \{[^}]*background-position: left top;/s);
   assert.match(globals, /\.enemy-type-list strong[^}]*font-size: 15px;[^}]*font-weight: 900;[^}]*line-height: 1\.2;/s);
   assert.match(globals, /\.enemy-type-list small[^}]*font-size: 12px;[^}]*font-weight: 700;[^}]*line-height: 1\.2;/s);
-  assert.match(globals, /\.enemy-portrait-cowcome > i[^}]*var\(--art-enemy-cowcome\)/s);
-  assert.match(globals, /\.enemy-portrait-dingdong > i[^}]*var\(--art-enemy-dingdong-chicken\)/s);
-  assert.match(globals, /\.enemy-portrait-shuodedaoli > i[^}]*var\(--art-enemy-shuodedaoli\)/s);
-  assert.match(globals, /\.enemy-portrait-dagou > i[^}]*var\(--art-enemy-dagou-closed\)/s);
   assert.match(globals, /\.level-preview-actions\s*\{[^}]*grid-template-rows: auto minmax\(0, 1fr\) auto;[^}]*overflow: hidden;/s);
   assert.match(globals, /\.enemy-intel-panel\s*\{[^}]*min-height: 0;[^}]*overflow-y: auto;/s);
   assert.match(globals, /\.preview-enter-battle\s*\{[^}]*position: relative;[^}]*bottom: auto;/s);

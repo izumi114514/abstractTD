@@ -87,6 +87,9 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /from "\.\.\/Friend Units data"/);
   assert.match(friendlyIndex, /name: "soyo"/);
   assert.match(friendlyIndex, /name: "精灵奶妈"/);
+  assert.match(friendlyIndex, /高台\/低地 · 治疗/);
+  assert.match(game, /kind === "soyo"\s*\?\s*!isHigh\s*:\s*true/);
+  assert.match(game, /unit\.hp <= 0 \|\| unit\.block <= 0\) continue;/);
   assert.match(friendlyTypes, /type UnitKind = "tower" \| "soyo" \| "elf"/);
   assert.match(game, /tile-high/);
   assert.match(game, /tile-low/);
@@ -135,7 +138,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(soyoData, /\{ maxHp: 810, damage: 30, range: 1\.36, interval: 0\.5, block: 3, def: 10, upgradeCost: 75/);
   assert.match(soyoData, /\{ maxHp: 1014, damage: 38, range: 1\.48, interval: 0\.44, block: 3, def: 15, upgradeCost: null/);
   assert.match(towerData, /\{ maxHp: 260, damage: 32, range: 2\.65, interval: 0\.72, block: 0, def: 5, upgradeCost: 45/);
-  assert.match(elfData, /\{ maxHp: 350, damage: 30, range: 0, interval: 1\.0, block: 0, def: 5, upgradeCost: 45/);
+  assert.match(elfData, /\{ maxHp: 350, damage: 30, range: 0, interval: 1\.0, block: 1, def: 5, upgradeCost: 45/);
   assert.match(elfData, /ELF_HEAL_RANGE/);
   assert.match(elfData, /\[0, 0\]/);
   assert.match(elfData, /\[2, -1\]/);

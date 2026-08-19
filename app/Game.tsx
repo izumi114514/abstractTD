@@ -634,7 +634,14 @@ function isValidPlacement(
     return (x === start[0] && y === start[1]) || (x === end[0] && y === end[1]);
   });
 
-  return !isGate && (kind === "tower" ? isHigh : !isHigh);
+  // 磁暴线圈仅高台，soyo 仅低地，精灵奶妈高台/低地均可
+  const placementOk =
+    kind === "tower"
+      ? isHigh
+      : kind === "soyo"
+        ? !isHigh
+        : true;
+  return !isGate && placementOk;
 }
 
 function MiniMap({ level }: { level: Level }) {
@@ -2666,7 +2673,7 @@ export function Game() {
 
         const blockers: Array<{ unit: Unit; occupied: number }> = [];
         for (const unit of units) {
-          if (unit.kind !== "soyo" || unit.hp <= 0 || unit.block <= 0) continue;
+          if (unit.hp <= 0 || unit.block <= 0) continue;
           const isOnEnemyRoute = level.waves.some((candidateWave) =>
             candidateWave.path.some(([x, y]) => x === unit.x && y === unit.y),
           );

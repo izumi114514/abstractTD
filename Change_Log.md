@@ -12,6 +12,14 @@
 
 ## 2026-08-19
 
+### 12:56:33｜精灵奶妈阻挡 +1 且可部署高台
+
+- 精灵奶妈阻挡数 0 → **1**（`Friend Units data/elf.ts` 三个等级），阻挡逻辑从"仅 soyo 可阻挡"放宽为"阻挡数 > 0 的单位均可阻挡"（`app/Game.tsx` blocker 判定）。
+- 部署规则：精灵奶妈**高台/低地均可**部署（原仅低地；`isValidPlacement` 改为 tower 仅高台、soyo 仅低地、elf 任意）。
+- 角色定位文案同步更新为"高台/低地 · 治疗"，特性说明补充"可部署在高台或低地，并阻挡 1 名敌人"。
+- 涉及：`Friend Units data/`（elf/index）、`app/Game.tsx`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 12:55:30｜放大精灵奶妈部署立绘
 
 - 部署时精灵立绘尺寸调整（`Art Materials/Friend Units/friend-units.css` 的 `.elf-sprite`）：宽度 **+40%**（左右各扩 20%，`left/right: 2% → -18%`），高度 **+30%**（上方 +20%：`top: -30% → -50%`；下方 +10%：`bottom: 30% → 20%`）。

@@ -4,7 +4,7 @@
   width: calc(100% / 12 * .68);
   aspect-ratio: 1;
   /* 反向变换让立绘在地图上立起正对镜头（地图 rotateX 的逆） */
-  transform: translate(-50%, -56%) rotateX(-55deg);
+  transform: translate(-50%, -56%) rotateX(55deg);
   transform-origin: 50% 100%;
   filter: drop-shadow(0 5px 5px rgba(0,0,0,.8));
   transition: left 80ms linear, top 80ms linear;

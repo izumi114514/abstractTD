@@ -12,6 +12,13 @@
 
 ## 2026-08-19
 
+### 14:45:55｜修复立绘消失：反向变换方向应为 rotateX(55deg)
+
+- 之前反向用 `rotateX(-55deg)`，与地图 `rotateX(55deg)` 合成后立绘法线朝远离镜头方向（背对镜头、被地图遮挡 → 部署后立绘消失）。
+- 修正为**同号 `rotateX(55deg)`**：父 55° × 子 55° 合成后立绘法线正对镜头（`(0,sin55,cos55)` 再转 55° → `(0,0,1)`），立绘斜立朝向镜头、完全可见。
+- 涉及：`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`Art Materials/enemy/enemy.css`、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 14:42:02｜修复伪 3D 下立绘躺倒：启用 preserve-3d 共享 3D 空间
 
 - flat 模式下子层 3D 变换会被压平后再随地图旋转，导致立绘躺倒；为 `.map-frame` 与 `friendly-unit-layer`/`friendly-hp-layer`/`enemy-layer`/`attack-effect-layer` 启用 **`transform-style: preserve-3d`**，立绘反向 `rotateX(-55deg)` 真正在 3D 空间立起正对镜头（底边为轴、脚踩地图）。

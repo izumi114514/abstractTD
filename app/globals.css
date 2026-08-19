@@ -1070,9 +1070,9 @@ i.currency-coin {
   border: 1px solid rgba(255,255,255,.13);
   background: rgba(8,11,13,.6);
   box-shadow: 0 35px 90px rgba(0,0,0,.5);
-  /* 视角：横轴 x 保持水平，y 轴（北方向）顺时针斜 5°（朝右上）→ 整图向右上斜切；
-     角色/敌人等立绘用反向变换 skewX(5deg) 保持直立 */
-  transform: skewX(-5deg);
+  /* 伪 3D 视角：地图 rotateX 俯视平放（近大远小有纵深）；
+     单位/敌人等立绘反向 rotateX 抵消，呈现正对镜头的竖直立绘 */
+  transform: perspective(1200px) rotateX(55deg);
   transform-origin: 50% 50%;
 }
 
@@ -1268,8 +1268,9 @@ i.currency-coin {
   z-index: var(--layer-effects, 999);
   width: calc(100% / 12 * .8);
   aspect-ratio: 1;
-  /* 反向变换保持立绘直立（地图倾斜的逆变换） */
-  transform: translate(-50%, -50%) skewX(5deg);
+  /* 反向变换让立绘在地图上立起正对镜头（地图 rotateX 的逆） */
+  transform: translate(-50%, -50%) rotateX(-55deg);
+  transform-origin: 50% 100%;
   display: grid;
   place-items: center;
   color: var(--acid);
@@ -1294,7 +1295,7 @@ i.currency-coin {
 .pending-tower small { background: var(--cyan); }
 .pending-elf { color: #9fe870; }
 .pending-elf small { background: #9fe870; }
-@keyframes pending-unit { to { opacity: .62; transform: translate(-50%, -54%) skewX(5deg) scale(.95); } }
+@keyframes pending-unit { to { opacity: .62; transform: translate(-50%, -54%) rotateX(-55deg) scale(.95); } }
 
 .pending-deploy-panel {
   position: absolute;

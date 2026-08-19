@@ -12,6 +12,13 @@
 
 ## 2026-08-19
 
+### 14:40:33｜地图改为伪 3D 俯视视角（CSS 3D）
+
+- 弃用斜切（2D 纸片拉伸感），改为 **CSS 3D 伪 3D 俯视**：地图 `transform: perspective(1200px) rotateX(55deg)` 平放倾斜，近大远小产生真实纵深；单位/敌人/血条/伤害数字/待部署标记用反向 `rotateX(-55deg)` 抵消，呈现正对镜头的竖直立绘（2.5D 观感）。
+- 采用 flat 模式（不启用 preserve-3d）：子元素 3D 变换与父精确抵消，z-index 行排序与 UI 层级完全不受影响。
+- 涉及：`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`Art Materials/enemy/enemy.css`、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 14:37:26｜地图斜切角度调整为 5°
 
 - 地图斜切角度改为 **`skewX(-5deg)`**（轻微向右上斜，方向不变）；单位/敌人立绘反向变换同步为 `skewX(5deg)`（含伤害数字、升级提示、待部署标记 keyframes）。

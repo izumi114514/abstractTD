@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地图坐标工具</title>
+<style>
+  :root {
+    --bg: #111619;
+    --panel: #1a2024;
+    --line: rgba(255, 255, 255, 0.14);
+    --text: #e9eceb;
+    --muted: #98a2a8;
+    --acid: #d7ff3f;
+    --cell: #3a4045;
+    --cell-hover: #4a5258;
+    --red: #f04444;
+    --blue: #4da6ff;
+    --green: #9fe870;
+    --orange: #ff9f40;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Microsoft YaHei", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 16px 40px;
+  }
+  h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: .02em; }
+  .sub { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+  .layout {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(15, 32px);
+    grid-template-rows: repeat(15, 32px);
+    gap: 2px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 8px;
+    border-radius: 6px;
+  }
+  .cell {
+    background: var(--cell);
+    border-radius: 2px;
+    cursor: pointer;
+    transition: background 100ms ease, transform 100ms ease;
+  }
+  .cell:hover { background: var(--cell-hover); }
+  .cell.r { background: var(--red); box-shadow: 0 0 0 2px rgba(240,68,68,.4); }
+  .cell.b { background: var(--blue); box-shadow: 0 0 0 2px rgba(77,166,255,.4); }
+  .cell.g { background: var(--green); box-shadow: 0 0 0 2px rgba(159,232,112,.4); }
+  .cell.o { background: var(--orange); box-shadow: 0 0 0 2px rgba(255,159,64,.4); }
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 320px;
+  }
+  .color-row { display: flex; gap: 8px; }
+  .color-btn {
+    flex: 1;
+    padding: 10px 0;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .color-btn::before {
+    content: "";
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 5px;
+    border-radius: 50%;
+    vertical-align: -1px;
+    background: var(--c, var(--cell));
+  }
+  .color-btn.active { border-color: var(--c); color: var(--text); }
+  .export-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .export-btn {
+    flex: 1 1 30%;
+    min-width: 78px;
+    padding: 8px 0;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .export-btn.active { border-color: var(--acid); color: var(--text); }
+  textarea {
+    width: 100%;
+    height: 280px;
+    resize: vertical;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--acid);
+    font: 12px/1.5 Consolas, "Courier New", monospace;
+    padding: 10px;
+  }
+  .btn-row { display: flex; gap: 8px; }
+  .action-btn {
+    flex: 1;
+    padding: 12px 0;
+    border: 0;
+    border-radius: 4px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #exportBtn { background: var(--acid); color: #14180c; }
+  #clearBtn { background: var(--panel); color: var(--muted); border: 1px solid var(--line); }
+  .status { min-height: 18px; color: var(--muted); font-size: 13px; }
+  .status b { color: var(--acid); font-weight: 700; }
+  .hint {
+    max-width: 720px;
+    margin: 0 0 18px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+    text-align: center;
+  }
+  .hint code {
+    color: var(--acid);
+    background: rgba(215,255,63,.08);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+</style>
+</head>
+<body>
+  <h1>地图坐标工具</h1>
+  <p class="hint">
+    先选择颜色，再用左键标记格子（红 / 蓝 / 绿 / 橙，再点同色格取消）；右键擦除。坐标为绝对位置（行,列），左上角为 <code>0,0</code>，向下/向右递增。
+  </p>
+
+  <div class="layout">
+    <div id="grid" class="grid"></div>
+
+    <div class="panel">
+      <div class="color-row">
+        <button class="color-btn active" data-color="r" style="--c:#f04444">红</button>
+        <button class="color-btn" data-color="b" style="--c:#4da6ff">蓝</button>
+        <button class="color-btn" data-color="g" style="--c:#9fe870">绿</button>
+        <button class="color-btn" data-color="o" style="--c:#ff9f40">橙</button>
+      </div>
+      <div class="export-row">
+        <button class="export-btn active" data-export="all">全部</button>
+        <button class="export-btn" data-export="r">仅红</button>
+        <button class="export-btn" data-export="b">仅蓝</button>
+        <button class="export-btn" data-export="g">仅绿</button>
+        <button class="export-btn" data-export="o">仅橙</button>
+      </div>
+      <textarea id="output" readonly spellcheck="false" placeholder="点击导出后，坐标会显示在这里…"></textarea>
+      <div class="btn-row">
+        <button id="exportBtn" class="action-btn">导出</button>
+        <button id="clearBtn" class="action-btn">清除</button>
+      </div>
+      <div id="status" class="status"></div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SIZE = 15;
+  var COLOR_NAMES = { r: "红", b: "蓝", g: "绿", o: "橙" };
+  var COLOR_ORDER = ["r", "b", "g", "o"];
+
+  var gridEl = document.getElementById("grid");
+  var outputEl = document.getElementById("output");
+  var statusEl = document.getElementById("status");
+  var cells = [];
+
+  var currentColor = "r";
+  var currentExport = "all";
+  var marks = {}; // key "r,c" -> color key
+
+  function key(r, c) { return r + "," + c; }
+
+  function buildGrid() {
+    for (var r = 0; r < SIZE; r++) {
+      for (var c = 0; c < SIZE; c++) {
+        (function (r, c) {
+          var el = document.createElement("div");
+          el.className = "cell";
+          el.addEventListener("click", function () { onPaint(r, c); });
+          el.addEventListener("contextmenu", function (e) {
+            e.preventDefault();
+            onErase(r, c);
+          });
+          gridEl.appendChild(el);
+          cells.push({ r: r, c: c, el: el });
+        })(r, c);
+      }
+    }
+  }
+
+  function onPaint(r, c) {
+    var k = key(r, c);
+    if (marks[k] === currentColor) {
+      delete marks[k]; // 再点同色格取消
+    } else {
+      marks[k] = currentColor;
+    }
+    render();
+  }
+
+  function onErase(r, c) {
+    delete marks[key(r, c)];
+    render();
+  }
+
+  function render() {
+    cells.forEach(function (cell) {
+      var cls = "cell";
+      var color = marks[key(cell.r, cell.c)];
+      if (color) cls += " " + color;
+      cell.el.className = cls;
+    });
+    updateOutput();
+  }
+
+  function sortedPoints(color) {
+    return Object.keys(marks)
+      .filter(function (k) { return marks[k] === color; })
+      .map(function (k) { var p = k.split(","); return { r: +p[0], c: +p[1] }; })
+      .sort(function (a, b) { return a.r - b.r || a.c - b.c; });
+  }
+
+  function updateOutput() {
+    var lines = [];
+    if (currentExport === "all") {
+      COLOR_ORDER.forEach(function (color) {
+        var points = sortedPoints(color);
+        if (points.length > 0) {
+          lines.push(COLOR_NAMES[color]);
+          points.forEach(function (p) { lines.push(p.r + "," + p.c); });
+        }
+      });
+    } else {
+      sortedPoints(currentExport).forEach(function (p) { lines.push(p.r + "," + p.c); });
+    }
+    outputEl.value = lines.join("\n");
+
+    var parts = [];
+    COLOR_ORDER.forEach(function (color) {
+      var count = sortedPoints(color).length;
+      parts.push(COLOR_NAMES[color] + " <b>" + count + "</b>");
+    });
+    var total = Object.keys(marks).length;
+    statusEl.innerHTML = parts.join("　") + "　合计：<b>" + total + "</b>";
+  }
+
+  function exportCoords() {
+    updateOutput();
+    outputEl.focus();
+    outputEl.select();
+    try {
+      var p = navigator.clipboard;
+      if (p && p.writeText) {
+        p.writeText(outputEl.value).then(function () {
+          statusEl.innerHTML += "　已复制到剪贴板";
+        }, function () {
+          statusEl.innerHTML += "　请手动复制";
+        });
+      }
+    } catch (e) {
+      statusEl.innerHTML += "　请手动复制";
+    }
+  }
+
+  function clearAll() {
+    marks = {};
+    render();
+  }
+
+  function setupColorButtons() {
+    var buttons = document.querySelectorAll(".color-btn");
+    buttons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        currentColor = btn.dataset.color;
+        buttons.forEach(function (b) { b.classList.toggle("active", b === btn); });
+      });
+    });
+  }
+
+  function setupExportButtons() {
+    var buttons = document.querySelectorAll(".export-btn");
+    buttons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        currentExport = btn.dataset.export;
+        buttons.forEach(function (b) { b.classList.toggle("active", b === btn); });
+        updateOutput();
+      });
+    });
+  }
+
+  setupColorButtons();
+  setupExportButtons();
+  document.getElementById("exportBtn").addEventListener("click", exportCoords);
+  document.getElementById("clearBtn").addEventListener("click", clearAll);
+
+  buildGrid();
+  render();
+})();
+</script>
+</body>
+</html>

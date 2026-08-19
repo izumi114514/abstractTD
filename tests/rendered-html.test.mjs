@@ -318,6 +318,8 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /className="heal-projectile"/);
   assert.match(game, /heals: HealProjectile\[\]/);
   assert.match(game, /heals\.push\(\{/);
+  assert.match(game, /fromY: unit\.y \+ 0\.22/);
+  assert.match(game, /toY: healTarget\.other\.y \+ 0\.22/);
   assert.match(game, /unit-heal/);
   assert.match(game, /ELF_HEAL_RANGE\.some/);
   assert.match(game, /elfPreviewAnchor/);

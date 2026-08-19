@@ -2507,10 +2507,11 @@ export function Game() {
             if (healTarget) {
               heals.push({
                 id: effectId.current++,
+                // 发射/落点取单位身体视觉中心（格子中心偏上，避免光球从脚底发出）
                 fromX: unit.x + 0.5,
-                fromY: unit.y + 0.5,
+                fromY: unit.y + 0.22,
                 toX: healTarget.other.x + 0.5,
-                toY: healTarget.other.y + 0.5,
+                toY: healTarget.other.y + 0.22,
                 targetId: healTarget.other.id,
                 amount: stats.damage,
                 remaining: HEAL_PROJECTILE_DURATION,

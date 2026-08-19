@@ -1435,19 +1435,6 @@ function GameMap({
           </div>
         )}
 
-        {rangeFocus && rangeFocus.kind === "elf" && (
-          <span
-            className="elf-range-note"
-            style={{
-              left: `${((rangeFocus.x + 0.5) / COLS) * 100}%`,
-              top: `${((rangeFocus.y + 0.5) / ROWS) * 100}%`,
-            }}
-            aria-hidden="true"
-          >
-            治疗范围 · {ELF_HEAL_RANGE.length}格形状
-          </span>
-        )}
-
         {elfPreviewAnchor &&
           ELF_HEAL_RANGE.map(([rr, cc]) => {
             const x = elfPreviewAnchor.x + cc;

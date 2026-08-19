@@ -12,6 +12,13 @@
 
 ## 2026-08-19
 
+### 12:54:31｜移除精灵奶妈悬浮"治疗范围"说明标签
+
+- 战斗中点击精灵（或预部署时）不再显示悬浮的"治疗范围 · 17格形状"标签（`elf-range-note` 元素与样式已删除）。
+- 预部署时的淡绿形状格子预览（`elf-heal-shape-cell`）保留，范围信息仍一目了然；右侧检视面板的"范围 17格形状"数据行保留。
+- 涉及：`app/Game.tsx`、`app/globals.css`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 12:52:24｜精灵奶妈立绘更换为精灵.png
 
 - 精灵奶妈立绘地址由 `Art Materials/Friend Units/GPT pix精灵01.png` 改为 **`Art Materials/Friend Units/精灵.png`**（`Friend Units data/index.ts` 中 `elfPortraitUrl` 一处修改）。

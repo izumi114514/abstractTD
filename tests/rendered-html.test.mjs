@@ -368,6 +368,11 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /charge-filled/);
   assert.match(globals, /\.skill-panel \{[^}]*background: rgba\(32, 38, 43, \.78\);/s);
   assert.match(globals, /\.skill-lightning/);
+  assert.match(game, /lightening_effect\.png\?url/);
+  assert.match(game, /--art-effect-lightening/);
+  assert.match(globals, /var\(--art-effect-lightening\) 0 0 \/ 192px 128px no-repeat/);
+  assert.match(globals, /@keyframes lightening-frames/);
+  assert.match(globals, /lightening-frames 240ms steps\(2, jump-none\) both/);
   assert.match(globals, /\.skill-charge-dots/);
   assert.match(globals, /\.pending-unit-marker i\.pending-tachie/);
   assert.match(globals, /@keyframes heal-shape-in/);

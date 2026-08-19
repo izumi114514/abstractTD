@@ -12,6 +12,12 @@
 
 ## 2026-08-19
 
+### 14:05:44｜闪电风暴落雷改用 lightening_effect 3 帧 sprite 轮播
+
+- 移除原 CSS 绘制闪电（渐变 + clip-path），改用 `Art Materials/effects/lightening_effect.png`（1536×1024，横向 3 帧，每帧 512×1024）做**3 帧轮播**特效：`background-size: 192px 128px`（缩放到 64×128 显示），`lightening-frames` 240ms `steps(2, jump-none)` 依次播放三帧；保留落点冲击光晕。
+- 涉及：`app/Game.tsx`（导入 + `--art-effect-lightening`）、`app/globals.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 14:01:24｜单位部署朝向选择（四视图立绘 + 范围朝向变换）
 
 - 立绘数据重构：`UNIT_DATA` 原 `portrait` 改为 **`main_tachie`**（主立绘），新增方向视图变量 **`tachie_left` / `tachie_right` / `tachie_back`**（精灵四视图：`elf.png`、`elf_left_view.png`、`elf_right_view.png`、`elf_back_view.png`；塔/soyo 无方向视图置 null）。

@@ -1477,24 +1477,25 @@ i.currency-coin {
   box-shadow: 0 0 6px 1px rgba(159, 232, 112, .85);
 }
 
-/* 技能落雷：lightening_effect sprite 横向 3 帧轮播（每帧 512x1024，缩放显示） */
+/* 技能落雷：lightening_effect sprite 横向 3 帧轮播（每帧 512x1024，缩放显示）
+   动画 0.1s 轮播一次，仅作显示，与伤害计算独立（伤害按技能数据 interval 结算） */
 .skill-lightning {
   position: absolute;
-  width: 64px;
-  height: 128px;
-  transform: translate(-50%, -76%);
+  width: 115px;
+  height: 230px;
+  transform: translate(-50%, -100%);
   pointer-events: none;
 }
 .skill-lightning i {
   position: absolute;
   inset: 0;
-  background: var(--art-effect-lightening) 0 0 / 192px 128px no-repeat;
+  background: var(--art-effect-lightening) 0 0 / 345px 230px no-repeat;
   filter: drop-shadow(0 0 5px rgba(85, 216, 255, .55)) drop-shadow(0 0 14px rgba(139, 92, 255, .4));
-  animation: lightening-frames 240ms steps(2, jump-none) both;
+  animation: lightening-frames 100ms steps(2, jump-none) infinite;
 }
 @keyframes lightening-frames {
   from { background-position: 0 0; }
-  to { background-position: -128px 0; }
+  to { background-position: -230px 0; }
 }
 .skill-lightning::after {
   content: "";

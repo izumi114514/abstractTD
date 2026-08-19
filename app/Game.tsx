@@ -271,6 +271,8 @@ const CANDY_DISTANCE = 5;
 const CANDY_HIT_RADIUS = 0.55;
 // 精灵奶妈治疗光球飞行时间（秒）
 const HEAL_PROJECTILE_DURATION = 0.45;
+// 伪 3D 视角：立绘抬升量（px，让立绘平面移到地图前方避免被地图遮挡）
+const TILT_LIFT = 60;
 // 精灵奶妈施法动作时长（射击动画）
 const HEAL_CAST_DURATION = 0.3;
 // 敌方防御力：我方对其造成伤害时按 ATK - DEF 结算（下限 5，避免打不动）；受击红字停留时长
@@ -1788,8 +1790,8 @@ function GameMap({
                   left: `${((pos.x + 0.5) / COLS) * 100}%`,
                   top: `${((pos.y + 0.5) / ROWS) * 100}%`,
                   zIndex: BATTLE_LAYERS.enemy + Math.round(pos.y) * ROW_Z_STEP,
-                  // z 高度：脚底 z=0 贴地图平面，正值为抬升
-                  transform: `translateZ(${enemy.z}px) translate(-50%, -56%) rotateX(55deg)`,
+                  // z 高度：脚底 z=0 贴地图平面，正值为抬升；translateZ 抬升避免被地图遮挡
+                  transform: `translateZ(${TILT_LIFT + enemy.z}px) translate(-50%, -56%) rotateX(-55deg)`,
                 }}
               >
                 {enemy.kind === "cowcome" ? (
@@ -1838,8 +1840,8 @@ function GameMap({
                   left: `${((unit.x + 0.5) / COLS) * 100}%`,
                   top: `${((unit.y + 0.5) / ROWS) * 100}%`,
                   zIndex: BATTLE_LAYERS.friendly + unit.y * ROW_Z_STEP,
-                  // z 高度：脚底 z=0 贴地图平面，正值为抬升
-                  transform: `translateZ(${unit.z}px) translate(-50%, -50%) rotateX(55deg)`,
+                  // z 高度：脚底 z=0 贴地图平面，正值为抬升；translateZ 抬升避免被地图遮挡
+                  transform: `translateZ(${TILT_LIFT + unit.z}px) translate(-50%, -50%) rotateX(-55deg)`,
                 }}
               >
                 <span
@@ -1894,8 +1896,8 @@ function GameMap({
                 left: `${((unit.x + 0.5) / COLS) * 100}%`,
                 top: `${((unit.y + 0.85) / ROWS) * 100}%`,
                 zIndex: BATTLE_LAYERS.effects + unit.y * ROW_Z_STEP,
-                // 血条跟随单位高度
-                transform: `translateZ(${unit.z}px) translate(-50%, -50%) rotateX(55deg)`,
+                // 血条跟随单位高度；translateZ 抬升避免被地图遮挡
+                transform: `translateZ(${TILT_LIFT + unit.z}px) translate(-50%, -50%) rotateX(-55deg)`,
               }}
             >
               <i style={{ width: `${Math.max(0, (unit.hp / unit.maxHp) * 100)}%` }} />

@@ -12,6 +12,13 @@
 
 ## 2026-08-19
 
+### 14:55:52｜修复伪 3D 立绘不可见：反向角度改回 -55° 并 translateZ 抬升
+
+- 立绘"消失"根因：反向 `rotateX(+55deg)` 使立绘法线背离镜头且落在地图平面后方被遮挡。
+- 修正：立绘反向改回 **`rotateX(-55deg)`**（与地图 55° 合成后立绘平面正对镜头，配合透视呈现竖直站立观感），并加 **`translateZ(60px)` 抬升**（`TILT_LIFT`）把立绘平面整体移到地图前方，避免被地图平面遮挡；单位/敌人/血条/伤害数字/升级提示/待部署标记统一处理（z 高度叠加抬升）。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`Art Materials/enemy/enemy.css`、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 14:48:31｜敌我单位加入 z 坐标（脚底 z=0）
 
 - `Unit` 与 `Enemy` 增加 **`z` 高度坐标**（默认 0 = 脚底贴地图平面）；出生/部署时初始化为 0。

@@ -1272,7 +1272,7 @@ i.currency-coin {
   width: calc(100% / 12 * .8);
   aspect-ratio: 1;
   /* 反向变换让立绘在地图上立起正对镜头（地图 rotateX 的逆） */
-  transform: translate(-50%, -50%) rotateX(55deg);
+  transform: translateZ(60px) translate(-50%, -50%) rotateX(-55deg);
   transform-origin: 50% 100%;
   display: grid;
   place-items: center;
@@ -1298,7 +1298,7 @@ i.currency-coin {
 .pending-tower small { background: var(--cyan); }
 .pending-elf { color: #9fe870; }
 .pending-elf small { background: #9fe870; }
-@keyframes pending-unit { to { opacity: .62; transform: translate(-50%, -54%) rotateX(55deg) scale(.95); } }
+@keyframes pending-unit { to { opacity: .62; transform: translateZ(60px) translate(-50%, -54%) rotateX(-55deg) scale(.95); } }
 
 .pending-deploy-panel {
   position: absolute;

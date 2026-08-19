@@ -28,9 +28,10 @@
   text-align: center;
 }
 .friendly-unit-layer { position: absolute; inset: 0; pointer-events: none; }
-.friendly-unit-slot { position: absolute; width: calc(100% / 12); height: calc(100% / 7); transform: translate(-50%, -50%); }
+/* 反向变换保持立绘直立：地图倾斜 scale(1,.5) rotate(45deg) 的逆 = scale(1,2) rotate(-45deg) */
+.friendly-unit-slot { position: absolute; width: calc(100% / 12); height: calc(100% / 7); transform: translate(-50%, -50%) scale(1, 2) rotate(-45deg); }
 .friendly-hp-layer { position: absolute; inset: 0; pointer-events: none; }
-.friendly-hp { position: absolute; width: calc(100% / 12 * .62); height: 7.8px; padding: 1px; transform: translate(-50%, -50%); background: rgba(5,8,9,.92); border: 1px solid rgba(255,255,255,.72); box-shadow: 0 2px 5px rgba(0,0,0,.78), 0 0 5px rgba(110,255,145,.18); }
+.friendly-hp { position: absolute; width: calc(100% / 12 * .62); height: 7.8px; padding: 1px; transform: translate(-50%, -50%) scale(1, 2) rotate(-45deg); background: rgba(5,8,9,.92); border: 1px solid rgba(255,255,255,.72); box-shadow: 0 2px 5px rgba(0,0,0,.78), 0 0 5px rgba(110,255,145,.18); }
 .friendly-hp i { display: block; height: 100%; background: linear-gradient(90deg, #6eff91, var(--acid)); box-shadow: 0 0 5px rgba(110,255,145,.45); transition: width 300ms linear; }
 .unit-hit { animation: unit-hit 220ms ease both; }
 @keyframes unit-hit { 35% { filter: brightness(2.6) drop-shadow(0 0 13px var(--red)); transform: translateX(-4%); } 70% { transform: translateX(4%); } }

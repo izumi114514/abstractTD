@@ -12,6 +12,14 @@
 
 ## 2026-08-19
 
+### 14:29:36｜地图视角整体倾斜为等距菱形（向右上方斜 45°）
+
+- 地图整体改为**等距菱形视角**：`.map-frame` 应用 `transform: scale(1, 0.5) rotate(45deg)`，地块呈菱形、地图向右上方倾斜，经典 2.5D 纵深观感。
+- **单位/敌人立绘保持直立**：对角色层应用地图变换的逆变换（`scale(1, 2) rotate(-45deg)`）——我方单位（`.friendly-unit-slot`、`.friendly-hp`）、敌人（`.enemy`）、伤害数字、升级提示、待部署标记的 transform 及动画 keyframes 均带上反向变换；投影/光球/闪电等场景特效随地图一起倾斜。
+- 点击判定（`elementFromPoint`）、格子拖拽、朝向判定（按格子坐标）均不受影响。
+- 涉及：`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`Art Materials/enemy/enemy.css`、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 14:19:01｜雷暴特效：0.1s 轮播 + 放大 40% 并上移居中落点
 
 - 雷暴 sprite 动画改为 **0.1s 轮播一次**（`lightening-frames 100ms steps(2, jump-none) infinite`），仅作显示，与伤害计算独立（伤害仍按技能数据 0.2s 结算）。

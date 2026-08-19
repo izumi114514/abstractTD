@@ -1070,6 +1070,10 @@ i.currency-coin {
   border: 1px solid rgba(255,255,255,.13);
   background: rgba(8,11,13,.6);
   box-shadow: 0 35px 90px rgba(0,0,0,.5);
+  /* 地图视角整体倾斜：等距菱形，向右上方斜 45°（先旋转再纵向压扁）；
+     场景内角色/敌人等立绘用反向变换（scale(1,2) rotate(-45deg)）保持直立 */
+  transform: scale(1, 0.5) rotate(45deg);
+  transform-origin: 50% 50%;
 }
 
 .map-frame::before {
@@ -1264,7 +1268,8 @@ i.currency-coin {
   z-index: var(--layer-effects, 999);
   width: calc(100% / 12 * .8);
   aspect-ratio: 1;
-  transform: translate(-50%, -50%);
+  /* 反向变换保持立绘直立（地图倾斜的逆变换） */
+  transform: translate(-50%, -50%) scale(1, 2) rotate(-45deg);
   display: grid;
   place-items: center;
   color: var(--acid);
@@ -1289,7 +1294,7 @@ i.currency-coin {
 .pending-tower small { background: var(--cyan); }
 .pending-elf { color: #9fe870; }
 .pending-elf small { background: #9fe870; }
-@keyframes pending-unit { to { opacity: .62; transform: translate(-50%, -54%) scale(.95); } }
+@keyframes pending-unit { to { opacity: .62; transform: translate(-50%, -54%) scale(1, 2) rotate(-45deg) scale(.95); } }
 
 .pending-deploy-panel {
   position: absolute;

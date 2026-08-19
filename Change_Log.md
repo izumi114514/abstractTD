@@ -13,6 +13,13 @@
 
 ## 2026-08-20
 
+### 04:45:48｜修复点部署黑屏（maxDeployments 作用域错误）
+
+- 修复"进入战斗后点击部署按钮黑屏"：上一轮把地图格子部署合法性判断改为 `isValidPlacement(..., maxDeployments)` 时，该处位于独立子组件 `GameMap` 内，而 `maxDeployments` 只定义在 `Game` 主组件作用域，`selectedKind` 置为有效值后渲染即抛 `maxDeployments is not defined` 导致 React 崩溃黑屏。
+- 修复：`GameMap` 新增 `maxDeployments` prop（类型 `number`），调用处传入主组件的修正后上限；其他引用均在主组件作用域内，无需改动。
+- 涉及：`app/Game.tsx`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，修复后部署流程由用户启动游戏或新打包的 exe 验收。
+
 ### 04:33:29｜难度确认框加大并调大描述字号
 
 - 难度确认框面板宽度 460px → 580px，内边距加大，标题微调至 36px；描述文本 15px → 20px。

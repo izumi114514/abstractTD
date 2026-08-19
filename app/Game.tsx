@@ -2301,6 +2301,7 @@ function GameMap({
   animationPlaybackRate,
   guardianPlaying,
   skillPanel,
+  maxDeployments,
   onTileClick,
   onBlueGateClick,
 }: {
@@ -2314,6 +2315,7 @@ function GameMap({
   animationPlaybackRate: number;
   guardianPlaying: boolean;
   skillPanel: ReactNode;
+  maxDeployments: number;
   onTileClick: (x: number, y: number) => void;
   onBlueGateClick: () => void;
 }) {
@@ -5160,6 +5162,7 @@ export function Game() {
           placementEnabled={canDeployDuring(battle.phase)}
           animationPlaybackRate={battleAnimationPlaybackRate}
           guardianPlaying={guardianPlaying}
+          maxDeployments={maxDeployments}
           skillPanel={selectedUnitData && selectedSkill && skillPanelOpen ? (
             <aside
               ref={skillPanelRef}

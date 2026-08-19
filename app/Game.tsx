@@ -37,6 +37,7 @@ import coinArtUrl from "../Art Materials/ui/coin.png?url";
 import anonSugarLaughArtUrl from "../Art Materials/Friend Units/anon_sugar_laugh.png?url";
 import magneticStormCoilArtUrl from "../Art Materials/Friend Units/magnetic storm coil.png?url";
 import soyoArtUrl from "../Art Materials/Friend Units/soyo.png?url";
+import elfPortraitUrl from "../Art Materials/Friend Units/GPT pix精灵01.png?url";
 import anonSugarLaughAudioUrl from "../Sound Materials/爱音唐笑七秒钟.MP3?url";
 import anonSugarCryAudioUrl from "../Sound Materials/爱音唐哭.MP3?url";
 import violaSpawnAudioUrl from "../Sound Materials/Viola语音1.MP3?url";
@@ -48,6 +49,7 @@ import victoryJingleAudioUrl from "../Sound Materials/胜利结算音效.MP3?url
 import defeatAudioUrl from "../Sound Materials/失败音效.MP3?url";
 import { ENEMY_STATS, VIOLA_MOLOTOV, VIOLA_PHASE2, type EnemyKind } from "../Enemy data";
 import {
+  ELF_HEAL_RANGE,
   FRIENDLY_DEF,
   FRIENDLY_HP_REGEN,
   UNIT_DATA,
@@ -111,6 +113,19 @@ type CandyProjectile = {
   hitIds: number[];
 };
 
+type HealProjectile = {
+  id: number;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  targetId: number;
+  /** 回复量 = 治疗者 ATK */
+  amount: number;
+  remaining: number;
+  duration: number;
+};
+
 type Enemy = {
   id: number;
   kind: EnemyKind;
@@ -169,6 +184,8 @@ type Unit = {
   block: number;
   /** 个体防御力（随等级成长，见 Friend Units data/） */
   def: number;
+  /** 受到治疗后短暂显示绿色治愈闪光 */
+  healTimer: number;
   cooldown: number;
   shotTimer: number;
   hitTimer: number;
@@ -201,6 +218,7 @@ type Battle = {
   molotovs: MolotovProjectile[];
   burningTiles: BurningTile[];
   candies: CandyProjectile[];
+  heals: HealProjectile[];
 };
 
 const COLS = 12;
@@ -220,6 +238,10 @@ const CANDY_DAMAGE = 100;
 const CANDY_SPEED = 6;
 const CANDY_DISTANCE = 5;
 const CANDY_HIT_RADIUS = 0.55;
+// 精灵奶妈治疗光球飞行时间（秒）
+const HEAL_PROJECTILE_DURATION = 0.45;
+// 精灵奶妈施法动作时长（射击动画）
+const HEAL_CAST_DURATION = 0.3;
 // 敌方防御力：我方对其造成伤害时按 ATK - DEF 结算（下限 5，避免打不动）；受击红字停留时长
 const ENEMY_DEF = 10;
 const DAMAGE_NUMBER_DURATION = 0.3;
@@ -356,6 +378,7 @@ const BATTLE_ART_STYLE = {
   "--art-friend-anon": `url("${anonSugarLaughArtUrl}")`,
   "--art-friend-magnetic-storm-coil": `url("${magneticStormCoilArtUrl}")`,
   "--art-friend-soyo": `url("${soyoArtUrl}")`,
+  "--art-friend-elf": `url("${elfPortraitUrl}")`,
   "--art-ui-coin": `url("${coinArtUrl}")`,
   "--layer-map": BATTLE_LAYERS.map,
   "--layer-enemy": BATTLE_LAYERS.enemy,
@@ -575,6 +598,7 @@ function freshBattle(level: Level): Battle {
     molotovs: [],
     burningTiles: [],
     candies: [],
+    heals: [],
   };
 }
 
@@ -1395,7 +1419,7 @@ function GameMap({
           </div>
         )}
 
-        {rangeFocus && rangeStats && (
+        {rangeFocus && rangeStats && rangeFocus.kind !== "elf" && (
           <div
             className={`attack-range range-${rangeFocus.kind} ${pendingDeployment ? "range-pending" : ""}`}
             style={{
@@ -1408,6 +1432,19 @@ function GameMap({
           >
             <span>攻击范围 · {rangeStats.range.toFixed(1)}</span>
           </div>
+        )}
+
+        {rangeFocus && rangeFocus.kind === "elf" && (
+          <span
+            className="elf-range-note"
+            style={{
+              left: `${((rangeFocus.x + 0.5) / COLS) * 100}%`,
+              top: `${((rangeFocus.y + 0.5) / ROWS) * 100}%`,
+            }}
+            aria-hidden="true"
+          >
+            治疗范围 · {ELF_HEAL_RANGE.length}格形状
+          </span>
         )}
 
         {pendingDeployment && (
@@ -1495,6 +1532,22 @@ function GameMap({
               }}
             />
           ))}
+          {battle.heals.map((heal) => {
+            const progress = 1 - heal.remaining / heal.duration;
+            const x = heal.fromX + (heal.toX - heal.fromX) * progress;
+            const y = heal.fromY + (heal.toY - heal.fromY) * progress;
+            return (
+              <span
+                key={`heal-${heal.id}`}
+                className="heal-projectile"
+                style={{
+                  left: `${(x / COLS) * 100}%`,
+                  top: `${(y / ROWS) * 100}%`,
+                  zIndex: BATTLE_LAYERS.effects + Math.round(y) * ROW_Z_STEP,
+                }}
+              />
+            );
+          })}
           {battle.enemies
             .filter((enemy) => enemy.hitDamageTimer > 0)
             .map((enemy) => {
@@ -1670,13 +1723,15 @@ function GameMap({
               <span
                 className={`unit unit-${unit.kind} unit-level-${unit.level} ${unit.shotTimer > 0 ? "unit-firing" : ""} ${
                   unit.hitTimer > 0 ? "unit-hit" : ""
-                }`}
+                } ${unit.healTimer > 0 ? "unit-heal" : ""}`}
               >
                 {unit.kind === "tower" ? (
                   <>
                     <i className="magnetic-storm-coil" />
                     <i className="coil-charge" />
                   </>
+                ) : unit.kind === "elf" ? (
+                  <i className="elf-sprite" />
                 ) : (
                   <>
                     <i className="soyo-sprite" />
@@ -2322,6 +2377,7 @@ export function Game() {
           cooldown: Math.max(0, unit.cooldown - dt),
           shotTimer: Math.max(0, unit.shotTimer - dt),
           hitTimer: Math.max(0, unit.hitTimer - dt),
+          healTimer: Math.max(0, unit.healTimer - dt),
           // 自然回血：存活单位每秒恢复 FRIENDLY_HP_REGEN（上限为最大生命）
           hp:
             unit.hp > 0
@@ -2387,9 +2443,58 @@ export function Game() {
           }
         }
 
+        // 治疗光球：飞行到目标后回复生命（先于攻击结算，治疗量 = 施法者 ATK）
+        const heals = current.heals
+          .map((proj) => ({ ...proj, remaining: Math.max(0, proj.remaining - dt) }))
+          .filter((proj) => {
+            if (proj.remaining > 0) return true;
+            const target = units.find((unit) => unit.id === proj.targetId);
+            if (target && target.hp > 0 && target.hp < target.maxHp) {
+              target.hp = Math.min(target.maxHp, target.hp + proj.amount);
+              target.healTimer = 0.35;
+            }
+            return false;
+          });
+
         for (const unit of units) {
           if (unit.hp <= 0 || unit.cooldown > 0) continue;
           const stats = unitStats(unit.kind, unit.level);
+
+          if (unit.kind === "elf") {
+            // 精灵奶妈：不攻击敌人，仅治疗形状范围内的我方单位（优先血量比例最低）
+            const healTarget = units
+              .filter((other) => other.hp > 0 && other.hp < other.maxHp)
+              .map((other) => ({
+                other,
+                rowOffset: other.y - unit.y,
+                colOffset: other.x - unit.x,
+              }))
+              .filter(({ rowOffset, colOffset }) =>
+                ELF_HEAL_RANGE.some(([rr, cc]) => rr === rowOffset && cc === colOffset),
+              )
+              .sort(
+                (a, b) => a.other.hp / a.other.maxHp - b.other.hp / b.other.maxHp,
+              )[0];
+            if (healTarget) {
+              heals.push({
+                id: effectId.current++,
+                fromX: unit.x + 0.5,
+                fromY: unit.y + 0.5,
+                toX: healTarget.other.x + 0.5,
+                toY: healTarget.other.y + 0.5,
+                targetId: healTarget.other.id,
+                amount: stats.damage,
+                remaining: HEAL_PROJECTILE_DURATION,
+                duration: HEAL_PROJECTILE_DURATION,
+              });
+              unit.cooldown = stats.interval;
+              unit.shotTimer = HEAL_CAST_DURATION;
+              unit.shotX = healTarget.other.x;
+              unit.shotY = healTarget.other.y;
+            }
+            continue;
+          }
+
           let target: Enemy | undefined;
           let bestProgress = -1;
           for (const enemy of enemies) {
@@ -2686,6 +2791,7 @@ export function Game() {
           molotovs,
           burningTiles,
           candies,
+          heals,
         };
       });
     }, tickMs);
@@ -2774,6 +2880,7 @@ export function Game() {
           maxHp: baseStats.maxHp,
           block: baseStats.block,
           def: baseStats.def,
+          healTimer: 0,
           cooldown: 0,
           shotTimer: 0,
           hitTimer: 0,
@@ -3181,7 +3288,7 @@ export function Game() {
                 <span><i>HP</i>{unitStats(selectedKind).maxHp}</span>
                 <span><i>ATK</i>{unitStats(selectedKind).damage}</span>
                 <span><i>DEF</i>{unitStats(selectedKind).def}</span>
-                <span><i>范围</i>{unitStats(selectedKind).range.toFixed(1)}</span>
+                <span><i>范围</i>{selectedKind === "elf" ? `${ELF_HEAL_RANGE.length}格形状` : unitStats(selectedKind).range.toFixed(1)}</span>
                 <span><i>阻挡</i>{unitStats(selectedKind).block}</span>
               </div>
               {selectedKind === "tower" && (
@@ -3223,7 +3330,7 @@ export function Game() {
                 <span><i>HP</i>{Math.round(selectedUnitData.hp)} / {selectedUnitData.maxHp}</span>
                 <span><i>ATK</i>{selectedUnitStats.damage}</span>
                 <span><i>DEF</i>{selectedUnitData.def}</span>
-                <span><i>范围</i>{selectedUnitStats.range.toFixed(1)}</span>
+                <span><i>范围</i>{selectedUnitData.kind === "elf" ? `${ELF_HEAL_RANGE.length}格形状` : selectedUnitStats.range.toFixed(1)}</span>
                 <span><i>阻挡</i>{selectedUnitData.block}</span>
                 <span><i>攻速</i>{(1 / selectedUnitStats.interval).toFixed(2)}/s</span>
               </div>
@@ -3303,7 +3410,13 @@ export function Game() {
               aria-pressed={selectedKind === kind}
             >
               <span className={`unit-portrait portrait-${kind}`}>
-                {kind === "tower" ? <i className="tower-card-art" /> : <i className="soyo-card-art" />}
+                {kind === "tower" ? (
+                  <i className="tower-card-art" />
+                ) : kind === "elf" ? (
+                  <i className="elf-card-art" />
+                ) : (
+                  <i className="soyo-card-art" />
+                )}
               </span>
               <span className="unit-card-copy">
                 <strong>{data.name}</strong>

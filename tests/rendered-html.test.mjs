@@ -33,7 +33,7 @@ test("server-renders the tower defense demo shell", async () => {
 });
 
 test("contains two maps and both deployable unit classes", async () => {
-  const [game, mapTypes, mapIndex, map01, map02, enemyTypes, cowcome, dingdong, shuodedaoli, shuodedaoliStone, viola, dagou, effects, friendlyTypes, towerData, soyoData, friendlyIndex] = await Promise.all([
+  const [game, mapTypes, mapIndex, map01, map02, enemyTypes, cowcome, dingdong, shuodedaoli, shuodedaoliStone, viola, dagou, effects, friendlyTypes, towerData, soyoData, elfData, friendlyIndex] = await Promise.all([
     readFile(new URL("../app/Game.tsx", import.meta.url), "utf8"),
     readFile(new URL("../map/types.ts", import.meta.url), "utf8"),
     readFile(new URL("../map/index.ts", import.meta.url), "utf8"),
@@ -50,6 +50,7 @@ test("contains two maps and both deployable unit classes", async () => {
     readFile(new URL("../Friend Units data/types.ts", import.meta.url), "utf8"),
     readFile(new URL("../Friend Units data/tower.ts", import.meta.url), "utf8"),
     readFile(new URL("../Friend Units data/soyo.ts", import.meta.url), "utf8"),
+    readFile(new URL("../Friend Units data/elf.ts", import.meta.url), "utf8"),
     readFile(new URL("../Friend Units data/index.ts", import.meta.url), "utf8"),
   ]);
   assert.match(map01, /code: "FBFQ-01"/);
@@ -85,7 +86,8 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(friendlyIndex, /磁暴线圈/);
   assert.match(game, /from "\.\.\/Friend Units data"/);
   assert.match(friendlyIndex, /name: "soyo"/);
-  assert.match(friendlyTypes, /type UnitKind = "tower" \| "soyo"/);
+  assert.match(friendlyIndex, /name: "精灵奶妈"/);
+  assert.match(friendlyTypes, /type UnitKind = "tower" \| "soyo" \| "elf"/);
   assert.match(game, /tile-high/);
   assert.match(game, /tile-low/);
   assert.match(game, /tile-red-gate/);
@@ -133,6 +135,11 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(soyoData, /\{ maxHp: 810, damage: 30, range: 1\.36, interval: 0\.5, block: 3, def: 10, upgradeCost: 75/);
   assert.match(soyoData, /\{ maxHp: 1014, damage: 38, range: 1\.48, interval: 0\.44, block: 3, def: 15, upgradeCost: null/);
   assert.match(towerData, /\{ maxHp: 260, damage: 32, range: 2\.65, interval: 0\.72, block: 0, def: 5, upgradeCost: 45/);
+  assert.match(elfData, /\{ maxHp: 350, damage: 30, range: 0, interval: 1\.0, block: 0, def: 5, upgradeCost: 45/);
+  assert.match(elfData, /ELF_HEAL_RANGE/);
+  assert.match(elfData, /\[0, 0\]/);
+  assert.match(elfData, /\[2, -1\]/);
+  assert.match(friendlyIndex, /GPT pix精灵01\.png\?url/);
   assert.match(game, /ENEMY_DEF = 10/);
   assert.match(friendlyIndex, /FRIENDLY_DEF = 5/);
   assert.match(friendlyIndex, /FRIENDLY_HP_REGEN = 5/);
@@ -303,6 +310,16 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(friendStyles, /@keyframes storm-glow-pulse/);
   assert.match(friendStyles, /\.trace-storm \{[^}]*height: 44px;[^}]*margin-top: -22px;/s);
   assert.match(game, /className="storm-glow"/);
+  assert.match(friendStyles, /\.elf-sprite/);
+  assert.match(friendStyles, /@keyframes elf-cast/);
+  assert.match(friendStyles, /\.heal-projectile/);
+  assert.match(friendStyles, /\.unit-heal > i/);
+  assert.match(game, /className="elf-sprite"/);
+  assert.match(game, /className="heal-projectile"/);
+  assert.match(game, /heals: HealProjectile\[\]/);
+  assert.match(game, /heals\.push\(\{/);
+  assert.match(game, /unit-heal/);
+  assert.match(game, /ELF_HEAL_RANGE\.some/);
   assert.match(game, /TOWER_STORM_DESCRIPTION/);
   assert.match(game, /大雷暴/);
   assert.match(game, /trace-storm/);

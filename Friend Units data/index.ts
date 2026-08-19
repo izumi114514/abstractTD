@@ -1,10 +1,13 @@
 import type { UnitCombatStats, UnitKind, UnitLevel } from "./types";
 import towerPortraitUrl from "../Art Materials/Friend Units/magnetic storm coil.png?url";
 import soyoPortraitUrl from "../Art Materials/Friend Units/soyo.png?url";
+import elfPortraitUrl from "../Art Materials/Friend Units/GPT pix精灵01.png?url";
 import { TOWER_LEVEL_STATS } from "./tower";
 import { SOYO_LEVEL_STATS } from "./soyo";
+import { ELF_LEVEL_STATS } from "./elf";
 
 export type { UnitCombatStats, UnitKind, UnitLevel };
+export { ELF_HEAL_RANGE } from "./elf";
 
 // 我方防御力：敌方对我方造成伤害时按 ATK - DEF 结算（下限 5）
 export const FRIENDLY_DEF = 5;
@@ -29,9 +32,18 @@ export const UNIT_DATA = {
     portrait: soyoPortraitUrl,
     trait: "低地阻挡单位，可以拦住多名敌人并持续反击，是防线上最坚实的盾牌；拥有自然回血，适合长期站场。",
   },
+  elf: {
+    name: "精灵奶妈",
+    role: "低地 · 治疗",
+    cost: 18,
+    icon: "奶",
+    portrait: elfPortraitUrl,
+    trait: "治疗单位，不攻击敌人。按形状范围治疗我方单位：发射淡绿色光球，回复等同于 ATK 的生命值；优先治疗血量比例最低的友方。",
+  },
 } as const;
 
 export const UNIT_LEVEL_STATS: Record<UnitKind, readonly UnitCombatStats[]> = {
   tower: [TOWER_LEVEL_STATS[1], TOWER_LEVEL_STATS[2], TOWER_LEVEL_STATS[3]],
   soyo: [SOYO_LEVEL_STATS[1], SOYO_LEVEL_STATS[2], SOYO_LEVEL_STATS[3]],
+  elf: [ELF_LEVEL_STATS[1], ELF_LEVEL_STATS[2], ELF_LEVEL_STATS[3]],
 };

@@ -1,4 +1,4 @@
-export type UnitKind = "tower" | "soyo";
+export type UnitKind = "tower" | "soyo" | "elf";
 
 export type UnitLevel = 1 | 2 | 3;
 

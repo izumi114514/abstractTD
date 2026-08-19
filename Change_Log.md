@@ -12,6 +12,16 @@
 
 ## 2026-08-19
 
+### 12:42:39｜新增我方单位"精灵奶妈"（elf，治疗单位）
+
+- 新增单位 **精灵奶妈**（elf，`Friend Units data/elf.ts`）：低地 · 治疗，费用 18 DP，不攻击敌人、仅治疗我方。
+- 数值（暂定）：Lv.1 **HP 350 / ATK 30 / DEF 5**（Lv.2 460/40/5，Lv.3 590/54/5），攻速 1.0，阻挡 0。
+- **治疗范围**为形状判定（`ELF_HEAL_RANGE`，相对放置点的"行偏移,列偏移"共 17 格，含自身 0,0），不再用半径；范围预览显示"治疗范围 · 17格形状"标签（`elf-range-note`）。
+- 治疗机制：精灵奶妈按形状范围寻找血量比例最低的受伤友方（含自身），发射**淡绿色光球**（`heal-projectile`，飞行 0.45s）飞向目标，落地回复等同于 ATK 的 HP；受治单位短暂绿色治愈闪光（`unit-heal`）。
+- 表现：`elf-sprite`（占位立绘 `Art Materials/Friend Units/GPT pix精灵01.png`，`--art-friend-elf`）、施法动画 `elf-cast`、部署卡 `elf-card-art`/`portrait-elf`、拖拽预览 `pending-elf`；资料库"我方单位"自动收录。
+- 涉及：`Friend Units data/`（types/elf/index）、`app/Game.tsx`、`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 12:26:11｜新增便利小工具：技能范围坐标工具
 
 - 新建 `便利小工具/技能范围坐标工具.html`（单文件自包含，双击即用，无依赖）。

@@ -408,6 +408,10 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(friendStyles, /\.friendly-hp \{[^}]*transform: translate\(-50%, -50%\) rotateX\(55deg\);/s);
   assert.match(effects, /translate\(-50%, -20%\) rotateX\(55deg\)/);
   assert.match(globals, /translate\(-50%, -50%\) rotateX\(55deg\)/);
+  assert.match(game, /z: number;/);
+  assert.match(game, /z: 0,/);
+  assert.match(game, /translateZ\(\$\{unit\.z\}px\)/);
+  assert.match(game, /translateZ\(\$\{enemy\.z\}px\)/);
   assert.match(game, /url\("\$\{UNIT_DATA\[draggingKind\]\.main_tachie\}"\)/);
   assert.match(game, /url\("\$\{UNIT_DATA\[kind\]\.main_tachie\}"\)/);
   assert.match(game, /className="unit-card-art"/);

@@ -173,6 +173,8 @@ type Enemy = {
   hitDamageTimer: number;
   /** 个体防御力（默认 ENEMY_DEF；viola 二阶段额外 +10） */
   def: number;
+  /** 高度 z 坐标（伪 3D：脚底贴地图平面 z=0，正值为抬升高度） */
+  z: number;
 };
 
 type EnemyProfile = {
@@ -205,6 +207,8 @@ type Unit = {
   block: number;
   /** 个体防御力（随等级成长，见 Friend Units data/） */
   def: number;
+  /** 高度 z 坐标（伪 3D：脚底贴地图平面 z=0，正值为抬升高度） */
+  z: number;
   /** 受到治疗后短暂显示绿色治愈闪光 */
   healTimer: number;
   /** 技能可用次数与充能剩余时间 */
@@ -1784,6 +1788,8 @@ function GameMap({
                   left: `${((pos.x + 0.5) / COLS) * 100}%`,
                   top: `${((pos.y + 0.5) / ROWS) * 100}%`,
                   zIndex: BATTLE_LAYERS.enemy + Math.round(pos.y) * ROW_Z_STEP,
+                  // z 高度：脚底 z=0 贴地图平面，正值为抬升
+                  transform: `translateZ(${enemy.z}px) translate(-50%, -56%) rotateX(55deg)`,
                 }}
               >
                 {enemy.kind === "cowcome" ? (
@@ -1832,6 +1838,8 @@ function GameMap({
                   left: `${((unit.x + 0.5) / COLS) * 100}%`,
                   top: `${((unit.y + 0.5) / ROWS) * 100}%`,
                   zIndex: BATTLE_LAYERS.friendly + unit.y * ROW_Z_STEP,
+                  // z 高度：脚底 z=0 贴地图平面，正值为抬升
+                  transform: `translateZ(${unit.z}px) translate(-50%, -50%) rotateX(55deg)`,
                 }}
               >
                 <span
@@ -1886,6 +1894,8 @@ function GameMap({
                 left: `${((unit.x + 0.5) / COLS) * 100}%`,
                 top: `${((unit.y + 0.85) / ROWS) * 100}%`,
                 zIndex: BATTLE_LAYERS.effects + unit.y * ROW_Z_STEP,
+                // 血条跟随单位高度
+                transform: `translateZ(${unit.z}px) translate(-50%, -50%) rotateX(55deg)`,
               }}
             >
               <i style={{ width: `${Math.max(0, (unit.hp / unit.maxHp) * 100)}%` }} />
@@ -2481,6 +2491,7 @@ export function Game() {
             hitDamage: 0,
             hitDamageTimer: 0,
             def: profile.def,
+            z: 0,
           });
           if (profile.kind === "viola") violaSpawnCue += 1;
           if (profile.kind === "cowcome") cowComeSpawnCue += 1;
@@ -3067,6 +3078,7 @@ export function Game() {
           maxHp: baseStats.maxHp,
           block: baseStats.block,
           def: baseStats.def,
+          z: 0,
           healTimer: 0,
           skillCharges: UNIT_DATA[kind].skill ? UNIT_DATA[kind].skill.maxCharges : 0,
           skillChargeTimer: 0,

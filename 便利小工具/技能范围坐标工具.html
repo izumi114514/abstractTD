@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>技能范围坐标工具</title>
+<style>
+  :root {
+    --bg: #111619;
+    --panel: #1a2024;
+    --line: rgba(255, 255, 255, 0.14);
+    --text: #e9eceb;
+    --muted: #98a2a8;
+    --acid: #d7ff3f;
+    --cell: #3a4045;
+    --cell-hover: #4a5258;
+    --origin: #f04444;
+    --range: #9fe870;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Microsoft YaHei", Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 16px 40px;
+  }
+  h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: .02em; }
+  .sub { margin: 0 0 20px; color: var(--muted); font-size: 13px; }
+  .layout {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(10, 44px);
+    grid-template-rows: repeat(10, 44px);
+    gap: 3px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 10px;
+    border-radius: 6px;
+  }
+  .cell {
+    background: var(--cell);
+    border-radius: 3px;
+    cursor: pointer;
+    transition: background 120ms ease, transform 120ms ease;
+  }
+  .cell:hover { background: var(--cell-hover); }
+  .cell.origin { background: var(--origin); box-shadow: 0 0 0 2px rgba(240,68,68,.45); }
+  .cell.range { background: var(--range); box-shadow: 0 0 0 2px rgba(159,232,112,.35); }
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 320px;
+  }
+  .mode-row { display: flex; gap: 8px; }
+  .mode-btn {
+    flex: 1;
+    padding: 10px 0;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 14px;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  .mode-btn.active { border-color: var(--acid); color: var(--text); }
+  textarea {
+    width: 100%;
+    height: 260px;
+    resize: vertical;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--acid);
+    font: 13px/1.5 Consolas, "Courier New", monospace;
+    padding: 10px;
+  }
+  .btn-row { display: flex; gap: 8px; }
+  .action-btn {
+    flex: 1;
+    padding: 12px 0;
+    border: 0;
+    border-radius: 4px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #exportBtn { background: var(--acid); color: #14180c; }
+  #clearBtn { background: var(--panel); color: var(--muted); border: 1px solid var(--line); }
+  .status { min-height: 18px; color: var(--muted); font-size: 13px; }
+  .status b { color: var(--acid); font-weight: 700; }
+  .hint {
+    max-width: 720px;
+    margin: 0 0 18px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+    text-align: center;
+  }
+  .hint code {
+    color: var(--acid);
+    background: rgba(215,255,63,.08);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+</style>
+</head>
+<body>
+  <h1>技能范围坐标工具</h1>
+  <p class="hint">
+    左键设置原点（红，唯一）；右键或切换到"范围模式"后点选其他格子标记技能范围（浅绿）。<br>
+    坐标以原点为 <code>0,0</code>：原点右侧一格为 <code>0,1</code>，下方一格为 <code>1,0</code>（行偏移, 列偏移）。
+  </p>
+
+  <div class="layout">
+    <div id="grid" class="grid"></div>
+
+    <div class="panel">
+      <div class="mode-row">
+        <button id="originMode" class="mode-btn active">模式：设置原点</button>
+        <button id="rangeMode" class="mode-btn">模式：设置范围</button>
+      </div>
+      <textarea id="output" readonly spellcheck="false" placeholder="点击导出后，坐标会显示在这里…"></textarea>
+      <div class="btn-row">
+        <button id="exportBtn" class="action-btn">导出</button>
+        <button id="clearBtn" class="action-btn">清除</button>
+      </div>
+      <div id="status" class="status"></div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SIZE = 10;
+  var gridEl = document.getElementById("grid");
+  var outputEl = document.getElementById("output");
+  var statusEl = document.getElementById("status");
+  var originModeBtn = document.getElementById("originMode");
+  var rangeModeBtn = document.getElementById("rangeMode");
+
+  var origin = null;          // { r, c }
+  var range = {};             // key "r,c" -> true
+  var mode = "origin";        // "origin" | "range"
+  var cells = [];
+
+  function key(r, c) { return r + "," + c; }
+
+  function buildGrid() {
+    for (var r = 0; r < SIZE; r++) {
+      for (var c = 0; c < SIZE; c++) {
+        (function (r, c) {
+          var el = document.createElement("div");
+          el.className = "cell";
+          el.addEventListener("click", function () { onLeft(r, c); });
+          el.addEventListener("contextmenu", function (e) {
+            e.preventDefault();
+            onRight(r, c);
+          });
+          gridEl.appendChild(el);
+          cells.push({ r: r, c: c, el: el });
+        })(r, c);
+      }
+    }
+  }
+
+  function onLeft(r, c) {
+    if (mode === "range") {
+      toggleRange(r, c);
+    } else {
+      // 设置/移动原点
+      if (origin && origin.r === r && origin.c === c) {
+        origin = null; // 再点一次取消原点
+      } else {
+        delete range[key(r, c)]; // 原点优先，移出范围标记
+        origin = { r: r, c: c };
+      }
+    }
+    render();
+  }
+
+  function onRight(r, c) {
+    if (origin && origin.r === r && origin.c === c) return; // 原点不可标为范围
+    toggleRange(r, c);
+    render();
+  }
+
+  function toggleRange(r, c) {
+    var k = key(r, c);
+    if (range[k]) delete range[k];
+    else range[k] = true;
+  }
+
+  function render() {
+    cells.forEach(function (cell) {
+      var cls = "cell";
+      if (origin && origin.r === cell.r && origin.c === cell.c) cls += " origin";
+      else if (range[key(cell.r, cell.c)]) cls += " range";
+      cell.el.className = cls;
+    });
+    updateOutput();
+  }
+
+  function updateOutput() {
+    if (!origin) {
+      outputEl.value = "";
+      statusEl.innerHTML = "原点：<b>未设置</b>　范围格数：<b>0</b>";
+      return;
+    }
+    var lines = ["0,0"];
+    Object.keys(range)
+      .map(function (k) { var p = k.split(","); return { r: +p[0], c: +p[1] }; })
+      .sort(function (a, b) {
+        return (a.r - origin.r) - (b.r - origin.r) || (a.c - origin.c) - (b.c - origin.c);
+      })
+      .forEach(function (p) {
+        lines.push((p.r - origin.r) + "," + (p.c - origin.c));
+      });
+    outputEl.value = lines.join("\n");
+    statusEl.innerHTML =
+      "原点：<b>(0, 0)</b>　范围格数：<b>" + Object.keys(range).length + "</b>";
+  }
+
+  function exportCoords() {
+    updateOutput();
+    outputEl.focus();
+    outputEl.select();
+    try {
+      var p = navigator.clipboard;
+      if (p && p.writeText) {
+        p.writeText(outputEl.value).then(function () {
+          statusEl.innerHTML += "　已复制到剪贴板";
+        }, function () {
+          statusEl.innerHTML += "　请手动复制";
+        });
+      }
+    } catch (e) {
+      statusEl.innerHTML += "　请手动复制";
+    }
+  }
+
+  function clearAll() {
+    origin = null;
+    range = {};
+    render();
+  }
+
+  function setMode(next) {
+    mode = next;
+    originModeBtn.classList.toggle("active", next === "origin");
+    rangeModeBtn.classList.toggle("active", next === "range");
+  }
+
+  originModeBtn.addEventListener("click", function () { setMode("origin"); });
+  rangeModeBtn.addEventListener("click", function () { setMode("range"); });
+  document.getElementById("exportBtn").addEventListener("click", exportCoords);
+  document.getElementById("clearBtn").addEventListener("click", clearAll);
+
+  buildGrid();
+  render();
+})();
+</script>
+</body>
+</html>

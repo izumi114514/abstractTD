@@ -1071,8 +1071,9 @@ i.currency-coin {
   background: rgba(8,11,13,.6);
   box-shadow: 0 35px 90px rgba(0,0,0,.5);
   /* 伪 3D 视角：地图 rotateX 俯视平放（近大远小有纵深）；
-     单位/敌人等立绘反向 rotateX 抵消，呈现正对镜头的竖直立绘 */
+     必须 preserve-3d 让子层共享 3D 空间，立绘反向 rotateX 才能真正立起正对镜头 */
   transform: perspective(1200px) rotateX(55deg);
+  transform-style: preserve-3d;
   transform-origin: 50% 50%;
 }
 

@@ -12,6 +12,12 @@
 
 ## 2026-08-19
 
+### 14:42:02｜修复伪 3D 下立绘躺倒：启用 preserve-3d 共享 3D 空间
+
+- flat 模式下子层 3D 变换会被压平后再随地图旋转，导致立绘躺倒；为 `.map-frame` 与 `friendly-unit-layer`/`friendly-hp-layer`/`enemy-layer`/`attack-effect-layer` 启用 **`transform-style: preserve-3d`**，立绘反向 `rotateX(-55deg)` 真正在 3D 空间立起正对镜头（底边为轴、脚踩地图）。
+- 涉及：`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`Art Materials/enemy/enemy.css`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 14:40:33｜地图改为伪 3D 俯视视角（CSS 3D）
 
 - 弃用斜切（2D 纸片拉伸感），改为 **CSS 3D 伪 3D 俯视**：地图 `transform: perspective(1200px) rotateX(55deg)` 平放倾斜，近大远小产生真实纵深；单位/敌人/血条/伤害数字/待部署标记用反向 `rotateX(-55deg)` 抵消，呈现正对镜头的竖直立绘（2.5D 观感）。

@@ -1332,13 +1332,13 @@ i.currency-coin {
   pointer-events: none;
 }
 .deploy-drag-ghost b { font-size: 31px; }
-.deploy-drag-ghost i { position: absolute; inset: 8%; background: center bottom / contain no-repeat; filter: drop-shadow(0 6px 5px rgba(0,0,0,.7)); }
-.deploy-drag-ghost .ghost-soyo-art { background-image: var(--art-friend-soyo); }
-.deploy-drag-ghost .ghost-coil-art { background-image: var(--art-friend-magnetic-storm-coil); }
+.deploy-drag-ghost i { position: absolute; inset: 8%; background-position: center bottom; background-repeat: no-repeat; background-size: contain; filter: drop-shadow(0 6px 5px rgba(0,0,0,.7)); }
 .deploy-drag-ghost span { position: absolute; left: 50%; bottom: -17px; transform: translateX(-50%); padding: 4px 7px; color: #111; background: currentColor; font: 900 8px/1 var(--font-geist-mono), monospace; white-space: nowrap; }
 .ghost-tower { color: var(--cyan); }
 .deploy-drag-ghost span { background: var(--acid); }
 .ghost-tower span { background: var(--cyan); }
+.ghost-elf { color: #9fe870; }
+.ghost-elf span { background: #9fe870; }
 
 .start-operation {
   position: absolute;

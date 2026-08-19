@@ -35,9 +35,6 @@ import highTileArtUrl from "../Art Materials/environment/tile-high-metal.png?url
 import lowTileArtUrl from "../Art Materials/environment/tile-low-concrete.png?url";
 import coinArtUrl from "../Art Materials/ui/coin.png?url";
 import anonSugarLaughArtUrl from "../Art Materials/Friend Units/anon_sugar_laugh.png?url";
-import magneticStormCoilArtUrl from "../Art Materials/Friend Units/magnetic storm coil.png?url";
-import soyoArtUrl from "../Art Materials/Friend Units/soyo.png?url";
-import elfPortraitUrl from "../Art Materials/Friend Units/GPT pix精灵01.png?url";
 import anonSugarLaughAudioUrl from "../Sound Materials/爱音唐笑七秒钟.MP3?url";
 import anonSugarCryAudioUrl from "../Sound Materials/爱音唐哭.MP3?url";
 import violaSpawnAudioUrl from "../Sound Materials/Viola语音1.MP3?url";
@@ -376,9 +373,6 @@ const BATTLE_ART_STYLE = {
   "--art-effect-mission-completed": `url("${missionCompletedArtUrl}")`,
   "--art-effect-upgrade-prompt": `url("${upgradePromptArtUrl}")`,
   "--art-friend-anon": `url("${anonSugarLaughArtUrl}")`,
-  "--art-friend-magnetic-storm-coil": `url("${magneticStormCoilArtUrl}")`,
-  "--art-friend-soyo": `url("${soyoArtUrl}")`,
-  "--art-friend-elf": `url("${elfPortraitUrl}")`,
   "--art-ui-coin": `url("${coinArtUrl}")`,
   "--layer-map": BATTLE_LAYERS.map,
   "--layer-enemy": BATTLE_LAYERS.enemy,
@@ -1753,14 +1747,23 @@ function GameMap({
               >
                 {unit.kind === "tower" ? (
                   <>
-                    <i className="magnetic-storm-coil" />
+                    <i
+                      className="magnetic-storm-coil"
+                      style={{ backgroundImage: `url("${UNIT_DATA[unit.kind].portrait}")` }}
+                    />
                     <i className="coil-charge" />
                   </>
                 ) : unit.kind === "elf" ? (
-                  <i className="elf-sprite" />
+                  <i
+                    className="elf-sprite"
+                    style={{ backgroundImage: `url("${UNIT_DATA[unit.kind].portrait}")` }}
+                  />
                 ) : (
                   <>
-                    <i className="soyo-sprite" />
+                    <i
+                      className="soyo-sprite"
+                      style={{ backgroundImage: `url("${UNIT_DATA[unit.kind].portrait}")` }}
+                    />
                   </>
                 )}
                 <b className="unit-level">{unit.level}</b>
@@ -3198,7 +3201,7 @@ export function Game() {
           style={{ left: dragPointer.x, top: dragPointer.y }}
           aria-hidden="true"
         >
-          <i className={draggingKind === "tower" ? "ghost-coil-art" : "ghost-soyo-art"} />
+          <i style={{ backgroundImage: `url("${UNIT_DATA[draggingKind].portrait}")` }} />
           <span>{UNIT_DATA[draggingKind].name}</span>
         </div>
       )}
@@ -3436,13 +3439,10 @@ export function Game() {
               aria-pressed={selectedKind === kind}
             >
               <span className={`unit-portrait portrait-${kind}`}>
-                {kind === "tower" ? (
-                  <i className="tower-card-art" />
-                ) : kind === "elf" ? (
-                  <i className="elf-card-art" />
-                ) : (
-                  <i className="soyo-card-art" />
-                )}
+                <i
+                  className="unit-card-art"
+                  style={{ backgroundImage: `url("${UNIT_DATA[kind].portrait}")` }}
+                />
               </span>
               <span className="unit-card-copy">
                 <strong>{data.name}</strong>

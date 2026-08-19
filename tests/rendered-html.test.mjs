@@ -241,8 +241,8 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.doesNotMatch(game, /name: "重装机"|kind: "robot"/);
   assert.match(game, /Art Materials\/environment\/tile-high-metal\.png\?url/);
   assert.match(game, /Art Materials\/environment\/tile-low-concrete\.png\?url/);
-  assert.match(game, /Art Materials\/Friend Units\/magnetic storm coil\.png\?url/);
-  assert.match(game, /Art Materials\/Friend Units\/soyo\.png\?url/);
+  assert.match(friendlyIndex, /Art Materials\/Friend Units\/magnetic storm coil\.png\?url/);
+  assert.match(friendlyIndex, /Art Materials\/Friend Units\/soyo\.png\?url/);
   assert.doesNotMatch(game, /GRID \{COLS\}×\{ROWS\}/);
 
   const layout = await readFile(new URL("../app/layout.tsx", import.meta.url), "utf8");
@@ -336,7 +336,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /sugar_pix\.png\.png/);
   assert.match(game, /className="candy-projectile"/);
   assert.match(game, /--art-effect-sugar-pix/);
-  assert.match(friendStyles, /var\(--art-friend-soyo\)/);
+  assert.match(friendStyles, /\.soyo-sprite \{[^}]*background-position: center bottom;[^}]*background-size: contain;/s);
   assert.match(friendStyles, /\.unit-soyo\.unit-firing/);
   assert.match(friendStyles, /@keyframes soyo-strike/);
   assert.match(friendStyles, /\.trace-soyo/);
@@ -348,8 +348,9 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(enemyStyles, /\.enemy-hp i[^}]*transition: width 300ms linear/s);
   assert.doesNotMatch(friendStyles, /\.friendly-hp::after/);
   assert.doesNotMatch(enemyStyles, /\.enemy-hp::after/);
-  assert.match(game, /ghost-soyo-art/);
-  assert.match(game, /ghost-coil-art/);
+  assert.match(game, /url\("\$\{UNIT_DATA\[draggingKind\]\.portrait\}"\)/);
+  assert.match(game, /url\("\$\{UNIT_DATA\[kind\]\.portrait\}"\)/);
+  assert.match(game, /className="unit-card-art"/);
   assert.match(game, /brief-toggle/);
   assert.match(game, /brief-collapsed/);
   assert.match(game, /setBriefOpen\(true\)/);

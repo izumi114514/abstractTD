@@ -12,6 +12,16 @@
 
 ## 2026-08-19
 
+### 12:49:59｜我方单位所有立绘统一读取 UNIT_DATA 中的立绘地址
+
+- 修复精灵奶妈拖拽预览显示 soyo 立绘的问题（此前拖拽幽灵硬编码 `ghost-soyo-art`/`ghost-coil-art` 两类）。
+- 按"立绘一律读角色数据地址"的规则，我方单位**全部立绘**统一改为内联 `backgroundImage: url("${UNIT_DATA[kind].portrait}")`：
+  - 拖拽预览幽灵（`deploy-drag-ghost`）、部署卡立绘（统一 `.unit-card-art` 布局类 + 数据地址）、战斗中单位立绘（`.magnetic-storm-coil`/`.soyo-sprite`/`.elf-sprite` 布局保留，图像改内联）。
+  - 删除 `--art-friend-magnetic-storm-coil`/`--art-friend-soyo`/`--art-friend-elf` CSS 变量与 Game.tsx 对应美术导入；`Friend Units data/index.ts` 成为唯一立绘来源（换图只需替换数据文件里的路径）。
+  - 资料库"我方单位"此前已数据驱动，保持不变。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 12:47:07｜精灵奶妈预部署时显示治疗形状范围（淡绿格子）
 
 - 精灵奶妈在预部署阶段（拖拽中跟随拖拽格、落位后跟随待部署格）于地图上以**淡绿色格子**显示具体治疗范围形状（`ELF_HEAL_RANGE` 全部 17 格，含自身 0,0）。

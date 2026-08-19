@@ -12,6 +12,15 @@
 
 ## 2026-08-19
 
+### 13:14:16｜磁暴线圈新增主动技能"闪电风暴"
+
+- 技能信息全部写入我方数据（`Friend Units data/index.ts` 的 `UNIT_DATA.tower.skill`）：名称**闪电风暴**、图标 `Art Materials/skills/lightening.png`、描述文案与数值（5 次、间隔 0.2s、45% ATK、半径 1 格）；soyo/elf 的 `skill: null`。以后技能信息一律从数据引用。
+- 战斗中点击磁暴线圈 → 浮现**半透明灰技能面板**：单位格在地图左半区则面板靠右，右半区则靠左；面板上方左侧技能图标、右侧技能名，下方技能描述，底部"开启技能"按钮。
+- 技能效果：施法时锁定攻击范围内最近敌军的坐标，对其发动 **5 道从天而降的雷暴闪电**（每 0.2s 一道），每道对锁定点 1 格半径内敌军造成 **45% ATK** 范围伤害；落雷复用蓝紫电击特效（`.skill-lightning` 闪电 + 地面冲击光晕，逐次重放）。
+- 实现：`Battle` 新增 `skillStrikes`（锁定坐标/剩余次数/计时/特效闪现）；tick 定时结算 AOE（按敌军当前位置距锁定点距离判定）；`activateSkill` 处理器。
+- 涉及：`Friend Units data/index.ts`、`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 12:56:33｜精灵奶妈阻挡 +1 且可部署高台
 
 - 精灵奶妈阻挡数 0 → **1**（`Friend Units data/elf.ts` 三个等级），阻挡逻辑从"仅 soyo 可阻挡"放宽为"阻挡数 > 0 的单位均可阻挡"（`app/Game.tsx` blocker 判定）。

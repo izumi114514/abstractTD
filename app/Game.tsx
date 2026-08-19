@@ -123,6 +123,27 @@ type HealProjectile = {
   duration: number;
 };
 
+type SkillStrike = {
+  id: number;
+  /** 锁定坐标（施法时目标所在格子） */
+  x: number;
+  y: number;
+  /** 已落雷次数（用于特效重放） */
+  fired: number;
+  /** 剩余落雷次数 */
+  remaining: number;
+  /** 距下一次落雷 */
+  timer: number;
+  /** 落雷特效显示剩余时间 */
+  flash: number;
+  /** 落雷间隔 */
+  interval: number;
+  /** 每道伤害（已按倍率折算） */
+  damage: number;
+  /** AOE 半径（格） */
+  radius: number;
+};
+
 type Enemy = {
   id: number;
   kind: EnemyKind;
@@ -216,6 +237,7 @@ type Battle = {
   burningTiles: BurningTile[];
   candies: CandyProjectile[];
   heals: HealProjectile[];
+  skillStrikes: SkillStrike[];
 };
 
 const COLS = 12;
@@ -593,6 +615,7 @@ function freshBattle(level: Level): Battle {
     burningTiles: [],
     candies: [],
     heals: [],
+    skillStrikes: [],
   };
 }
 
@@ -1562,6 +1585,21 @@ function GameMap({
               />
             );
           })}
+          {battle.skillStrikes
+            .filter((strike) => strike.flash > 0)
+            .map((strike) => (
+              <span
+                key={`skill-strike-${strike.id}-${strike.fired}`}
+                className="skill-lightning"
+                style={{
+                  left: `${((strike.x + 0.5) / COLS) * 100}%`,
+                  top: `${((strike.y + 0.5) / ROWS) * 100}%`,
+                  zIndex: BATTLE_LAYERS.effects + Math.round(strike.y) * ROW_Z_STEP,
+                }}
+              >
+                <i />
+              </span>
+            ))}
           {battle.enemies
             .filter((enemy) => enemy.hitDamageTimer > 0)
             .map((enemy) => {
@@ -2769,6 +2807,32 @@ export function Game() {
           return true;
         });
 
+        // 技能落雷：锁定坐标，定时释放多道 AOE 闪电（对锁定点半径内敌军造成伤害）
+        const skillStrikes = current.skillStrikes
+          .map((strike) => ({
+            ...strike,
+            timer: Math.max(0, strike.timer - dt),
+            flash: Math.max(0, strike.flash - dt),
+          }))
+          .filter((strike) => {
+            if (strike.timer > 0) return true;
+            strike.timer = strike.interval;
+            strike.flash = 0.28;
+            strike.fired += 1;
+            strike.remaining -= 1;
+            for (const enemy of moved) {
+              if (enemy.hp <= 0) continue;
+              const pos = pointAt(enemyPath(level, enemy), enemy.progress);
+              if (Math.hypot(pos.x - (strike.x + 0.5), pos.y - (strike.y + 0.5)) <= strike.radius) {
+                const dealt = applyEnemyDamage(strike.damage, enemy.def);
+                enemy.hp = Math.max(0, enemy.hp - dealt);
+                enemy.hitDamage = dealt;
+                enemy.hitDamageTimer = DAMAGE_NUMBER_DURATION;
+              }
+            }
+            return strike.remaining > 0;
+          });
+
         const survivingUnits = units.filter((unit) => unit.hp > 0);
 
         const lives = Math.max(0, current.lives - leaked);
@@ -2816,6 +2880,7 @@ export function Game() {
           burningTiles,
           candies,
           heals,
+          skillStrikes,
         };
       });
     }, tickMs);
@@ -3046,6 +3111,56 @@ export function Game() {
     setNotice("单位已撤离，返还部分部署点");
   };
 
+  const activateSkill = () => {
+    const unit = battle.units.find((item) => item.id === selectedUnit);
+    if (!unit) return;
+    const skill = UNIT_DATA[unit.kind].skill;
+    if (!skill) return;
+    if (battle.phase === "ready" || battle.phase === "victory" || battle.phase === "defeat") {
+      setNotice("战斗尚未进行，无法释放技能");
+      return;
+    }
+    const stats = unitStats(unit.kind, unit.level);
+    // 攻击范围内最近的敌军
+    let target: Enemy | null = null;
+    let bestDistance = Infinity;
+    for (const enemy of battle.enemies) {
+      if (enemy.hp <= 0) continue;
+      const pos = pointAt(enemyPath(level, enemy), enemy.progress);
+      const distance = Math.hypot(pos.x - unit.x, pos.y - unit.y);
+      if (distance <= stats.range && distance < bestDistance) {
+        target = enemy;
+        bestDistance = distance;
+      }
+    }
+    if (!target) {
+      setNotice("攻击范围内没有敌军，无法释放【" + skill.name + "】");
+      return;
+    }
+    const locked = pointAt(enemyPath(level, target), target.progress);
+    const lockedX = Math.floor(locked.x);
+    const lockedY = Math.floor(locked.y);
+    setBattle((current) => ({
+      ...current,
+      skillStrikes: [
+        ...current.skillStrikes,
+        {
+          id: effectId.current++,
+          x: lockedX,
+          y: lockedY,
+          fired: 0,
+          remaining: skill.hits,
+          timer: 0,
+          flash: 0,
+          interval: skill.strikeInterval,
+          damage: stats.damage * skill.damageMultiplier,
+          radius: skill.radius,
+        },
+      ],
+    }));
+    setNotice(`${UNIT_DATA[unit.kind].name} 释放【${skill.name}】`);
+  };
+
   const upgradeSelectedUnit = () => {
     const unit = battle.units.find((item) => item.id === selectedUnit);
     if (!unit) return;
@@ -3178,6 +3293,7 @@ export function Game() {
   const selectedUnitStats = selectedUnitData
     ? unitStats(selectedUnitData.kind, selectedUnitData.level)
     : null;
+  const selectedSkill = selectedUnitData ? UNIT_DATA[selectedUnitData.kind].skill : null;
   const remaining = Math.max(
     0,
     level.enemyCount - battle.defeated - (level.lives - battle.lives),
@@ -3199,6 +3315,25 @@ export function Game() {
           <i style={{ backgroundImage: `url("${UNIT_DATA[draggingKind].portrait}")` }} />
           <span>{UNIT_DATA[draggingKind].name}</span>
         </div>
+      )}
+      {selectedUnitData && selectedSkill && (
+        <aside
+          className={`skill-panel skill-panel-${selectedUnitData.x < COLS / 2 ? "right" : "left"}`}
+          role="dialog"
+          aria-label="单位技能"
+        >
+          <div className="skill-panel-head">
+            <i
+              className="skill-icon"
+              style={{ backgroundImage: `url("${selectedSkill.icon}")` }}
+            />
+            <strong>{selectedSkill.name}</strong>
+          </div>
+          <p className="skill-panel-desc">{selectedSkill.description}</p>
+          <button className="skill-cast-btn" onClick={activateSkill}>
+            开启技能
+          </button>
+        </aside>
       )}
       {battle.phase === "paused" && (
         <div className="pause-overlay" role="dialog" aria-label="游戏已暂停">

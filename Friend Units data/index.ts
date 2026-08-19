@@ -2,6 +2,7 @@ import type { UnitCombatStats, UnitKind, UnitLevel } from "./types";
 import towerPortraitUrl from "../Art Materials/Friend Units/magnetic storm coil.png?url";
 import soyoPortraitUrl from "../Art Materials/Friend Units/soyo.png?url";
 import elfPortraitUrl from "../Art Materials/Friend Units/精灵.png?url";
+import towerSkillIconUrl from "../Art Materials/skills/lightening.png?url";
 import { TOWER_LEVEL_STATS } from "./tower";
 import { SOYO_LEVEL_STATS } from "./soyo";
 import { ELF_LEVEL_STATS } from "./elf";
@@ -23,6 +24,16 @@ export const UNIT_DATA = {
     icon: "⚡",
     portrait: towerPortraitUrl,
     trait: "高台电击单位，攻击范围内自动锁定最近敌人。Lv.2 解锁电弧溅射，可同时电击第二名敌人；Lv.3 升级为大雷暴。",
+    skill: {
+      name: "闪电风暴",
+      icon: towerSkillIconUrl,
+      description:
+        "对攻击范围内最近的敌军发动 5 道从天而降的雷暴闪电：锁定施法时该敌军坐标，每 0.2 秒落下一道，每道造成 45% ATK 的范围伤害（半径 1 格）。",
+      hits: 5,
+      strikeInterval: 0.2,
+      damageMultiplier: 0.45,
+      radius: 1,
+    },
   },
   soyo: {
     name: "soyo",
@@ -31,6 +42,7 @@ export const UNIT_DATA = {
     icon: "S",
     portrait: soyoPortraitUrl,
     trait: "低地阻挡单位，可以拦住多名敌人并持续反击，是防线上最坚实的盾牌；拥有自然回血，适合长期站场。",
+    skill: null,
   },
   elf: {
     name: "精灵奶妈",
@@ -39,6 +51,7 @@ export const UNIT_DATA = {
     icon: "奶",
     portrait: elfPortraitUrl,
     trait: "治疗单位，不攻击敌人。按形状范围治疗我方单位：发射淡绿色光球，回复等同于 ATK 的生命值；优先治疗血量比例最低的友方。可部署在高台或低地，并阻挡 1 名敌人。",
+    skill: null,
   },
 } as const;
 

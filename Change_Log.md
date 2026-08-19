@@ -12,6 +12,13 @@
 
 ## 2026-08-19
 
+### 12:55:30｜放大精灵奶妈部署立绘
+
+- 部署时精灵立绘尺寸调整（`Art Materials/Friend Units/friend-units.css` 的 `.elf-sprite`）：宽度 **+40%**（左右各扩 20%，`left/right: 2% → -18%`），高度 **+30%**（上方 +20%：`top: -30% → -50%`；下方 +10%：`bottom: 30% → 20%`）。
+- 尺寸由 CSS 布局内边距控制（图片 `background-size: contain` 自适应缩放），不涉及数据。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 12:54:31｜移除精灵奶妈悬浮"治疗范围"说明标签
 
 - 战斗中点击精灵（或预部署时）不再显示悬浮的"治疗范围 · 17格形状"标签（`elf-range-note` 元素与样式已删除）。

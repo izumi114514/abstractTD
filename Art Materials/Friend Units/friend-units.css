@@ -84,8 +84,8 @@
 
 .portrait-soyo { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 34%, rgba(215,255,63,.2), transparent 43%), linear-gradient(145deg, #505d47, #242b2f); }
 
-/* 精灵奶妈：治疗单位 */
-.elf-sprite { position: absolute; z-index: 2; left: 2%; right: 2%; top: -30%; bottom: 30%; background-position: center bottom; background-repeat: no-repeat; background-size: contain; transform-origin: 50% 88%; filter: drop-shadow(0 5px 4px rgba(0,0,0,.72)) drop-shadow(0 0 7px rgba(150,255,190,.38)); }
+/* 精灵奶妈：治疗单位（宽度左右各扩 20%，高度上方 +20% 下方 +10%） */
+.elf-sprite { position: absolute; z-index: 2; left: -18%; right: -18%; top: -50%; bottom: 20%; background-position: center bottom; background-repeat: no-repeat; background-size: contain; transform-origin: 50% 88%; filter: drop-shadow(0 5px 4px rgba(0,0,0,.72)) drop-shadow(0 0 7px rgba(150,255,190,.38)); }
 .unit-elf.unit-firing .elf-sprite { animation: elf-cast 300ms cubic-bezier(.2,.75,.25,1); }
 @keyframes elf-cast { 45% { transform: translateY(-7%) scale(1.07); filter: brightness(1.35) drop-shadow(0 0 12px rgba(150,255,190,.9)); } }
 

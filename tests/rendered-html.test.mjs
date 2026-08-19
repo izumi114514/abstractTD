@@ -311,6 +311,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(friendStyles, /\.trace-storm \{[^}]*height: 44px;[^}]*margin-top: -22px;/s);
   assert.match(game, /className="storm-glow"/);
   assert.match(friendStyles, /\.elf-sprite/);
+  assert.match(friendStyles, /\.elf-sprite \{[^}]*left: -18%;[^}]*right: -18%;[^}]*top: -50%;[^}]*bottom: 20%;/s);
   assert.match(friendStyles, /@keyframes elf-cast/);
   assert.match(friendStyles, /\.heal-projectile/);
   assert.match(friendStyles, /\.unit-heal > i/);

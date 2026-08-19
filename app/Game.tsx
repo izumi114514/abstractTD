@@ -1339,6 +1339,13 @@ function GameMap({
       : null;
   const rangeLevel: UnitLevel = pendingDeployment ? 1 : focusedUnit?.level ?? 1;
   const rangeStats = rangeFocus ? unitStats(rangeFocus.kind, rangeLevel) : null;
+  // 精灵奶妈预部署：形状范围预览锚点（拖拽时跟随拖拽格，放下后跟随待部署格）
+  const elfPreviewAnchor =
+    pendingDeployment?.kind === "elf"
+      ? pendingDeployment
+      : dragCell && selectedKind === "elf"
+        ? dragCell
+        : null;
 
   return (
     <div className={`map-frame ${selectedKind && placementEnabled ? "deploying" : ""}`}>
@@ -1446,6 +1453,25 @@ function GameMap({
             治疗范围 · {ELF_HEAL_RANGE.length}格形状
           </span>
         )}
+
+        {elfPreviewAnchor &&
+          ELF_HEAL_RANGE.map(([rr, cc]) => {
+            const x = elfPreviewAnchor.x + cc;
+            const y = elfPreviewAnchor.y + rr;
+            if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return null;
+            return (
+              <span
+                key={`elf-heal-shape-${rr}-${cc}`}
+                className="elf-heal-shape-cell"
+                style={{
+                  left: `${((x + 0.5) / COLS) * 100}%`,
+                  top: `${((y + 0.5) / ROWS) * 100}%`,
+                  zIndex: BATTLE_LAYERS.map + Math.round(y) * ROW_Z_STEP,
+                }}
+                aria-hidden="true"
+              />
+            );
+          })}
 
         {pendingDeployment && (
           <>

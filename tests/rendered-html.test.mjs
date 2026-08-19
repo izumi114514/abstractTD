@@ -320,6 +320,10 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /heals\.push\(\{/);
   assert.match(game, /unit-heal/);
   assert.match(game, /ELF_HEAL_RANGE\.some/);
+  assert.match(game, /elfPreviewAnchor/);
+  assert.match(game, /className="elf-heal-shape-cell"/);
+  assert.match(globals, /\.elf-heal-shape-cell \{[^}]*background: rgba\(159, 232, 112, \.3\);/s);
+  assert.match(globals, /@keyframes heal-shape-in/);
   assert.match(game, /TOWER_STORM_DESCRIPTION/);
   assert.match(game, /大雷暴/);
   assert.match(game, /trace-storm/);

@@ -59,8 +59,8 @@
   animation: damage-number-fade 300ms ease-out both;
 }
 @keyframes damage-number-fade {
-  from { opacity: 1; transform: translate(-50%, -20%) skewX(45deg); }
-  to { opacity: 0; transform: translate(-50%, -90%) skewX(45deg); }
+  from { opacity: 1; transform: translate(-50%, -20%) skewX(25deg); }
+  to { opacity: 0; transform: translate(-50%, -90%) skewX(25deg); }
 }
 @keyframes burning-ground-pulse {
   to {
@@ -90,8 +90,8 @@
 }
 
 @keyframes unit-upgrade-prompt-float {
-  from { transform: translate(-50%, calc(-50% + 3px)) skewX(45deg); }
-  to { transform: translate(-50%, calc(-50% - 3px)) skewX(45deg); }
+  from { transform: translate(-50%, calc(-50% + 3px)) skewX(25deg); }
+  to { transform: translate(-50%, calc(-50% - 3px)) skewX(25deg); }
 }
 
 .mission-completed-overlay {

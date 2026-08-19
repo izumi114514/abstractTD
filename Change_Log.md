@@ -12,6 +12,12 @@
 
 ## 2026-08-19
 
+### 14:35:34｜地图斜切角度由 45° 调整为 25°
+
+- 地图斜切角度 `skewX(-45deg)` → **`skewX(-25deg)`**（更平缓的向右上斜切，方向不变）；单位/敌人立绘反向变换同步改为 `skewX(25deg)`（含伤害数字、升级提示、待部署标记 keyframes）。
+- 涉及：`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`Art Materials/enemy/enemy.css`、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 14:33:49｜地图视角修正为"x 水平、y 轴斜 45°"（明日方舟式斜切棋盘）
 
 - 修正之前的等距菱形实现：改为 **`skewX(-45deg)` 斜切**——横轴 x 保持水平、y 轴（北方向）顺时针转 45° 朝向右上，整图向右上斜切，地块呈平行四边形（明日方舟式倾斜棋盘观感）。

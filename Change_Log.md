@@ -12,6 +12,15 @@
 
 ## 2026-08-19
 
+### 13:48:22｜技能面板改贴战斗区域左右侧 + 释放/点击外部关闭
+
+- 技能面板不再出现在屏幕边缘检视区，改为**贴合战斗地图区域左右侧、垂直居中**的半透明面板（盖在地图上，`battle-stage` 内定位，左/右由单位所在半区决定）。
+- **关闭行为**：释放技能后自动关闭；点击技能面板以外的任意位置关闭（点击地图格子由 onTileClick 处理选中/打开逻辑，不误关）。
+- 引入 `skillPanelOpen` 状态与 `skillPanelRef`（点击外部检测）。
+- 精灵奶妈立绘引用随素材更新改为 `Art Materials/Friend Units/elf.png`（原 `精灵.png` 已由用户移除；`elf-left-view.png`/`elf_right_view.png` 已入库备用）。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`Friend Units data/index.ts`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 13:24:30｜修复技能面板被单位检视面板遮挡的问题
 
 - 技能面板"靠右"变体原 `top: 420~480px` 恰好落在右侧单位检视面板（z-index 30，约 145~650px）覆盖范围内且 z-index 更低（25），导致塔位于地图左半区时面板被完全遮挡看不见。

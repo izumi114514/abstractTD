@@ -1391,10 +1391,12 @@ i.currency-coin {
   animation: side-inspector-in 180ms ease-out both;
 }
 
-/* 单位技能面板：半透明灰，按单位所在半区浮现在左/右侧 */
+/* 单位技能面板：半透明灰，贴合战斗区域左右侧垂直居中显示（盖在地图上） */
 .skill-panel {
   position: absolute;
-  z-index: 31;
+  z-index: 9000;
+  top: 50%;
+  transform: translateY(-50%);
   width: clamp(250px, 15cqw, 300px);
   padding: 13px;
   display: flex;
@@ -1407,9 +1409,8 @@ i.currency-coin {
   box-shadow: 0 14px 34px rgba(0, 0, 0, .38);
   animation: skill-panel-in 180ms ease-out both;
 }
-.skill-panel-left { left: clamp(18px, 2cqw, 40px); top: clamp(145px, 18cqh, 190px); }
-/* 靠右时置于单位检视面板（右侧 145px 起）下方，避免被遮挡 */
-.skill-panel-right { right: clamp(18px, 2cqw, 40px); top: clamp(640px, 70cqh, 690px); }
+.skill-panel-left { left: 16px; }
+.skill-panel-right { right: 16px; }
 .skill-panel-head { display: flex; align-items: center; gap: 10px; }
 .skill-icon {
   width: 42px;
@@ -1441,7 +1442,7 @@ i.currency-coin {
   cursor: not-allowed;
   filter: none;
 }
-@keyframes skill-panel-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes skill-panel-in { from { opacity: 0; } }
 
 /* 技能充能豆：单位右侧竖向排列，亮起=可用，半透明空圆=充能中 */
 .skill-charge-dots {

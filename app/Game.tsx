@@ -1851,6 +1851,8 @@ export function Game() {
   const [battle, setBattle] = useState<Battle>(() => freshBattle(LEVELS[0]));
   const [selectedKind, setSelectedKind] = useState<UnitKind | null>(null);
   const [selectedUnit, setSelectedUnit] = useState<number | null>(null);
+  const [skillPanelOpen, setSkillPanelOpen] = useState(false);
+  const skillPanelRef = useRef<HTMLElement | null>(null);
   const [pendingDeployment, setPendingDeployment] = useState<PendingDeployment | null>(null);
   const [settingsReturnTo, setSettingsReturnTo] = useState<"menu" | "battle">("menu");
   const [briefOpen, setBriefOpen] = useState(true);
@@ -2939,6 +2941,7 @@ export function Game() {
       setSelectedKind(null);
       setPendingDeployment(null);
       setSelectedUnit((current) => (current === occupied.id ? null : occupied.id));
+      setSkillPanelOpen(true);
       setNotice(
         `${UNIT_DATA[occupied.kind].name} Lv.${occupied.level} · HP ${Math.round(occupied.hp)}/${occupied.maxHp} · 阻挡 ${occupied.block}`,
       );
@@ -3203,7 +3206,22 @@ export function Game() {
       ],
     }));
     setNotice(`${UNIT_DATA[unit.kind].name} 释放【${skill.name}】`);
+    setSkillPanelOpen(false);
   };
+
+  // 点击技能面板以外的任意位置关闭技能面板（地图格子点击由 onTileClick 处理选中/打开逻辑）
+  useEffect(() => {
+    if (!skillPanelOpen) return;
+    const onDocumentClick = (event: MouseEvent) => {
+      if (skillPanelRef.current && !skillPanelRef.current.contains(event.target as Node)) {
+        const target = event.target as HTMLElement | null;
+        const onTile = target?.closest?.("[data-grid-x]");
+        if (!onTile) setSkillPanelOpen(false);
+      }
+    };
+    document.addEventListener("click", onDocumentClick);
+    return () => document.removeEventListener("click", onDocumentClick);
+  }, [skillPanelOpen]);
 
   const upgradeSelectedUnit = () => {
     const unit = battle.units.find((item) => item.id === selectedUnit);
@@ -3360,31 +3378,6 @@ export function Game() {
           <span>{UNIT_DATA[draggingKind].name}</span>
         </div>
       )}
-      {selectedUnitData && selectedSkill && (
-        <aside
-          className={`skill-panel skill-panel-${selectedUnitData.x < COLS / 2 ? "right" : "left"}`}
-          role="dialog"
-          aria-label="单位技能"
-        >
-          <div className="skill-panel-head">
-            <i
-              className="skill-icon"
-              style={{ backgroundImage: `url("${selectedSkill.icon}")` }}
-            />
-            <strong>{selectedSkill.name}</strong>
-          </div>
-          <p className="skill-panel-desc">{selectedSkill.description}</p>
-          <button
-            className="skill-cast-btn"
-            onClick={activateSkill}
-            disabled={selectedUnitData.skillCharges <= 0}
-          >
-            {selectedUnitData.skillCharges > 0
-              ? `开启技能（可用 ${selectedUnitData.skillCharges} 次）`
-              : "开启技能（充能中）"}
-          </button>
-        </aside>
-      )}
       {battle.phase === "paused" && (
         <div className="pause-overlay" role="dialog" aria-label="游戏已暂停">
           <div className="pause-content">
@@ -3474,6 +3467,32 @@ export function Game() {
           onConfirmDeployment={confirmDeployment}
           onCancelDeployment={cancelDeployment}
         />
+        {selectedUnitData && selectedSkill && skillPanelOpen && (
+          <aside
+            ref={skillPanelRef}
+            className={`skill-panel skill-panel-${selectedUnitData.x < COLS / 2 ? "right" : "left"}`}
+            role="dialog"
+            aria-label="单位技能"
+          >
+            <div className="skill-panel-head">
+              <i
+                className="skill-icon"
+                style={{ backgroundImage: `url("${selectedSkill.icon}")` }}
+              />
+              <strong>{selectedSkill.name}</strong>
+            </div>
+            <p className="skill-panel-desc">{selectedSkill.description}</p>
+            <button
+              className="skill-cast-btn"
+              onClick={activateSkill}
+              disabled={selectedUnitData.skillCharges <= 0}
+            >
+              {selectedUnitData.skillCharges > 0
+                ? `开启技能（可用 ${selectedUnitData.skillCharges} 次）`
+                : "开启技能（充能中）"}
+            </button>
+          </aside>
+        )}
         {battle.phase === "ready" && (
           <button className="start-operation" onClick={beginOrPause}>
             <span className="start-operation-icon">▶</span>

@@ -142,7 +142,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(elfData, /ELF_HEAL_RANGE/);
   assert.match(elfData, /\[0, 0\]/);
   assert.match(elfData, /\[2, -1\]/);
-  assert.match(friendlyIndex, /精灵\.png\?url/);
+  assert.match(friendlyIndex, /elf\.png\?url/);
   assert.match(game, /ENEMY_DEF = 10/);
   assert.match(friendlyIndex, /FRIENDLY_DEF = 5/);
   assert.match(friendlyIndex, /FRIENDLY_HP_REGEN = 5/);
@@ -351,6 +351,10 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /className="skill-lightning"/);
   assert.match(game, /开启技能/);
   assert.match(game, /selectedSkill/);
+  assert.match(game, /skillPanelOpen/);
+  assert.match(game, /skillPanelRef/);
+  assert.match(game, /setSkillPanelOpen\(false\)/);
+  assert.match(game, /document\.addEventListener\("click", onDocumentClick\)/);
   assert.match(game, /skillCharges/);
   assert.match(game, /skillChargeTimer/);
   assert.match(game, /className="skill-charge-dots"/);

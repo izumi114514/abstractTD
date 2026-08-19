@@ -1790,8 +1790,8 @@ function GameMap({
                   left: `${((pos.x + 0.5) / COLS) * 100}%`,
                   top: `${((pos.y + 0.5) / ROWS) * 100}%`,
                   zIndex: BATTLE_LAYERS.enemy + Math.round(pos.y) * ROW_Z_STEP,
-                  // z 高度：脚底 z=0 贴地图平面，正值为抬升；translateZ 抬升避免被地图遮挡
-                  transform: `translateZ(${TILT_LIFT + enemy.z}px) translate(-50%, -56%) rotateX(-55deg)`,
+                  // z 高度：脚底 z=0 贴地图平面，正值为抬升；translateZ 置于 rotateX 之后，抬升方向朝观察者
+                  transform: `translate(-50%, -56%) rotateX(-55deg) translateZ(${TILT_LIFT + enemy.z}px)`,
                 }}
               >
                 {enemy.kind === "cowcome" ? (
@@ -1840,8 +1840,8 @@ function GameMap({
                   left: `${((unit.x + 0.5) / COLS) * 100}%`,
                   top: `${((unit.y + 0.5) / ROWS) * 100}%`,
                   zIndex: BATTLE_LAYERS.friendly + unit.y * ROW_Z_STEP,
-                  // z 高度：脚底 z=0 贴地图平面，正值为抬升；translateZ 抬升避免被地图遮挡
-                  transform: `translateZ(${TILT_LIFT + unit.z}px) translate(-50%, -50%) rotateX(-55deg)`,
+                  // z 高度：脚底 z=0 贴地图平面，正值为抬升；translateZ 置于 rotateX 之后，抬升方向朝观察者
+                  transform: `translate(-50%, -50%) rotateX(-55deg) translateZ(${TILT_LIFT + unit.z}px)`,
                 }}
               >
                 <span
@@ -1896,8 +1896,8 @@ function GameMap({
                 left: `${((unit.x + 0.5) / COLS) * 100}%`,
                 top: `${((unit.y + 0.85) / ROWS) * 100}%`,
                 zIndex: BATTLE_LAYERS.effects + unit.y * ROW_Z_STEP,
-                // 血条跟随单位高度；translateZ 抬升避免被地图遮挡
-                transform: `translateZ(${TILT_LIFT + unit.z}px) translate(-50%, -50%) rotateX(-55deg)`,
+                // 血条跟随单位高度；translateZ 置于 rotateX 之后，抬升方向朝观察者
+                transform: `translate(-50%, -50%) rotateX(-55deg) translateZ(${TILT_LIFT + unit.z}px)`,
               }}
             >
               <i style={{ width: `${Math.max(0, (unit.hp / unit.maxHp) * 100)}%` }} />

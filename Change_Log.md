@@ -12,6 +12,13 @@
 
 ## 2026-08-19
 
+### 14:59:42｜修复伪 3D 遮挡：translateZ 移到 rotateX 之后，抬升方向朝观察者
+
+- 之前 `translateZ(60px)` 置于变换最左（rotateX 之后应用），其局部 z 轴经 `rotateX(-55°)`+地图 `rotateX(55°)` 合成后指向 (0,-0.94,-0.34)——**把立绘推向地图后方更远处**，故仍被 z=0 的地图遮挡。
+- 修复：`translateZ` 移到 **`rotateX(-55deg)` 之后**（变换最右），先沿世界 z 抬升再旋转，合成后移动向量恰为 `(0,0,60)`——立绘精确朝观察者移动 60px，稳稳站在地图前方；单位/敌人/血条/伤害数字/升级提示/待部署标记统一修正。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`Art Materials/enemy/enemy.css`、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 14:55:52｜修复伪 3D 立绘不可见：反向角度改回 -55° 并 translateZ 抬升
 
 - 立绘"消失"根因：反向 `rotateX(+55deg)` 使立绘法线背离镜头且落在地图平面后方被遮挡。

@@ -403,11 +403,11 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.doesNotMatch(enemyStyles, /\.enemy-hp::after/);
   assert.match(globals, /\.battle-stage \{[^}]*perspective: 1400px;/s);
   assert.match(globals, /\.map-frame \{[^}]*transform: rotateX\(55deg\);/s);
-  assert.match(enemyStyles, /translateZ\(60px\) translate\(-50%, -56%\) rotateX\(-55deg\)/);
-  assert.match(friendStyles, /\.friendly-unit-slot \{[^}]*transform: translateZ\(60px\) translate\(-50%, -50%\) rotateX\(-55deg\);/s);
-  assert.match(friendStyles, /\.friendly-hp \{[^}]*transform: translateZ\(60px\) translate\(-50%, -50%\) rotateX\(-55deg\);/s);
-  assert.match(effects, /translateZ\(60px\) translate\(-50%, -20%\) rotateX\(-55deg\)/);
-  assert.match(globals, /translateZ\(60px\) translate\(-50%, -50%\) rotateX\(-55deg\)/);
+  assert.match(enemyStyles, /translate\(-50%, -56%\) rotateX\(-55deg\) translateZ\(60px\)/);
+  assert.match(friendStyles, /\.friendly-unit-slot \{[^}]*transform: translate\(-50%, -50%\) rotateX\(-55deg\) translateZ\(60px\);/s);
+  assert.match(friendStyles, /\.friendly-hp \{[^}]*transform: translate\(-50%, -50%\) rotateX\(-55deg\) translateZ\(60px\);/s);
+  assert.match(effects, /translate\(-50%, -20%\) rotateX\(-55deg\) translateZ\(60px\)/);
+  assert.match(globals, /translate\(-50%, -50%\) rotateX\(-55deg\) translateZ\(60px\)/);
   assert.match(game, /z: number;/);
   assert.match(game, /z: 0,/);
   assert.match(game, /TILT_LIFT \+ unit\.z/);

@@ -12,6 +12,14 @@
 
 ## 2026-08-19
 
+### 14:12:32｜修复部署朝向判定：按鼠标所在格子相对原点格的位置
+
+- 原判定按鼠标在所在格子内的偏移（左右半格），导致鼠标在 (-1,0) 右半侧就被判为朝右。
+- 改为**按鼠标所在格子相对原点格（0,0）的偏移**判定：dx<0 朝左、dx>0 朝右、|dy|>|dx| 时 dy<0 朝后 / dy>0 朝前；**原点格内不触发朝向，恢复"无朝向"**（`direction: null`，使用正视图主立绘）。
+- 落位默认 `direction: null`（无朝向）；`tachieFor`/`transformRange`/`healRangeFor` 支持 null（回退正视图立绘 / 基础形状）。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 14:05:44｜闪电风暴落雷改用 lightening_effect 3 帧 sprite 轮播
 
 - 移除原 CSS 绘制闪电（渐变 + clip-path），改用 `Art Materials/effects/lightening_effect.png`（1536×1024，横向 3 帧，每帧 512×1024）做**3 帧轮播**特效：`background-size: 192px 128px`（缩放到 64×128 显示），`lightening-frames` 240ms `steps(2, jump-none)` 依次播放三帧；保留落点冲击光晕。

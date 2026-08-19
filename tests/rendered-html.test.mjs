@@ -407,11 +407,14 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /function transformRange/);
   assert.match(game, /function healRangeFor/);
   assert.match(game, /tachieFor\(unit\.kind, unit\.direction\)/);
-  assert.match(game, /direction: "left"/);
+  assert.match(game, /direction: null/);
+  assert.match(game, /dx === 0 && dy === 0/);
+  assert.match(game, /Math\.abs\(dx\) >= Math\.abs\(dy\)/);
+  assert.match(game, /next = null/);
   assert.match(game, /pendingDeployment\.direction/);
   assert.match(game, /healRangeFor\(unit\.direction\)/);
   assert.match(game, /className="pending-tachie"/);
-  assert.match(game, /左右拖动调整朝向/);
+  assert.match(game, /移动鼠标调整朝向/);
   assert.match(game, /brief-toggle/);
   assert.match(game, /brief-collapsed/);
   assert.match(game, /setBriefOpen\(true\)/);

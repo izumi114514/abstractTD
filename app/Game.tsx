@@ -85,7 +85,7 @@ const DIFFICULTY_LABEL: Record<Difficulty, string> = {
 type AudioSettings = { bgm: number; character: number; system: number; bgmTrack: string };
 type DisplayResolution = "1280x720" | "1920x1080" | "2560x1440";
 type EnemyArchetype = "scout" | "raider" | "shuodedaoli" | "shuodedaoli_stone" | "viola" | "dagou";
-type PendingDeployment = { kind: UnitKind; x: number; y: number; direction: UnitDirection };
+type PendingDeployment = { kind: UnitKind; x: number; y: number; direction: UnitDirection | null };
 type DragCell = { x: number; y: number; valid: boolean };
 type MolotovProjectile = {
   id: number;
@@ -210,8 +210,8 @@ type Unit = {
   /** 技能可用次数与充能剩余时间 */
   skillCharges: number;
   skillChargeTimer: number;
-  /** 部署朝向（决定使用哪张立绘与范围朝向） */
-  direction: UnitDirection;
+  /** 部署朝向（决定使用哪张立绘与范围朝向；null = 无朝向，用正视图立绘） */
+  direction: UnitDirection | null;
   cooldown: number;
   shotTimer: number;
   hitTimer: number;
@@ -600,8 +600,8 @@ function unitStats(kind: UnitKind, level: UnitLevel = 1) {
   return UNIT_LEVEL_STATS[kind][level - 1];
 }
 
-// 按朝向取立绘：有对应方向视图则用该视图，否则回退主立绘（front）
-function tachieFor(kind: UnitKind, direction: UnitDirection): string {
+// 按朝向取立绘：有对应方向视图则用该视图，否则回退主立绘（无朝向/正视图）
+function tachieFor(kind: UnitKind, direction: UnitDirection | null): string {
   const data = UNIT_DATA[kind];
   const view =
     direction === "left"
@@ -614,10 +614,10 @@ function tachieFor(kind: UnitKind, direction: UnitDirection): string {
   return view ?? data.main_tachie;
 }
 
-// 按朝向变换技能/治疗范围形状（基础形状以"朝左"定义：长边朝左）
+// 按朝向变换技能/治疗范围形状（基础形状以"无朝向/朝左"定义：长边朝左）
 function transformRange(
   offset: readonly [number, number],
-  direction: UnitDirection,
+  direction: UnitDirection | null,
 ): readonly [number, number] {
   const [rr, cc] = offset;
   switch (direction) {
@@ -632,7 +632,7 @@ function transformRange(
   }
 }
 
-function healRangeFor(direction: UnitDirection): ReadonlyArray<readonly [number, number]> {
+function healRangeFor(direction: UnitDirection | null): ReadonlyArray<readonly [number, number]> {
   return ELF_HEAL_RANGE.map((offset) => transformRange(offset, direction));
 }
 
@@ -1418,7 +1418,7 @@ function GameMap({
           direction: pendingDeployment.direction,
         }
       : dragCell && selectedKind === "elf"
-        ? { x: dragCell.x, y: dragCell.y, direction: "left" as const }
+        ? { x: dragCell.x, y: dragCell.y, direction: null }
         : null;
 
   return (
@@ -1552,7 +1552,7 @@ function GameMap({
               />
               <small>
                 {UNIT_DATA[pendingDeployment.kind].tachie_left !== null
-                  ? "待确认 · 左右拖动调整朝向"
+                  ? "待确认 · 移动鼠标调整朝向"
                   : "待确认"}
               </small>
             </div>
@@ -3122,23 +3122,25 @@ export function Game() {
       const origin = dragOriginRef.current;
       const pending = pendingDeploymentRef.current;
 
-      // 待部署阶段：不拖卡片时，用指针相对落点格子的位置调整朝向
+      // 待部署阶段：不拖卡片时，按鼠标所在格子相对原点格的位置决定朝向
       if (!origin && pending) {
         const element = document
           .elementFromPoint(event.clientX, event.clientY)
           ?.closest<HTMLElement>("[data-grid-x]");
         if (element) {
-          const rect = element.getBoundingClientRect();
-          const relX = (event.clientX - rect.left) / rect.width;
-          const relY = (event.clientY - rect.top) / rect.height;
-          const next: UnitDirection =
-            Math.abs(relX - 0.5) > Math.abs(relY - 0.5)
-              ? relX > 0.5
-                ? "right"
-                : "left"
-              : relY > 0.5
-                ? "front"
-                : "back";
+          const hx = Number(element.dataset.gridX);
+          const hy = Number(element.dataset.gridY);
+          const dx = hx - pending.x;
+          const dy = hy - pending.y;
+          let next: UnitDirection | null = pending.direction;
+          if (dx === 0 && dy === 0) {
+            // 原点格内：不触发朝向，恢复无朝向（正视图立绘）
+            next = null;
+          } else if (Math.abs(dx) >= Math.abs(dy)) {
+            next = dx < 0 ? "left" : "right";
+          } else {
+            next = dy < 0 ? "back" : "front";
+          }
           if (next !== pending.direction) {
             setPendingDeployment({ ...pending, direction: next });
           }
@@ -3199,7 +3201,7 @@ export function Game() {
       const cell = tileAt(event.clientX, event.clientY);
       const snapshot = battleRef.current;
       if (cell && isValidPlacement(levelRef.current, snapshot, kind, cell.x, cell.y)) {
-        setPendingDeployment({ kind, x: cell.x, y: cell.y, direction: "left" });
+        setPendingDeployment({ kind, x: cell.x, y: cell.y, direction: null });
         setNotice("落位成功；查看攻击范围并点击确认部署");
       } else {
         setNotice("未落在合法地形，未进行部署");

@@ -341,6 +341,8 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(friendlyIndex, /hits: 5/);
   assert.match(friendlyIndex, /damageMultiplier: 0\.45/);
   assert.match(friendlyIndex, /radius: 1/);
+  assert.match(friendlyIndex, /maxCharges: 2/);
+  assert.match(friendlyIndex, /chargeInterval: 10/);
   assert.match(friendlyIndex, /skill: null/);
   assert.match(game, /skillStrikes: SkillStrike\[\]/);
   assert.match(game, /const activateSkill = /);
@@ -349,8 +351,13 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /className="skill-lightning"/);
   assert.match(game, /开启技能/);
   assert.match(game, /selectedSkill/);
+  assert.match(game, /skillCharges/);
+  assert.match(game, /skillChargeTimer/);
+  assert.match(game, /className="skill-charge-dots"/);
+  assert.match(game, /charge-filled/);
   assert.match(globals, /\.skill-panel \{[^}]*background: rgba\(32, 38, 43, \.78\);/s);
   assert.match(globals, /\.skill-lightning/);
+  assert.match(globals, /\.skill-charge-dots/);
   assert.match(globals, /@keyframes heal-shape-in/);
   assert.match(game, /TOWER_STORM_DESCRIPTION/);
   assert.match(game, /大雷暴/);

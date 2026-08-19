@@ -12,6 +12,14 @@
 
 ## 2026-08-19
 
+### 13:21:37｜闪电风暴加入充能系统（10s/次，上限 2，绿色豆子显示）
+
+- 磁暴线圈技能改为**充能制**（数据驱动，`UNIT_DATA.tower.skill` 新增 `maxCharges: 2`、`chargeInterval: 10`）：每 **10 秒**恢复一次可用次数，**上限 2 次**，部署时满充能。
+- 单位右侧**上下排列的圆形绿色豆子**展示可用量（`.skill-charge-dots`）：亮起绿球 = 可用，半透明空圆 = 充能中；技能面板按钮同步显示"可用 X 次 / 充能中"并在无次数时禁用。
+- 释放技能消耗 1 次并重置 10s 充能计时（`Unit` 新增 `skillCharges`/`skillChargeTimer`，tick 内自动充能）。
+- 涉及：`Friend Units data/index.ts`、`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 13:15:32｜治疗光球更换为 healing ball 贴图（旋转 + 淡绿背光）
 
 - 精灵奶妈治疗光球特效更换：使用 `Art Materials/effects/healing ball.png` 贴图（`--art-effect-healing-ball`），移除原有 radial-gradient 渐变 CSS。

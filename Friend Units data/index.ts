@@ -33,6 +33,8 @@ export const UNIT_DATA = {
       strikeInterval: 0.2,
       damageMultiplier: 0.45,
       radius: 1,
+      maxCharges: 2,
+      chargeInterval: 10,
     },
   },
   soyo: {

@@ -205,6 +205,9 @@ type Unit = {
   def: number;
   /** 受到治疗后短暂显示绿色治愈闪光 */
   healTimer: number;
+  /** 技能可用次数与充能剩余时间 */
+  skillCharges: number;
+  skillChargeTimer: number;
   cooldown: number;
   shotTimer: number;
   hitTimer: number;
@@ -1764,46 +1767,59 @@ function GameMap({
         </div>
 
         <div className="friendly-unit-layer" aria-hidden="true">
-          {battle.units.map((unit) => (
-            <span
-              key={`friendly-unit-${unit.id}`}
-              className="friendly-unit-slot"
-              style={{
-                left: `${((unit.x + 0.5) / COLS) * 100}%`,
-                top: `${((unit.y + 0.5) / ROWS) * 100}%`,
-                zIndex: BATTLE_LAYERS.friendly + unit.y * ROW_Z_STEP,
-              }}
-            >
+          {battle.units.map((unit) => {
+            const unitSkill = UNIT_DATA[unit.kind].skill;
+            return (
               <span
-                className={`unit unit-${unit.kind} unit-level-${unit.level} ${unit.shotTimer > 0 ? "unit-firing" : ""} ${
-                  unit.hitTimer > 0 ? "unit-hit" : ""
-                } ${unit.healTimer > 0 ? "unit-heal" : ""}`}
+                key={`friendly-unit-${unit.id}`}
+                className="friendly-unit-slot"
+                style={{
+                  left: `${((unit.x + 0.5) / COLS) * 100}%`,
+                  top: `${((unit.y + 0.5) / ROWS) * 100}%`,
+                  zIndex: BATTLE_LAYERS.friendly + unit.y * ROW_Z_STEP,
+                }}
               >
-                {unit.kind === "tower" ? (
-                  <>
+                <span
+                  className={`unit unit-${unit.kind} unit-level-${unit.level} ${unit.shotTimer > 0 ? "unit-firing" : ""} ${
+                    unit.hitTimer > 0 ? "unit-hit" : ""
+                  } ${unit.healTimer > 0 ? "unit-heal" : ""}`}
+                >
+                  {unit.kind === "tower" ? (
+                    <>
+                      <i
+                        className="magnetic-storm-coil"
+                        style={{ backgroundImage: `url("${UNIT_DATA[unit.kind].portrait}")` }}
+                      />
+                      <i className="coil-charge" />
+                    </>
+                  ) : unit.kind === "elf" ? (
                     <i
-                      className="magnetic-storm-coil"
+                      className="elf-sprite"
                       style={{ backgroundImage: `url("${UNIT_DATA[unit.kind].portrait}")` }}
                     />
-                    <i className="coil-charge" />
-                  </>
-                ) : unit.kind === "elf" ? (
-                  <i
-                    className="elf-sprite"
-                    style={{ backgroundImage: `url("${UNIT_DATA[unit.kind].portrait}")` }}
-                  />
-                ) : (
-                  <>
-                    <i
-                      className="soyo-sprite"
-                      style={{ backgroundImage: `url("${UNIT_DATA[unit.kind].portrait}")` }}
-                    />
-                  </>
-                )}
-                <b className="unit-level">{unit.level}</b>
+                  ) : (
+                    <>
+                      <i
+                        className="soyo-sprite"
+                        style={{ backgroundImage: `url("${UNIT_DATA[unit.kind].portrait}")` }}
+                      />
+                    </>
+                  )}
+                  <b className="unit-level">{unit.level}</b>
+                  {unitSkill && (
+                    <span className="skill-charge-dots" aria-hidden="true">
+                      {Array.from({ length: unitSkill.maxCharges }).map((_, index) => (
+                        <i
+                          key={index}
+                          className={index < unit.skillCharges ? "charge-filled" : "charge-empty"}
+                        />
+                      ))}
+                    </span>
+                  )}
+                </span>
               </span>
-            </span>
-          ))}
+            );
+          })}
         </div>
 
         <div className="friendly-hp-layer" aria-hidden="true">
@@ -2435,18 +2451,29 @@ export function Game() {
           }
         }
 
-        const units = current.units.map((unit) => ({
-          ...unit,
-          cooldown: Math.max(0, unit.cooldown - dt),
-          shotTimer: Math.max(0, unit.shotTimer - dt),
-          hitTimer: Math.max(0, unit.hitTimer - dt),
-          healTimer: Math.max(0, unit.healTimer - dt),
-          // 自然回血：存活单位每秒恢复 FRIENDLY_HP_REGEN（上限为最大生命）
-          hp:
-            unit.hp > 0
-              ? Math.min(unit.maxHp, unit.hp + FRIENDLY_HP_REGEN * dt)
-              : unit.hp,
-        }));
+        const units = current.units.map((unit) => {
+          const skill = UNIT_DATA[unit.kind].skill;
+          let skillCharges = unit.skillCharges;
+          let skillChargeTimer = Math.max(0, unit.skillChargeTimer - dt);
+          if (skill && unit.hp > 0 && skillCharges < skill.maxCharges && skillChargeTimer <= 0) {
+            skillCharges += 1;
+            skillChargeTimer = skill.chargeInterval;
+          }
+          return {
+            ...unit,
+            cooldown: Math.max(0, unit.cooldown - dt),
+            shotTimer: Math.max(0, unit.shotTimer - dt),
+            hitTimer: Math.max(0, unit.hitTimer - dt),
+            healTimer: Math.max(0, unit.healTimer - dt),
+            skillCharges,
+            skillChargeTimer,
+            // 自然回血：存活单位每秒恢复 FRIENDLY_HP_REGEN（上限为最大生命）
+            hp:
+              unit.hp > 0
+                ? Math.min(unit.maxHp, unit.hp + FRIENDLY_HP_REGEN * dt)
+                : unit.hp,
+          };
+        });
 
         let burningTiles = current.burningTiles.map((fire) => ({ ...fire }));
         for (const fire of burningTiles) {
@@ -2972,6 +2999,8 @@ export function Game() {
           block: baseStats.block,
           def: baseStats.def,
           healTimer: 0,
+          skillCharges: UNIT_DATA[kind].skill ? UNIT_DATA[kind].skill.maxCharges : 0,
+          skillChargeTimer: 0,
           cooldown: 0,
           shotTimer: 0,
           hitTimer: 0,
@@ -3122,6 +3151,10 @@ export function Game() {
       setNotice("战斗尚未进行，无法释放技能");
       return;
     }
+    if (unit.skillCharges <= 0) {
+      setNotice("技能充能中，暂不可用");
+      return;
+    }
     const stats = unitStats(unit.kind, unit.level);
     // 攻击范围内最近的敌军
     let target: Enemy | null = null;
@@ -3144,6 +3177,15 @@ export function Game() {
     const lockedY = Math.floor(locked.y);
     setBattle((current) => ({
       ...current,
+      units: current.units.map((item) =>
+        item.id === unit.id
+          ? {
+              ...item,
+              skillCharges: Math.max(0, item.skillCharges - 1),
+              skillChargeTimer: skill.chargeInterval,
+            }
+          : item,
+      ),
       skillStrikes: [
         ...current.skillStrikes,
         {
@@ -3332,8 +3374,14 @@ export function Game() {
             <strong>{selectedSkill.name}</strong>
           </div>
           <p className="skill-panel-desc">{selectedSkill.description}</p>
-          <button className="skill-cast-btn" onClick={activateSkill}>
-            开启技能
+          <button
+            className="skill-cast-btn"
+            onClick={activateSkill}
+            disabled={selectedUnitData.skillCharges <= 0}
+          >
+            {selectedUnitData.skillCharges > 0
+              ? `开启技能（可用 ${selectedUnitData.skillCharges} 次）`
+              : "开启技能（充能中）"}
           </button>
         </aside>
       )}

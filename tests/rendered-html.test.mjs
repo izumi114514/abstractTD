@@ -411,6 +411,10 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(game, /dx === 0 && dy === 0/);
   assert.match(game, /Math\.abs\(dx\) >= Math\.abs\(dy\)/);
   assert.match(game, /next = null/);
+  assert.match(game, /directionDraggingRef/);
+  assert.match(game, /const onPointerDown = /);
+  assert.match(game, /pending && directionDraggingRef\.current/);
+  assert.match(game, /按住并拖动鼠标调整朝向/);
   assert.match(game, /pendingDeployment\.direction/);
   assert.match(game, /healRangeFor\(unit\.direction\)/);
   assert.match(game, /className="pending-tachie"/);

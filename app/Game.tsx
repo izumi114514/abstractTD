@@ -1944,6 +1944,8 @@ export function Game() {
   const dragOriginRef = useRef<{ kind: UnitKind; x: number; y: number } | null>(null);
   const draggingKindRef = useRef<UnitKind | null>(null);
   const pendingDeploymentRef = useRef<PendingDeployment | null>(null);
+  /** 待部署朝向调整：仅按住鼠标拖拽时跟随格子偏移 */
+  const directionDraggingRef = useRef(false);
   const suppressCardClickRef = useRef(false);
 
   const stopBattleAudio = useCallback(() => {
@@ -3012,6 +3014,12 @@ export function Game() {
       return;
     }
 
+    // 待部署阶段：点击格子不改变位置，提示按住拖拽调整朝向
+    if (pendingDeployment) {
+      setNotice("按住并拖动鼠标调整朝向，然后点击确认部署");
+      return;
+    }
+
     if (!canDeployDuring(battle.phase)) {
       setNotice("行动尚未开始，当前仅可查看单位资料");
       return;
@@ -3113,17 +3121,26 @@ export function Game() {
     const clearDrag = () => {
       dragOriginRef.current = null;
       draggingKindRef.current = null;
+      directionDraggingRef.current = false;
       setDraggingKind(null);
       setDragCell(null);
       setDragPointer(null);
+    };
+
+    const onPointerDown = () => {
+      // 待部署状态下按住鼠标：开始朝向拖拽调整
+      if (pendingDeploymentRef.current && !dragOriginRef.current) {
+        directionDraggingRef.current = true;
+      }
     };
 
     const onPointerMove = (event: PointerEvent) => {
       const origin = dragOriginRef.current;
       const pending = pendingDeploymentRef.current;
 
-      // 待部署阶段：不拖卡片时，按鼠标所在格子相对原点格的位置决定朝向
-      if (!origin && pending) {
+      // 待部署阶段：仅当按住鼠标（拖拽调整朝向）时，按鼠标所在格子相对原点格的位置决定朝向；
+      // 被动移动不改变朝向，避免移动到确认按钮时被误判
+      if (!origin && pending && directionDraggingRef.current) {
         const element = document
           .elementFromPoint(event.clientX, event.clientY)
           ?.closest<HTMLElement>("[data-grid-x]");
@@ -3188,6 +3205,7 @@ export function Game() {
     };
 
     const onPointerUp = (event: PointerEvent) => {
+      directionDraggingRef.current = false;
       const kind = draggingKindRef.current;
       if (!kind) {
         dragOriginRef.current = null;
@@ -3210,10 +3228,12 @@ export function Game() {
     };
 
     window.addEventListener("pointermove", onPointerMove, { passive: false });
+    window.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("pointercancel", clearDrag);
     return () => {
       window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", clearDrag);
     };

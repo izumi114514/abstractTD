@@ -11,6 +11,7 @@ import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import dagouClosedArtUrl from "../Art Materials/enemy/dagou-closed.png?url";
 import dagouOpenArtUrl from "../Art Materials/enemy/dagou-open.png?url";
@@ -24,17 +25,23 @@ import dingdongChickenArtUrl from "../Art Materials/enemy/dingdong_Chicken.png?u
 import kangarooStrikeArtUrl from "../Art Materials/enemy/kangaroo strike.png?url";
 import shuodedaoliArtUrl from "../Art Materials/enemy/shuodedaoli.png?url";
 import shuodedaoliStone1ArtUrl from "../Art Materials/enemy/shuodedaoli-stone1.png?url";
+import lanlaoFrontArtUrl from "../Art Materials/enemy/lanlao_front.png?url";
+import lanlaoBackArtUrl from "../Art Materials/enemy/lanlao_back.png?url";
+import lanlaoLeftArtUrl from "../Art Materials/enemy/lanlao_left.png?url";
+import lanlaoRightArtUrl from "../Art Materials/enemy/lanlao_right.png?url";
 import violaMolotovArtUrl from "../Art Materials/effects/viola-molotov.png?url";
 import fire01ArtUrl from "../Art Materials/effects/fire01.png?url";
 import fire02ArtUrl from "../Art Materials/effects/fire02.png?url";
 import fire03ArtUrl from "../Art Materials/effects/fire03.png?url";
 import healingBallArtUrl from "../Art Materials/effects/healing ball.png?url";
-import lighteningEffectArtUrl from "../Art Materials/effects/lightening_effect.png?url";
+import paocaiArtUrl from "../Art Materials/effects/paocai.png?url";
+import lighteningEffectArtUrl from "../Art Materials/effects/lightening_effect_03.png?url";
 import sugarPixArtUrl from "../Art Materials/effects/sugar_pix.png.png?url";
 import missionCompletedArtUrl from "../Art Materials/effects/mission completed.png?url";
 import upgradePromptArtUrl from "../Art Materials/effects/upgrade-prompt.png?url";
 import highTileArtUrl from "../Art Materials/environment/tile-high-metal.png?url";
 import lowTileArtUrl from "../Art Materials/environment/tile-low-concrete.png?url";
+import seaTileArtUrl from "../Art Materials/environment/sea_main.png?url";
 import coinArtUrl from "../Art Materials/ui/coin.png?url";
 import anonSugarLaughArtUrl from "../Art Materials/Friend Units/anon_sugar_laugh.png?url";
 import anonSugarLaughAudioUrl from "../Sound Materials/爱音唐笑七秒钟.MP3?url";
@@ -43,16 +50,26 @@ import violaSpawnAudioUrl from "../Sound Materials/Viola语音1.MP3?url";
 import violaLaughVoiceAudioUrl from "../Sound Materials/viola_laugh_voice.MP3?url";
 import cowComeSpawnAudioUrl from "../Sound Materials/牛来.MP3?url";
 import cowComeDeathAudioUrl from "../Sound Materials/牛来妈妈.MP3?url";
+import dingdongSpawnAudioUrl from "../Sound Materials/叮咚鸡.MP3?url";
 import shuodedaoliSpawnAudioUrl from "../Sound Materials/说的道理1.MP3?url";
 import victoryJingleAudioUrl from "../Sound Materials/胜利结算音效.MP3?url";
 import defeatAudioUrl from "../Sound Materials/失败音效.MP3?url";
+import deploymentErrorAudioUrl from "../Sound Materials/错误提示.MP3?url";
+import koreaArmyOverdriveAudioUrl from "../Sound Materials/一秒6棍.MP3?url";
 import { ENEMY_STATS, VIOLA_MOLOTOV, VIOLA_PHASE2, type EnemyKind } from "../Enemy data";
 import {
+  ELF_DUAL_HEAL_DESCRIPTION,
   ELF_HEAL_RANGE,
   FRIENDLY_DEF,
   FRIENDLY_HP_REGEN,
+  KOREA_ARMY_ATTACK_RANGE,
+  SOYO_ATTACK_RANGE,
+  SOYO_DIRECTION_SPRITE,
+  TOWER_ATTACK_RANGE,
   UNIT_DATA,
   UNIT_LEVEL_STATS,
+  type AttackType,
+  type CharacterAttackArea,
   type UnitDirection,
   type UnitKind,
   type UnitLevel,
@@ -75,20 +92,37 @@ type Difficulty = "normal" | "strike" | "hopeless";
 const DIFFICULTY_MULTIPLIER: Record<Difficulty, { hp: number; attack: number }> = {
   normal: { hp: 0.8, attack: 0.8 },
   strike: { hp: 1, attack: 1 },
-  hopeless: { hp: 1.5, attack: 1.5 },
+  hopeless: { hp: 1.3, attack: 1.3 },
+};
+// 各难度对部署上限的修正（叠加在地图 maxDeployments 上）：一般 +1、突袭不变、绝境 -1
+const DIFFICULTY_DEPLOYMENT_MODIFIER: Record<Difficulty, number> = {
+  normal: 1,
+  strike: 0,
+  hopeless: -1,
 };
 const DIFFICULTY_LABEL: Record<Difficulty, string> = {
   normal: "一般作战",
   strike: "突袭作战",
   hopeless: "绝境作战",
 };
-type AudioSettings = { bgm: number; character: number; system: number; bgmTrack: string };
+// 难度确认框描述：由数值倍率与部署上限修正动态生成
+function difficultyDescription(difficulty: Difficulty): string {
+  const pct = Math.round(DIFFICULTY_MULTIPLIER[difficulty].hp * 100);
+  const mod = DIFFICULTY_DEPLOYMENT_MODIFIER[difficulty];
+  const deployText =
+    mod > 0 ? `部署人数上限 +${mod}` : mod < 0 ? `部署人数上限 ${mod}` : "部署人数上限不变";
+  return `该模式下，怪物数值为标准值的 ${pct}%，且${deployText}。`;
+}
+type AudioVolumeChannel = "master" | "bgm" | "character" | "system";
+type AudioSettings = Record<AudioVolumeChannel, number> & { bgmTrack: string };
 type DisplayResolution = "1280x720" | "1920x1080" | "2560x1440";
-type EnemyArchetype = "scout" | "raider" | "shuodedaoli" | "shuodedaoli_stone" | "viola" | "dagou";
+type GameSpeed = 0.5 | 1 | 1.5;
+type EnemyArchetype = "scout" | "raider" | "shuodedaoli" | "shuodedaoli_stone" | "viola" | "dagou" | "lanlao";
 type PendingDeployment = { kind: UnitKind; x: number; y: number; direction: UnitDirection | null };
 type DragCell = { x: number; y: number; valid: boolean };
 type MolotovProjectile = {
   id: number;
+  atk_type: AttackType;
   fromX: number;
   fromY: number;
   toX: number;
@@ -99,12 +133,14 @@ type MolotovProjectile = {
 type BurningTile = {
   x: number;
   y: number;
+  atk_type: AttackType;
   remaining: number;
   damageClock: number;
 };
 
 type CandyProjectile = {
   id: number;
+  atk_type: AttackType;
   x: number;
   y: number;
   dirX: number;
@@ -128,18 +164,22 @@ type HealProjectile = {
 
 type SkillStrike = {
   id: number;
-  /** 锁定坐标（施法时目标所在格子） */
+  /** 伤害目标空间规则始终回读施法角色 data。 */
+  sourceKind: UnitKind;
+  /** 伤害技能使用自己的攻击类别，不借用普通攻击类别。 */
+  atk_type: AttackType;
+  /** 施法时锁定的精确地面坐标（保留两位小数） */
   x: number;
   y: number;
-  /** 已落雷次数（用于特效重放） */
+  /** 已结算伤害次数 */
   fired: number;
-  /** 剩余落雷次数 */
-  remaining: number;
-  /** 距下一次落雷 */
+  /** 剩余伤害结算次数 */
+  ticksRemaining: number;
+  /** 雷区剩余持续时间 */
+  remainingDuration: number;
+  /** 距下一次伤害结算 */
   timer: number;
-  /** 落雷特效显示剩余时间 */
-  flash: number;
-  /** 落雷间隔 */
+  /** 伤害结算间隔 */
   interval: number;
   /** 每道伤害（已按倍率折算） */
   damage: number;
@@ -151,6 +191,7 @@ type Enemy = {
   id: number;
   kind: EnemyKind;
   waveIndex: number;
+  routeId: string;
   progress: number;
   hp: number;
   maxHp: number;
@@ -163,18 +204,37 @@ type Enemy = {
   attackCount: number;
   skillTimer: number;
   molotovCooldown: number;
+  /** 占用友方单位的阻挡点数，来源于 Enemy data。 */
+  blockCost: number;
+  /** 阻挡占用与当前 HP 都相同时使用的固定随机仲裁值，防止逐帧换位。 */
+  blockTieBreaker: number;
   blockedByUnitId: number | null;
+  /** 撞上不可进入地形后保持停止；位置已包含沿来路 0.1 格的击退。 */
+  terrainBlocked: boolean;
+  /** 开始被当前友方单位阻挡的顺序号；0 表示未处于阻挡状态。 */
+  blockArrivalOrder: number;
   reward: number;
   /** viola 二阶段：0 普通、1 转场（锁血 1）、2 二阶段（回满并强化） */
   phase: 0 | 1 | 2;
   phaseTimer: number;
-  /** 受击红字：最近一次受到的实际伤害与剩余显示时间 */
-  hitDamage: number;
-  hitDamageTimer: number;
+  /** 受击红字列表：同一敌人可同时显示多个（每次受击一个数字，独立计时上浮淡出） */
+  hitNumbers: { id: number; value: number; timer: number }[];
   /** 个体防御力（默认 ENEMY_DEF；viola 二阶段额外 +10） */
   def: number;
-  /** 高度 z 坐标（伪 3D：脚底贴地图平面 z=0，正值为抬升高度） */
-  z: number;
+};
+
+type KimchiProjectile = {
+  id: number;
+  sourceKind: UnitKind;
+  atk_type: AttackType;
+  targetId: number;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  remaining: number;
+  duration: number;
+  damage: number;
 };
 
 type EnemyProfile = {
@@ -190,6 +250,10 @@ type EnemyProfile = {
   speed: number;
   attackInterval: number;
   reward: number;
+  attackType: AttackType | null;
+  characterArea: CharacterAttackArea;
+  blockable: boolean;
+  blockCost: number;
   skillName: string | null;
   skillDescription: string | null;
   trait: string;
@@ -207,13 +271,17 @@ type Unit = {
   block: number;
   /** 个体防御力（随等级成长，见 Friend Units data/） */
   def: number;
-  /** 高度 z 坐标（伪 3D：脚底贴地图平面 z=0，正值为抬升高度） */
-  z: number;
   /** 受到治疗后短暂显示绿色治愈闪光 */
   healTimer: number;
-  /** 技能可用次数与充能剩余时间 */
+  /** 技能可用次数、攻击充能进度、定时充能与主动效果剩余时间 */
   skillCharges: number;
+  skillAttackProgress: number;
   skillChargeTimer: number;
+  skillActiveTimer: number;
+  /** 技能名浮现剩余时间（开启技能时置 3s，头上显示技能名） */
+  skillNameTimer: number;
+  /** 最近一次普通攻击的表现类型；只在 shotTimer > 0 时参与样式。 */
+  attackVisualMode: "none" | "melee" | "ranged";
   /** 部署朝向（决定使用哪张立绘与范围朝向；null = 无朝向，用正视图立绘） */
   direction: UnitDirection | null;
   cooldown: number;
@@ -227,6 +295,7 @@ type Unit = {
 
 type Battle = {
   phase: Phase;
+  elapsedTime: number;
   dp: number;
   money: number;
   lives: number;
@@ -236,6 +305,7 @@ type Battle = {
   violaPhase2Cue: number;
   cowComeSpawnCue: number;
   cowComeDeathCue: number;
+  dingdongSpawnCue: number;
   shuodedaoliSpawnCue: number;
   gateBreachCue: number;
   currentWave: number;
@@ -249,48 +319,85 @@ type Battle = {
   burningTiles: BurningTile[];
   candies: CandyProjectile[];
   heals: HealProjectile[];
+  kimchiProjectiles: KimchiProjectile[];
   skillStrikes: SkillStrike[];
 };
 
-const COLS = 12;
-const ROWS = 7;
+const BATTLE_GRID_CELL_PX = 110;
+const LIGHTNING_VISUAL_OFFSET_PX = BATTLE_GRID_CELL_PX / 2;
+const BATTLE_VIEWPORT_COLS = 12;
+const BATTLE_VIEWPORT_ROWS = 7;
+const BATTLE_MAP_SHELL_INSET_PX = 26;
+const MAP_BOUNDARY_CELL_COUNT = 1;
+const MAP_BOUNDARY_SIZE_PX = BATTLE_GRID_CELL_PX * MAP_BOUNDARY_CELL_COUNT;
+const MAP_JOYSTICK_TRAVEL_PX = 28;
+const MAP_JOYSTICK_PAN_SPEED_PX_PER_SECOND = 720;
+const SKILL_PANEL_HORIZONTAL_GAP_PERCENT = 10;
 const INITIAL_DP = 35;
 const MAX_DP = 99;
-const DP_REGEN = 1.65;
-const MONEY_REGEN = 2;
+const DP_REGEN_PER_SECOND = 1;
 const GAME_SPEED_UNIT = 0.5;
-const PRE_DEPLOY_TIME_SCALE = 0.1;
+const GAME_SPEEDS: readonly GameSpeed[] = [0.5, 1, 1.5];
+const nextGameSpeed = (current: GameSpeed) =>
+  GAME_SPEEDS[(GAME_SPEEDS.indexOf(current) + 1) % GAME_SPEEDS.length];
+const TACTICAL_INSPECTION_PLAYBACK_RATE = 0.1;
 const ROUTE_PREVIEW_DURATION = 1.45;
-const BLOCK_MIN_DISTANCE = 0.2;
-const BLOCK_KNOCKBACK_DISTANCE = 0.1;
-// 怪物碰撞体积半径（0.4 格 ≈ 38 逻辑像素）：阻挡判定与停止位置按怪物前缘计算，避免中心点判定导致漏怪
-const ENEMY_BODY_RADIUS = 0.4;
-const CANDY_DAMAGE = 100;
+const KIMCHI_PROJECTILE_DURATION = 0.42;
+const BLOCK_TRIGGER_DISTANCE = 0.4;
+const TERRAIN_KNOCKBACK_DISTANCE = 0.1;
+const ENEMY_BLOCK_OFFSET_STEP_PX = 2;
+const ENEMY_BLOCK_OFFSET_MAX_PX = 20;
+// 怪物受击碰撞体以中心向外 0.25 格计算；阻挡另按敌我中心距离 0.4 格触发。
+const ENEMY_HITBOX_RADIUS = 0.25;
+const GEOMETRY_EPSILON = 0.000001;
+const CANDY_ATTACK = { atk_type: "ranged", damage: 100 } as const;
 const CANDY_SPEED = 6;
 const CANDY_DISTANCE = 5;
 const CANDY_HIT_RADIUS = 0.55;
 // 精灵奶妈治疗光球飞行时间（秒）
 const HEAL_PROJECTILE_DURATION = 0.45;
-// 伪 3D 视角：立绘抬升量（px，让立绘平面移到地图前方避免被地图遮挡）
-const TILT_LIFT = 60;
 // 精灵奶妈施法动作时长（射击动画）
 const HEAL_CAST_DURATION = 0.3;
-// 敌方防御力：我方对其造成伤害时按 ATK - DEF 结算（下限 5，避免打不动）；受击红字停留时长
+// 敌方防御力：我方对其造成伤害时按 ATK - DEF 结算（下限 8，避免打不动）；受击红字停留时长
 const ENEMY_DEF = 10;
-const DAMAGE_NUMBER_DURATION = 0.3;
+const DAMAGE_NUMBER_DURATION = 1;
+// 开启技能时单位头上浮现技能名的持续时长
+const SKILL_NAME_LABEL_DURATION = 3;
 const applyEnemyDamage = (atk: number, def: number = ENEMY_DEF) =>
-  Math.max(5, atk - (Number.isFinite(def) ? def : ENEMY_DEF));
-// 我方防御力：敌方对我方造成伤害时同样按 ATK - DEF 结算（下限 5）；数值见 Friend Units data/
+  Math.max(8, atk - (Number.isFinite(def) ? def : ENEMY_DEF));
+// 我方防御力：敌方对我方造成伤害时同样按 ATK - DEF 结算（下限 8）；数值见 Friend Units data/
 const applyFriendlyDamage = (atk: number, def: number = FRIENDLY_DEF) =>
-  Math.max(5, atk - def);
+  Math.max(8, atk - def);
 const AUDIO_SETTINGS_STORAGE_KEY = "border-protocol-audio-settings";
 const DISPLAY_SETTINGS_STORAGE_KEY = "abstract-tower-defence-display-resolution";
 const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
+  master: 100,
   bgm: 36,
   character: 100,
   system: 100,
   bgmTrack: Object.keys(BGM_TRACKS)[0] ?? "",
 };
+// BGM 总线统一衰减 10 dB；音量滑块仍保留 0–100 的直观范围。
+const BGM_ATTENUATION_DB = 10;
+const BGM_VOLUME_SCALE = 10 ** (-BGM_ATTENUATION_DB / 20);
+const mixedAudioVolume = (channel: number, master: number, scale = 1) =>
+  (channel / 100) * (master / 100) * scale;
+const bgmVolumeFromSettings = (settings: Pick<AudioSettings, "bgm" | "master">) =>
+  mixedAudioVolume(settings.bgm, settings.master, BGM_VOLUME_SCALE);
+function setAudioPlaybackRateSafely(audio: HTMLAudioElement, playbackRate: number) {
+  try {
+    audio.defaultPlaybackRate = playbackRate;
+    audio.playbackRate = playbackRate;
+  } catch {
+    // 媒体引擎拒绝极端倍率时回到必定受支持的 1×，不能让 React effect 中断界面。
+    try {
+      audio.defaultPlaybackRate = 1;
+      audio.playbackRate = 1;
+    } catch {
+      // 音频对象已失效时忽略本次同步。
+    }
+  }
+}
 // 说的道理语音单独音量系数（角色音效基础上再缩小，因为原素材偏大）
 const SHUODEDAOLI_VOLUME_SCALE = 0.6;
 const DEFAULT_DISPLAY_RESOLUTION: DisplayResolution = "1920x1080";
@@ -324,6 +431,7 @@ function initialAudioSettings(): AudioSettings {
     if (!stored) return DEFAULT_AUDIO_SETTINGS;
     const parsed = JSON.parse(stored) as Partial<AudioSettings>;
     return {
+      master: typeof parsed.master === "number" ? Math.max(0, Math.min(100, parsed.master)) : DEFAULT_AUDIO_SETTINGS.master,
       bgm: typeof parsed.bgm === "number" ? Math.max(0, Math.min(100, parsed.bgm)) : DEFAULT_AUDIO_SETTINGS.bgm,
       character: typeof parsed.character === "number" ? Math.max(0, Math.min(100, parsed.character)) : DEFAULT_AUDIO_SETTINGS.character,
       system: typeof parsed.system === "number" ? Math.max(0, Math.min(100, parsed.system)) : DEFAULT_AUDIO_SETTINGS.system,
@@ -376,19 +484,178 @@ function GameViewport({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
+function getBattleAnimationsSafely(root: HTMLElement): Animation[] {
+  if (typeof root.getAnimations !== "function") return [];
+
+  try {
+    return root.getAnimations({ subtree: true });
+  } catch {
+    // 不支持 subtree 参数的浏览器宁可跳过统一调速，也不能让战斗界面崩溃。
+    return [];
+  }
+}
+
+function setAnimationPlaybackRateSafely(animation: Animation, playbackRate: number) {
+  try {
+    if (animation.playbackRate !== playbackRate) animation.playbackRate = playbackRate;
+  } catch {
+    // 已被移除或仍处于 pending 状态的 CSS 动画可能拒绝调速；跳过该帧即可。
+  }
+}
+
+function isRealtimeUiAnimation(animation: Animation, battleRoot: HTMLElement) {
+  try {
+    const effect = animation.effect;
+    if (!effect || !("target" in effect)) return false;
+    const target = (effect as KeyframeEffect).target;
+    return target instanceof Element && (
+      target === battleRoot ||
+      target.closest('[data-animation-clock="realtime"]') !== null
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 战斗容器内所有 CSS Animation 与 CSS Transition 的统一倍速入口。
+ * 新挂载的特效由 MutationObserver 捕获，既有元素因 class 变化启动的动画/过渡
+ * 则由 animationstart 与 transitionrun 捕获，不需要为任何具体特效编写倍速 CSS。
+ * 战斗页面根节点及标记为 realtime 的暂停菜单、交互 HUD 使用真实时间，
+ * 不受战斗倍速与战术慢动作影响。
+ */
+function useBattleAnimationRate(
+  rootRef: RefObject<HTMLElement | null>,
+  enabled: boolean,
+  playbackRate: number,
+) {
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!enabled || !root) return;
+
+    const syncAnimations = () => {
+      for (const animation of getBattleAnimationsSafely(root)) {
+        if (isRealtimeUiAnimation(animation, root)) continue;
+        setAnimationPlaybackRateSafely(animation, playbackRate);
+      }
+    };
+
+    syncAnimations();
+    const observer = new MutationObserver(syncAnimations);
+    observer.observe(root, { childList: true, subtree: true });
+    root.addEventListener("animationstart", syncAnimations, true);
+    root.addEventListener("transitionrun", syncAnimations, true);
+
+    return () => {
+      observer.disconnect();
+      root.removeEventListener("animationstart", syncAnimations, true);
+      root.removeEventListener("transitionrun", syncAnimations, true);
+    };
+  }, [enabled, playbackRate, rootRef]);
+}
 const BATTLE_LAYERS = {
-  map: 1,
-  enemy: 2,
-  friendly: 3,
-  effects: 999,
-  interface: 1000,
+  entityBase: 100,
+  entityRowStep: 100,
+  effectBackOffset: -1,
+  effectFrontOffset: 2,
 } as const;
-// 行级图层步进：z = 层基准 + 行号(y) × ROW_Z_STEP，保证下方行的单位/特效不会被上方行覆盖
-const ROW_Z_STEP = 1000;
 const keyOf = (x: number, y: number) => `${x},${y}`;
+
+/**
+ * 战场统一采用笛卡尔坐标：左下角格为 (0, 0)，X 向右、Y 向上，每格逻辑长度为 1。
+ * DOM 的 top 轴向下，因此所有世界坐标到画面坐标的转换必须经由这些投影函数。
+ */
+const worldLeftPercent = (x: number, cols: number) => ((x + 0.5) / cols) * 100;
+const worldTopPercent = (y: number, rows: number) => ((rows - y - 0.5) / rows) * 100;
+
+/** 俯视图画家顺序：逻辑Y越小（屏幕越靠下）的实体越靠前；同一Y上友方略高于敌方。 */
+function battleEntityLayer(worldY: number, rows: number, side: "enemy" | "friendly") {
+  return (
+    BATTLE_LAYERS.entityBase +
+    Math.round((rows - 1 - worldY) * BATTLE_LAYERS.entityRowStep) +
+    (side === "friendly" ? 1 : 0)
+  );
+}
+
+/**
+ * 双层特效只包住同一纵深带内的角色：back < 敌人 < 友方 < front。
+ * 下一格（画面更靠下）的实体整体增加100层，因此必定盖住上一格向下溢出的前景特效。
+ */
+function battleEffectLayer(worldY: number, rows: number, position: BattleEffectLayerPosition) {
+  const entityBand =
+    BATTLE_LAYERS.entityBase +
+    Math.round((rows - 1 - worldY) * BATTLE_LAYERS.entityRowStep);
+  return entityBand + (
+    position === "front"
+      ? BATTLE_LAYERS.effectFrontOffset
+      : BATTLE_LAYERS.effectBackOffset
+  );
+}
+
+/** 同一友方单位阻挡的敌人按开始受阻顺序向下错开 2px，最多 20px。 */
+function blockedEnemyOffsetMap(enemies: readonly Enemy[]) {
+  const blockerGroups = new Map<number, Enemy[]>();
+  const offsets = new Map<number, number>();
+
+  for (const enemy of enemies) {
+    if (enemy.blockedByUnitId === null) continue;
+    const group = blockerGroups.get(enemy.blockedByUnitId);
+    if (group) group.push(enemy);
+    else blockerGroups.set(enemy.blockedByUnitId, [enemy]);
+  }
+
+  for (const group of blockerGroups.values()) {
+    group
+      .sort((a, b) => a.blockArrivalOrder - b.blockArrivalOrder || a.id - b.id)
+      .forEach((enemy, rank) => {
+        offsets.set(
+          enemy.id,
+          Math.min((rank + 1) * ENEMY_BLOCK_OFFSET_STEP_PX, ENEMY_BLOCK_OFFSET_MAX_PX),
+        );
+      });
+  }
+
+  return offsets;
+}
+
+/**
+ * 决定同一友方单位最终留下哪些敌人：高阻挡占用优先，其次高当前 HP，
+ * 两项都相同时使用敌人生成时写入的随机值。随机值在阻挡期间保持不变，
+ * 因此不会因每帧重算而反复放走、重新抓回同一个敌人。
+ */
+function compareEnemyBlockRetentionPriority(a: Enemy, b: Enemy) {
+  return (
+    b.blockCost - a.blockCost ||
+    b.hp - a.hp ||
+    b.blockTieBreaker - a.blockTieBreaker ||
+    a.id - b.id
+  );
+}
+
+function selectEnemiesForBlockCapacity(enemies: readonly Enemy[], capacity: number) {
+  const retained: Enemy[] = [];
+  let occupied = 0;
+
+  for (const enemy of [...enemies].sort(compareEnemyBlockRetentionPriority)) {
+    if (enemy.blockCost <= 0 || occupied + enemy.blockCost > capacity) continue;
+    retained.push(enemy);
+    occupied += enemy.blockCost;
+  }
+
+  return { retained, occupied };
+}
+const roundWorldCoordinate = (value: number) => Math.round(value * 100) / 100;
+function planarSegment(dx: number, dy: number) {
+  return {
+    length: Math.hypot(dx, dy),
+    transform: `rotate(${Math.atan2(dy, dx)}rad)`,
+  };
+}
 const BATTLE_ART_STYLE = {
   "--art-environment-high": `url("${highTileArtUrl}")`,
   "--art-environment-low": `url("${lowTileArtUrl}")`,
+  "--art-environment-sea": `url("${seaTileArtUrl}")`,
   "--art-enemy-viola": `url("${violaWalkArtUrl}")`,
   "--art-enemy-viola-angry": `url("${violaAngryArtUrl}")`,
   "--art-enemy-viola-laugh-01": `url("${violaLaugh01ArtUrl}")`,
@@ -401,28 +668,69 @@ const BATTLE_ART_STYLE = {
   "--art-enemy-kangaroo-strike": `url("${kangarooStrikeArtUrl}")`,
   "--art-enemy-shuodedaoli": `url("${shuodedaoliArtUrl}")`,
   "--art-enemy-shuodedaoli-stone1": `url("${shuodedaoliStone1ArtUrl}")`,
+  "--art-enemy-lanlao-front": `url("${lanlaoFrontArtUrl}")`,
+  "--art-enemy-lanlao-back": `url("${lanlaoBackArtUrl}")`,
+  "--art-enemy-lanlao-left": `url("${lanlaoLeftArtUrl}")`,
+  "--art-enemy-lanlao-right": `url("${lanlaoRightArtUrl}")`,
   "--art-effect-viola-molotov": `url("${violaMolotovArtUrl}")`,
   "--art-effect-fire-01": `url("${fire01ArtUrl}")`,
   "--art-effect-fire-02": `url("${fire02ArtUrl}")`,
   "--art-effect-fire-03": `url("${fire03ArtUrl}")`,
   "--art-effect-healing-ball": `url("${healingBallArtUrl}")`,
+  "--art-effect-paocai": `url("${paocaiArtUrl}")`,
   "--art-effect-lightening": `url("${lighteningEffectArtUrl}")`,
   "--art-effect-sugar-pix": `url("${sugarPixArtUrl}")`,
   "--art-effect-mission-completed": `url("${missionCompletedArtUrl}")`,
   "--art-effect-upgrade-prompt": `url("${upgradePromptArtUrl}")`,
   "--art-friend-anon": `url("${anonSugarLaughArtUrl}")`,
   "--art-ui-coin": `url("${coinArtUrl}")`,
-  "--layer-map": BATTLE_LAYERS.map,
-  "--layer-enemy": BATTLE_LAYERS.enemy,
-  "--layer-friendly": BATTLE_LAYERS.friendly,
-  "--layer-effects": BATTLE_LAYERS.effects,
-  "--layer-interface": BATTLE_LAYERS.interface,
 } as CSSProperties;
+
+function battleArtStyleFor(rows: number): CSSProperties {
+  const worldLayerCeiling = BATTLE_LAYERS.entityBase + rows * BATTLE_LAYERS.entityRowStep + 100;
+  return {
+    ...BATTLE_ART_STYLE,
+    "--layer-deployment-preview": worldLayerCeiling + 50,
+    "--layer-interface": worldLayerCeiling + 100,
+  } as CSSProperties;
+}
+
+function battleStageStyleFor(level: Pick<Level, "cols" | "rows">): CSSProperties {
+  const viewportCols = Math.min(level.cols, BATTLE_VIEWPORT_COLS);
+  const viewportRows = Math.min(level.rows, BATTLE_VIEWPORT_ROWS);
+  const boundaryCols = level.cols + MAP_BOUNDARY_CELL_COUNT * 2;
+  const boundaryRows = level.rows + MAP_BOUNDARY_CELL_COUNT * 2;
+  return {
+    "--battle-grid-cols": level.cols,
+    "--battle-grid-rows": level.rows,
+    "--battle-boundary-cols": boundaryCols,
+    "--battle-boundary-rows": boundaryRows,
+    "--battle-boundary-width": `${boundaryCols * BATTLE_GRID_CELL_PX}px`,
+    "--battle-boundary-height": `${boundaryRows * BATTLE_GRID_CELL_PX}px`,
+    "--battle-grid-width": `${level.cols * BATTLE_GRID_CELL_PX}px`,
+    "--battle-grid-height": `${level.rows * BATTLE_GRID_CELL_PX}px`,
+    "--battle-map-shell-width": `${level.cols * BATTLE_GRID_CELL_PX + BATTLE_MAP_SHELL_INSET_PX}px`,
+    "--battle-map-shell-height": `${level.rows * BATTLE_GRID_CELL_PX + BATTLE_MAP_SHELL_INSET_PX}px`,
+    "--battle-map-pan-width": `${boundaryCols * BATTLE_GRID_CELL_PX + BATTLE_MAP_SHELL_INSET_PX}px`,
+    "--battle-map-pan-height": `${boundaryRows * BATTLE_GRID_CELL_PX + BATTLE_MAP_SHELL_INSET_PX}px`,
+    "--battle-map-world-offset": `${MAP_BOUNDARY_SIZE_PX}px`,
+    "--battle-map-shell-half-inset": `${BATTLE_MAP_SHELL_INSET_PX / 2}px`,
+    "--battle-map-viewport-width": `${viewportCols * BATTLE_GRID_CELL_PX + BATTLE_MAP_SHELL_INSET_PX}px`,
+    "--battle-map-viewport-height": `${viewportRows * BATTLE_GRID_CELL_PX + BATTLE_MAP_SHELL_INSET_PX}px`,
+    "--enemy-flight-lift": `${BATTLE_GRID_CELL_PX * 0.6}px`,
+    "--enemy-flight-shadow-diameter": `${BATTLE_GRID_CELL_PX * 0.8}px`,
+  } as CSSProperties;
+}
 
 type BattleAudioCueState = {
   lastCue: number;
   pausedByBattle: boolean;
 };
+
+function stopAndRewindAudio(audio: HTMLAudioElement) {
+  audio.pause();
+  audio.currentTime = 0;
+}
 
 function useBattleEventAudio(
   audioRef: { current: HTMLAudioElement | null },
@@ -524,7 +832,7 @@ const ENEMY_BLUEPRINTS = [
     icon: "V",
     skillName: VIOLA_MOLOTOV.name,
     skillDescription: `向 ${VIOLA_MOLOTOV.range} 格内的我方单位投掷燃烧瓶，可锁定高台。落地时对落点格造成 ${VIOLA_MOLOTOV.impactDamage} 点冲击伤害，并使落点及上下左右共 5 格燃烧 ${VIOLA_MOLOTOV.burnDuration} 秒，每秒造成 ${VIOLA_MOLOTOV.burnDamagePerSecond} HP 伤害。`,
-    trait: `每波最后登场的 BOSS，生命与赏金更高，并会优先威胁高台单位。濒死后进入锁血阶段：生命上限 +${VIOLA_PHASE2.hpBonus} 并回满、无敌 ${VIOLA_PHASE2.transformingDuration} 秒；随后进入二阶段：攻击 ×${VIOLA_PHASE2.attackMultiplier}、攻速 ${(1 / VIOLA_PHASE2.attackInterval).toFixed(2)}/s（${VIOLA_PHASE2.attackInterval} 秒一次），继续投掷燃烧瓶。`,
+    trait: `每波最后登场的 BOSS，生命与赏金更高，并会优先威胁高台单位。濒死后进入转阶段：生命上限 +${VIOLA_PHASE2.hpBonus} 并回满、不可选中 ${VIOLA_PHASE2.transformingDuration} 秒；随后进入二阶段：攻击 ×${VIOLA_PHASE2.attackMultiplier}、攻速 ${(1 / VIOLA_PHASE2.attackInterval).toFixed(2)}/s（${VIOLA_PHASE2.attackInterval} 秒一次），继续投掷燃烧瓶。`,
   },
   {
     id: "dagou",
@@ -536,6 +844,16 @@ const ENEMY_BLUEPRINTS = [
     skillDescription: null,
     trait: "高速接近阻挡单位，张嘴后发动连续咬击。",
   },
+  {
+    id: "lanlao",
+    kind: "lanlao",
+    name: "揽佬",
+    role: "飞行单位",
+    icon: "揽",
+    skillName: null,
+    skillDescription: null,
+    trait: "飞行单位，不攻击且不可被阻挡；真实坐标由地面影子的圆心标示，立绘与状态条抬高 0.6 格。",
+  },
 ] as const;
 
 // 敌人中文名拼音排序键：首字母即拼音首字母，同首字母按完整拼音排（Viola 直接用英文）
@@ -546,6 +864,7 @@ const ENEMY_PINYIN_KEY: Record<EnemyKind, string> = {
   shuodedaoli_stone: "shuo de dao li shi",
   viola: "viola",
   dagou: "da gou",
+  lanlao: "lan lao",
 };
 
 function enemyProfileFromBlueprint(enemy: (typeof ENEMY_BLUEPRINTS)[number]): EnemyProfile {
@@ -563,6 +882,10 @@ function enemyProfileFromBlueprint(enemy: (typeof ENEMY_BLUEPRINTS)[number]): En
     speed: stats.baseSpeed,
     attackInterval: stats.attackInterval,
     reward: stats.reward,
+    attackType: stats.atk_type,
+    characterArea: stats.character_area,
+    blockable: stats.blockable,
+    blockCost: stats.blockCost,
     skillName: enemy.skillName,
     skillDescription: enemy.skillDescription,
     trait: enemy.trait,
@@ -606,6 +929,38 @@ function unitStats(kind: UnitKind, level: UnitLevel = 1) {
   return UNIT_LEVEL_STATS[kind][level - 1];
 }
 
+function enemyAttackSpeedLabel(attackInterval: number) {
+  return attackInterval > 0 ? `${(1 / attackInterval).toFixed(2)}/s` : "不攻击";
+}
+
+function enemyAttackIntervalLabel(attackInterval: number) {
+  return attackInterval > 0 ? `${attackInterval.toFixed(2)}s` : "—";
+}
+
+function enemyBlockCostLabel(profile: Pick<EnemyProfile, "blockable" | "blockCost">) {
+  return profile.blockable ? profile.blockCost : "不可阻挡";
+}
+
+function enemyCharacterAreaLabel(characterArea: CharacterAttackArea) {
+  return characterArea === "air" ? "空中" : "地面";
+}
+
+function attackTypeLabel(attackType: AttackType | null) {
+  return attackType === "ranged" ? "远程" : attackType === "melee" ? "近战" : "不攻击";
+}
+
+function enemyProjectileTargetY(enemy: Enemy, worldY: number) {
+  return worldY + (ENEMY_STATS[enemy.kind].character_area === "air" ? 0.6 : 0.16);
+}
+
+function unitRangeLabel(kind: UnitKind, level: UnitLevel = 1) {
+  if (kind === "elf") return `${ELF_HEAL_RANGE.length}格形状`;
+  if (kind === "soyo") return "自身格 + 前方1格";
+  if (kind === "korea_army") return "自身格 + 前方3格";
+  if (kind === "tower") return `${TOWER_ATTACK_RANGE.length}格形状`;
+  return unitStats(kind, level).range.toFixed(1);
+}
+
 // 按朝向取立绘：有对应方向视图则用该视图，否则回退主立绘（无朝向/正视图）
 function tachieFor(kind: UnitKind, direction: UnitDirection | null): string {
   const data = UNIT_DATA[kind];
@@ -620,21 +975,40 @@ function tachieFor(kind: UnitKind, direction: UnitDirection | null): string {
   return view ?? data.main_tachie;
 }
 
-// 按朝向变换技能/治疗范围形状（基础形状以"无朝向/朝左"定义：长边朝左）
+const SOYO_DIRECTION_FRAME: Record<UnitDirection, number> = {
+  front: 0,
+  back: 1,
+  left: 2,
+  right: 3,
+};
+
+function directionalTachieStyle(kind: UnitKind, direction: UnitDirection | null): CSSProperties {
+  if (kind === "soyo") {
+    const frame = SOYO_DIRECTION_FRAME[direction ?? "front"];
+    return {
+      backgroundImage: `url("${SOYO_DIRECTION_SPRITE}")`,
+      backgroundPosition: `${(frame / 3) * 100}% center`,
+      backgroundSize: "400% 100%",
+    };
+  }
+  return { backgroundImage: `url("${tachieFor(kind, direction)}")` };
+}
+
+// 按朝向变换技能/治疗范围形状。偏移一律为 [x, y]，基础形状朝左。
 function transformRange(
   offset: readonly [number, number],
   direction: UnitDirection | null,
 ): readonly [number, number] {
-  const [rr, cc] = offset;
+  const [x, y] = offset;
   switch (direction) {
     case "right":
-      return [rr, -cc];
+      return [-x, y];
     case "front":
-      return [-cc, rr];
+      return [-y, x];
     case "back":
-      return [cc, rr];
+      return [-y, -x];
     default:
-      return [rr, cc];
+      return [x, y];
   }
 }
 
@@ -642,9 +1016,51 @@ function healRangeFor(direction: UnitDirection | null): ReadonlyArray<readonly [
   return ELF_HEAL_RANGE.map((offset) => transformRange(offset, direction));
 }
 
+type DirectionalGridAttackKind = Extract<UnitKind, "soyo" | "korea_army">;
+
+function isDirectionalGridAttackKind(kind: UnitKind): kind is DirectionalGridAttackKind {
+  return kind === "soyo" || kind === "korea_army";
+}
+
+function directionalGridAttackRangeFor(
+  kind: DirectionalGridAttackKind,
+  direction: UnitDirection | null,
+): ReadonlyArray<readonly [number, number]> {
+  const baseRange = kind === "soyo" ? SOYO_ATTACK_RANGE : KOREA_ARMY_ATTACK_RANGE;
+  return baseRange.map((offset) => transformRange(offset, direction ?? "front"));
+}
+
+function isEnemyBodyInGridRange(
+  position: { x: number; y: number },
+  originX: number,
+  originY: number,
+  range: ReadonlyArray<readonly [number, number]>,
+) {
+  return range.some(([xOffset, yOffset]) => {
+    const cellCenterX = originX + xOffset;
+    const cellCenterY = originY + yOffset;
+    const dx = Math.max(Math.abs(position.x - cellCenterX) - 0.5, 0);
+    const dy = Math.max(Math.abs(position.y - cellCenterY) - 0.5, 0);
+    return Math.hypot(dx, dy) <= ENEMY_HITBOX_RADIUS + GEOMETRY_EPSILON;
+  });
+}
+
+function isEnemyBodyInCircularRange(
+  position: { x: number; y: number },
+  centerX: number,
+  centerY: number,
+  rangeRadius: number,
+) {
+  return (
+    Math.hypot(position.x - centerX, position.y - centerY) <=
+    rangeRadius + ENEMY_HITBOX_RADIUS + GEOMETRY_EPSILON
+  );
+}
+
 function freshBattle(level: Level): Battle {
   return {
     phase: "ready",
+    elapsedTime: 0,
     dp: INITIAL_DP,
     money: 0,
     lives: level.lives,
@@ -654,6 +1070,7 @@ function freshBattle(level: Level): Battle {
     violaPhase2Cue: 0,
     cowComeSpawnCue: 0,
     cowComeDeathCue: 0,
+    dingdongSpawnCue: 0,
     shuodedaoliSpawnCue: 0,
     gateBreachCue: 0,
     currentWave: 0,
@@ -667,8 +1084,16 @@ function freshBattle(level: Level): Battle {
     burningTiles: [],
     candies: [],
     heals: [],
+    kimchiProjectiles: [],
     skillStrikes: [],
   };
+}
+
+function formatBattleTime(elapsedTime: number) {
+  const wholeSeconds = Math.max(0, Math.floor(elapsedTime));
+  const minutes = Math.floor(wholeSeconds / 60);
+  const seconds = wholeSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
 function pointAt(path: Level["waves"][number]["path"], progress: number) {
@@ -682,12 +1107,122 @@ function pointAt(path: Level["waves"][number]["path"], progress: number) {
   return { x: x1 + (x2 - x1) * mix, y: y1 + (y2 - y1) * mix };
 }
 
+/**
+ * 返回本帧路线段首次触碰不可进入地形时的路线进度。地形占满 1 格，怪物碰撞体半径为
+ * 0.25 格，因此怪物中心在到达障碍中心前 0.75 格时即发生碰撞。海面和高台都只
+ * 阻挡地面敌人，空中敌人可以飞越二者。
+ */
+function terrainCollisionProgress(
+  path: Level["waves"][number]["path"],
+  fromProgress: number,
+  toProgress: number,
+  highTiles: ReadonlySet<string>,
+  seaTiles: ReadonlySet<string>,
+  isGroundEnemy: boolean,
+) {
+  const approachDistance = 0.5 + ENEMY_HITBOX_RADIUS;
+  for (let pathIndex = 1; pathIndex < path.length; pathIndex += 1) {
+    const [x, y] = path[pathIndex];
+    const tileKey = keyOf(x, y);
+    if (!isGroundEnemy || (!seaTiles.has(tileKey) && !highTiles.has(tileKey))) continue;
+    const collisionProgress = pathIndex - approachDistance;
+    if (
+      fromProgress <= collisionProgress + GEOMETRY_EPSILON &&
+      toProgress >= collisionProgress - GEOMETRY_EPSILON
+    ) {
+      return collisionProgress;
+    }
+  }
+  return null;
+}
+
 function enemyPath(level: Level, enemy: Enemy) {
-  return level.waves[enemy.waveIndex]?.path ?? level.waves[0].path;
+  const wave = level.waves[enemy.waveIndex] ?? level.waves[0];
+  return wave.routes.find((route) => route.id === enemy.routeId)?.path ?? wave.routes[0].path;
+}
+
+/** 四视图方向由当前路径线段推导；逻辑 Y 向上对应背面，Y 向下对应正面。 */
+function enemyFacing(level: Level, enemy: Enemy): UnitDirection {
+  const path = enemyPath(level, enemy);
+  const startIndex = Math.min(Math.floor(enemy.progress), path.length - 2);
+  const from = path[Math.max(0, startIndex)];
+  const to = path[Math.max(1, startIndex + 1)];
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? "right" : "left";
+  return dy >= 0 ? "back" : "front";
+}
+
+function isEnemyTargetable(enemy: Enemy) {
+  return enemy.hp > 0 && !(enemy.kind === "viola" && enemy.phase === 1);
 }
 
 function canDeployDuring(phase: Phase) {
   return phase === "playing" || phase === "paused";
+}
+
+function isUnitTerrainValid(kind: UnitKind, isHigh: boolean) {
+  const terrain = isHigh ? "high" : "low";
+  return UNIT_DATA[kind].character_dep_area.some((area) => area === terrain);
+}
+
+function deploymentTerrainPrompt(kind: UnitKind) {
+  const areas = UNIT_DATA[kind].character_dep_area;
+  const supportsHigh = areas.some((area) => area === "high");
+  const supportsLow = areas.some((area) => area === "low");
+  return supportsHigh && supportsLow ? "高台或低地" : supportsHigh ? "高台" : "低地";
+}
+
+function canAttackTypeTargetArea(
+  attackType: AttackType,
+  configuredAreas: readonly CharacterAttackArea[],
+  targetArea: CharacterAttackArea,
+) {
+  return (
+    configuredAreas.some((area) => area === targetArea) ||
+    (attackType === "ranged" && targetArea === "air")
+  );
+}
+
+function canCharacterTargetArea(
+  kind: UnitKind,
+  targetArea: CharacterAttackArea,
+  attackType: AttackType = UNIT_DATA[kind].atk_type,
+) {
+  return canAttackTypeTargetArea(
+    attackType,
+    UNIT_DATA[kind].character_atk_area,
+    targetArea,
+  );
+}
+
+function canCharacterTargetEnemy(
+  kind: UnitKind,
+  enemy: Enemy,
+  attackType: AttackType = UNIT_DATA[kind].atk_type,
+) {
+  return canCharacterTargetArea(
+    kind,
+    ENEMY_STATS[enemy.kind].character_area,
+    attackType,
+  );
+}
+
+/**
+ * 直接配置的 character_atk_area 保留其数组优先级；ranged 自动解锁但未显式配置的
+ * 空中目标排在显式目标之后，因此一空输能对空，但不会改变原有地面优先逻辑。
+ */
+function characterTargetAreaPriority(
+  kind: UnitKind,
+  enemy: Enemy,
+  attackType: AttackType = UNIT_DATA[kind].atk_type,
+) {
+  const targetArea = ENEMY_STATS[enemy.kind].character_area;
+  const priority = UNIT_DATA[kind].character_atk_area.findIndex((area) => area === targetArea);
+  if (priority >= 0) return priority;
+  return attackType === "ranged" && targetArea === "air"
+    ? UNIT_DATA[kind].character_atk_area.length
+    : Number.POSITIVE_INFINITY;
 }
 
 function isValidPlacement(
@@ -696,59 +1231,67 @@ function isValidPlacement(
   kind: UnitKind,
   x: number,
   y: number,
+  maxDeployments: number,
 ) {
   if (!canDeployDuring(battle.phase)) return false;
   if (battle.dp < UNIT_DATA[kind].cost) return false;
-  if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return false;
+  if (battle.units.length >= maxDeployments) return false;
+  if (x < 0 || x >= level.cols || y < 0 || y >= level.rows) return false;
   if (battle.units.some((unit) => unit.x === x && unit.y === y)) return false;
 
+  if (level.sea.has(keyOf(x, y))) return false;
   const isHigh = level.high.has(keyOf(x, y));
-  const isGate = level.waves.some((wave) => {
-    const start = wave.path[0];
-    const end = wave.path[wave.path.length - 1];
+  const isGate = level.waves.some((wave) => wave.routes.some((route) => {
+    const start = route.path[0];
+    const end = route.path[route.path.length - 1];
     return (x === start[0] && y === start[1]) || (x === end[0] && y === end[1]);
-  });
+  }));
 
-  // 磁暴线圈仅高台，soyo 仅低地，精灵奶妈高台/低地均可
-  const placementOk =
-    kind === "tower"
-      ? isHigh
-      : kind === "soyo"
-        ? !isHigh
-        : true;
-  return !isGate && placementOk;
+  return !isGate && isUnitTerrainValid(kind, isHigh);
 }
 
 function MiniMap({ level }: { level: Level }) {
   const pathSet = useMemo(
-    () => new Set(level.waves.flatMap((wave) => wave.path.map(([x, y]) => keyOf(x, y)))),
+    () => new Set(level.waves.flatMap((wave) =>
+      wave.routes.flatMap((route) => route.path.map(([x, y]) => keyOf(x, y))),
+    )),
     [level],
   );
   const startSet = useMemo(
-    () => new Set(level.waves.map((wave) => keyOf(wave.path[0][0], wave.path[0][1]))),
+    () => new Set(level.waves.flatMap((wave) =>
+      wave.routes.map((route) => keyOf(route.path[0][0], route.path[0][1])),
+    )),
     [level],
   );
   const endSet = useMemo(
-    () => new Set(level.waves.map((wave) => {
-      const end = wave.path[wave.path.length - 1];
+    () => new Set(level.waves.flatMap((wave) => wave.routes.map((route) => {
+      const end = route.path[route.path.length - 1];
       return keyOf(end[0], end[1]);
-    })),
+    }))),
     [level],
   );
 
   return (
-    <div className="mini-map" aria-hidden="true">
-      {Array.from({ length: COLS * ROWS }, (_, index) => {
-        const x = index % COLS;
-        const y = Math.floor(index / COLS);
-        const key = keyOf(x, y);
-        const isStart = startSet.has(key);
-        const isEnd = endSet.has(key);
-        return (
-          <span
-            key={key}
-            className={`${level.high.has(key) ? "mini-high" : "mini-low"} ${
-              pathSet.has(key) ? "mini-path" : ""
+    <div
+      className="mini-map"
+      style={{
+        "--mini-map-cols": level.cols,
+        "--mini-map-rows": level.rows,
+      } as CSSProperties}
+      aria-hidden="true"
+    >
+      {Array.from({ length: level.cols * level.rows }, (_, index) => {
+        const x = index % level.cols;
+          const y = level.rows - 1 - Math.floor(index / level.cols);
+          const key = keyOf(x, y);
+          const isSea = level.sea.has(key);
+          const isStart = startSet.has(key);
+          const isEnd = endSet.has(key);
+          return (
+            <span
+              key={key}
+              className={`${isSea ? "mini-sea" : level.high.has(key) ? "mini-high" : "mini-low"} ${
+                pathSet.has(key) ? "mini-path" : ""
             } ${isStart ? "mini-start" : ""} ${isEnd ? "mini-end" : ""}`}
           />
         );
@@ -925,7 +1468,7 @@ function ArchiveScreen({ onBack }: { onBack: () => void }) {
             : ALL_ENEMY_PROFILES.map((enemy) => (
                 <button
                   key={enemy.id}
-                  className={`archive-cell ${selectedId === enemy.id ? "archive-cell-active" : ""}`}
+                  className={`archive-cell archive-cell-${enemy.kind} ${selectedId === enemy.id ? "archive-cell-active" : ""}`}
                   onClick={() => setSelectedId(enemy.id)}
                   aria-pressed={selectedId === enemy.id}
                   aria-label={enemy.name}
@@ -944,6 +1487,7 @@ function ArchiveScreen({ onBack }: { onBack: () => void }) {
               <h3>{selectedFriendly.data.name}</h3>
               <span className="archive-role">{selectedFriendly.data.role}</span>
               <div className="archive-stats">
+                <span><i>攻击类型</i><b>{attackTypeLabel(selectedFriendly.data.atk_type)}</b></span>
                 {selectedFriendly.stats.map((stats, index) => (
                   <span key={index}>
                     <i>Lv.{index + 1}</i>
@@ -955,7 +1499,7 @@ function ArchiveScreen({ onBack }: { onBack: () => void }) {
             </>
           ) : selectedEnemy ? (
             <>
-              <figure className="archive-portrait">
+              <figure className={`archive-portrait archive-portrait-${selectedEnemy.kind}`}>
                 <i style={{ backgroundImage: `url("${selectedEnemy.portrait}")` }} aria-hidden="true" />
               </figure>
               <h3>{selectedEnemy.name}</h3>
@@ -965,8 +1509,11 @@ function ArchiveScreen({ onBack }: { onBack: () => void }) {
                 <span><i>ATK</i><b>{selectedEnemy.attack}</b></span>
                 <span><i>DEF</i><b>{selectedEnemy.def}</b></span>
                 <span><i>移速</i><b>{selectedEnemy.speed.toFixed(2)}</b></span>
-                <span><i>攻速</i><b>{(1 / selectedEnemy.attackInterval).toFixed(2)}/s</b></span>
+                <span><i>攻速</i><b>{enemyAttackSpeedLabel(selectedEnemy.attackInterval)}</b></span>
+                <span><i>攻击类型</i><b>{attackTypeLabel(selectedEnemy.attackType)}</b></span>
+                <span><i>目标类型</i><b>{enemyCharacterAreaLabel(selectedEnemy.characterArea)}</b></span>
                 <span><i>赏金</i><b>{selectedEnemy.reward}</b></span>
+                <span><i>阻挡占用</i><b>{enemyBlockCostLabel(selectedEnemy)}</b></span>
               </div>
               {selectedEnemy.skillName && selectedEnemy.skillDescription && (
                 <section className="archive-skill">
@@ -1084,7 +1631,7 @@ function AudioSettingsScreen({
   onChange: (next: AudioSettings) => void;
   onBack: () => void;
 }) {
-  const setVolume = (channel: keyof AudioSettings, value: number) => {
+  const setVolume = (channel: AudioVolumeChannel, value: number) => {
     onChange({ ...settings, [channel]: Math.max(0, Math.min(100, value)) });
   };
 
@@ -1101,6 +1648,19 @@ function AudioSettingsScreen({
 
       <section className="audio-settings-panel" aria-label="音频音量设置">
         <p className="audio-settings-kicker">OUTPUT LEVEL // 0—100</p>
+        <label className="audio-setting-row">
+          <span><strong>全局音量</strong><small>所有声音的最终输出倍率</small></span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={settings.master}
+            onChange={(event) => setVolume("master", Number(event.target.value))}
+            aria-label="全局音量"
+          />
+          <output>{settings.master}</output>
+        </label>
         <label className="audio-setting-row">
           <span><strong>BGM</strong><small>战斗背景音乐音量</small></span>
           <input
@@ -1168,6 +1728,7 @@ function LevelSelect({
   const [previewLevel, setPreviewLevel] = useState<Level | null>(null);
   const [showEnemyIntel, setShowEnemyIntel] = useState(false);
   const [selectedEnemy, setSelectedEnemy] = useState<EnemyArchetype>("scout");
+  const [confirmDifficulty, setConfirmDifficulty] = useState<Difficulty | null>(null);
   const previewRoster = previewLevel ? enemyRosterForLevel(previewLevel) : [];
   const selectedEnemyProfile = previewRoster.find((enemy) => enemy.id === selectedEnemy);
 
@@ -1180,12 +1741,16 @@ function LevelSelect({
   const closePreview = useCallback(() => {
     setPreviewLevel(null);
     setShowEnemyIntel(false);
+    setConfirmDifficulty(null);
   }, []);
 
   useEffect(() => {
     if (!previewLevel) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closePreview();
+      if (event.key === "Escape") {
+        setConfirmDifficulty(null);
+        closePreview();
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -1321,8 +1886,11 @@ function LevelSelect({
                       <span><i>ATK</i><b>{selectedEnemyProfile.attack}</b></span>
                       <span><i>DEF</i><b>{selectedEnemyProfile.def}</b></span>
                       <span><i>移速</i><b>{selectedEnemyProfile.speed.toFixed(2)}</b></span>
-                      <span><i>攻速</i><b>{(1 / selectedEnemyProfile.attackInterval).toFixed(2)}/s</b></span>
-                      <span><i>攻击间隔</i><b>{selectedEnemyProfile.attackInterval.toFixed(2)}s</b></span>
+                      <span><i>攻速</i><b>{enemyAttackSpeedLabel(selectedEnemyProfile.attackInterval)}</b></span>
+                      <span><i>攻击间隔</i><b>{enemyAttackIntervalLabel(selectedEnemyProfile.attackInterval)}</b></span>
+                      <span><i>攻击类型</i><b>{attackTypeLabel(selectedEnemyProfile.attackType)}</b></span>
+                      <span><i>目标类型</i><b>{enemyCharacterAreaLabel(selectedEnemyProfile.characterArea)}</b></span>
+                      <span><i>阻挡占用</i><b>{enemyBlockCostLabel(selectedEnemyProfile)}</b></span>
                       <span>
                         <i>击杀赏金</i>
                         <b className="currency-value"><i className="currency-coin" />{selectedEnemyProfile.reward}</b>
@@ -1343,15 +1911,15 @@ function LevelSelect({
               )}
 
               <div className="preview-enter-row">
-                <button className="preview-enter-battle" onClick={() => onSelect(previewLevel, "normal")}>
+                <button className="preview-enter-battle" onClick={() => setConfirmDifficulty("normal")}>
                   <span><strong>一般作战</strong><small>Normal</small></span>
                   <b>→</b>
                 </button>
-                <button className="preview-enter-battle" onClick={() => onSelect(previewLevel, "strike")}>
+                <button className="preview-enter-battle" onClick={() => setConfirmDifficulty("strike")}>
                   <span><strong>突袭作战</strong><small>Strike</small></span>
                   <b>→</b>
                 </button>
-                <button className="preview-enter-battle" onClick={() => onSelect(previewLevel, "hopeless")}>
+                <button className="preview-enter-battle" onClick={() => setConfirmDifficulty("hopeless")}>
                   <span><strong>绝境作战</strong><small>Hopeless</small></span>
                   <b>→</b>
                 </button>
@@ -1360,7 +1928,365 @@ function LevelSelect({
           </div>
         </section>
       )}
+
+      {confirmDifficulty && previewLevel && (
+        <div
+          className="difficulty-confirm-overlay"
+          data-battle-hud="difficulty-confirm"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="difficulty-confirm-panel">
+            <h2 className="difficulty-confirm-title">{DIFFICULTY_LABEL[confirmDifficulty]}</h2>
+            <p className="difficulty-confirm-desc">{difficultyDescription(confirmDifficulty)}</p>
+            <div className="difficulty-confirm-actions">
+              <button
+                className="difficulty-confirm-back"
+                onClick={() => setConfirmDifficulty(null)}
+              >
+                返回
+              </button>
+              <button
+                className="difficulty-confirm-enter"
+                onClick={() => {
+                  const level = previewLevel;
+                  const difficulty = confirmDifficulty;
+                  setConfirmDifficulty(null);
+                  onSelect(level, difficulty);
+                }}
+              >
+                进入战斗
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
+  );
+}
+
+const BATTLE_EFFECT_BACK_DELAY_MS = 300;
+type BattleEffectLayerPosition = "front" | "back";
+
+const battleEffectKey = (kind: string, ...parts: Array<string | number>) =>
+  `${kind}:${parts.join(":")}`;
+
+function activeBattleEffectKeys(battle: Battle) {
+  return [
+    ...battle.burningTiles.map((fire) => battleEffectKey("burning", fire.x, fire.y)),
+    ...battle.molotovs.map((projectile) => battleEffectKey("molotov", projectile.id)),
+    ...battle.candies.map((candy) => battleEffectKey("candy", candy.id)),
+    ...battle.heals.map((heal) => battleEffectKey("heal", heal.id)),
+    ...battle.kimchiProjectiles.map((projectile) => battleEffectKey("kimchi", projectile.id)),
+    ...battle.skillStrikes.map((strike) => battleEffectKey("skill-strike", strike.id)),
+    ...battle.units
+      .filter((unit) => unit.shotTimer > 0 && !isDirectionalGridAttackKind(unit.kind))
+      .map((unit) => battleEffectKey("shot", unit.id)),
+    ...battle.enemies
+      .filter((enemy) => enemy.kind === "dingdong" && enemy.skillTimer > 0)
+      .map((enemy) => battleEffectKey("enemy-skill", enemy.id)),
+  ];
+}
+
+/**
+ * 下层特效逐实例延迟出现；是否存活始终由上层共用的 battle 状态决定，
+ * 因此下层只会缩短可见时长，不会晚于上层消失。
+ */
+function useDelayedEffectKeys(
+  activeKeys: readonly string[],
+  delayMs: number,
+  playbackRate: number,
+) {
+  const signature = activeKeys.join("|");
+  const pendingDelayMsRef = useRef(new Map<string, number>());
+  const [revealedKeys, setRevealedKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const activeKeySet = useMemo(
+    () => new Set(signature ? signature.split("|") : []),
+    [signature],
+  );
+
+  useEffect(() => {
+    for (const key of pendingDelayMsRef.current.keys()) {
+      if (!activeKeySet.has(key)) pendingDelayMsRef.current.delete(key);
+    }
+    for (const key of activeKeySet) {
+      if (!revealedKeys.has(key) && !pendingDelayMsRef.current.has(key)) {
+        pendingDelayMsRef.current.set(key, delayMs);
+      }
+    }
+
+    // 异步清理已结束实例，避免 effect 内同步 setState 造成级联渲染。
+    const cleanupTimeout = window.setTimeout(() => {
+      setRevealedKeys((current) => {
+        const next = new Set([...current].filter((key) => activeKeySet.has(key)));
+        return next.size === current.size ? current : next;
+      });
+    }, 0);
+    return () => window.clearTimeout(cleanupTimeout);
+  }, [activeKeySet, delayMs, revealedKeys]);
+
+  // 以逻辑播放倍率消耗 300ms 基准延迟：0 表示暂停，切换倍速会保留已经消耗的逻辑时间。
+  useEffect(() => {
+    if (playbackRate <= 0) return;
+    let previous = performance.now();
+    const timer = window.setInterval(() => {
+      const now = performance.now();
+      const elapsed = (now - previous) * playbackRate;
+      previous = now;
+      const readyKeys: string[] = [];
+
+      for (const [key, remaining] of pendingDelayMsRef.current) {
+        if (!activeKeySet.has(key)) {
+          pendingDelayMsRef.current.delete(key);
+          continue;
+        }
+        const nextRemaining = remaining - elapsed;
+        if (nextRemaining > 0) {
+          pendingDelayMsRef.current.set(key, nextRemaining);
+        } else {
+          pendingDelayMsRef.current.delete(key);
+          readyKeys.push(key);
+        }
+      }
+
+      if (readyKeys.length > 0) {
+        setRevealedKeys((current) => new Set([...current, ...readyKeys]));
+      }
+    }, 16);
+    return () => window.clearInterval(timer);
+  }, [activeKeySet, playbackRate]);
+
+  return useMemo(
+    () => new Set([...revealedKeys].filter((key) => activeKeySet.has(key))),
+    [activeKeySet, revealedKeys],
+  );
+}
+
+/** 当前及今后新增的战斗特效统一从此处渲染，禁止绕过前后双层结构单独挂载。 */
+function BattleEffectLayer({
+  battle,
+  level,
+  position,
+  visibleKeys,
+}: {
+  battle: Battle;
+  level: Level;
+  position: BattleEffectLayerPosition;
+  visibleKeys?: ReadonlySet<string>;
+}) {
+  const effectVisible = (key: string) => position === "front" || visibleKeys?.has(key) === true;
+  const { cols, rows } = level;
+
+  return (
+    <div
+      className={`attack-effect-layer attack-effect-layer-${position}`}
+      data-effect-layer={position}
+      data-effect-copy={position === "front" ? 1 : 2}
+      aria-hidden="true"
+    >
+      {battle.burningTiles.map((fire) => {
+        const effectKey = battleEffectKey("burning", fire.x, fire.y);
+        return effectVisible(effectKey) ? (
+          <span
+            key={effectKey}
+            className="burning-tile-effect"
+            style={{
+              left: `${worldLeftPercent(fire.x, cols)}%`,
+              top: `${worldTopPercent(fire.y, rows)}%`,
+              zIndex: battleEffectLayer(fire.y, rows, position),
+            }}
+          />
+        ) : null;
+      })}
+      {battle.molotovs.map((projectile) => {
+        const effectKey = battleEffectKey("molotov", projectile.id);
+        if (!effectVisible(effectKey)) return null;
+        const progress = 1 - projectile.remaining / projectile.duration;
+        const x = projectile.fromX + (projectile.toX - projectile.fromX) * progress;
+        const y = projectile.fromY + (projectile.toY - projectile.fromY) * progress;
+        const visualY = y + Math.sin(Math.PI * progress) * 0.72;
+        return (
+          <span
+            key={effectKey}
+            className="molotov-projectile"
+            style={{
+              left: `${worldLeftPercent(x, cols)}%`,
+              top: `${worldTopPercent(visualY, rows)}%`,
+              zIndex: battleEffectLayer(visualY, rows, position),
+            }}
+          >
+            <i />
+          </span>
+        );
+      })}
+      {battle.candies.map((candy) => {
+        const effectKey = battleEffectKey("candy", candy.id);
+        return effectVisible(effectKey) ? (
+          <span
+            key={effectKey}
+            className="candy-projectile"
+            style={{
+              left: `${worldLeftPercent(candy.x, cols)}%`,
+              top: `${worldTopPercent(candy.y, rows)}%`,
+              zIndex: battleEffectLayer(candy.y, rows, position),
+            }}
+          />
+        ) : null;
+      })}
+      {battle.heals.map((heal) => {
+        const effectKey = battleEffectKey("heal", heal.id);
+        if (!effectVisible(effectKey)) return null;
+        const progress = 1 - heal.remaining / heal.duration;
+        const x = heal.fromX + (heal.toX - heal.fromX) * progress;
+        const y = heal.fromY + (heal.toY - heal.fromY) * progress;
+        const visualY = y + Math.sin(Math.PI * progress) * 0.18;
+        return (
+          <span
+            key={effectKey}
+            className="heal-projectile"
+            style={{
+              left: `${worldLeftPercent(x, cols)}%`,
+              top: `${worldTopPercent(visualY, rows)}%`,
+              zIndex: battleEffectLayer(visualY, rows, position),
+            }}
+          />
+        );
+      })}
+      {battle.kimchiProjectiles.map((projectile) => {
+        const effectKey = battleEffectKey("kimchi", projectile.id);
+        if (!effectVisible(effectKey)) return null;
+        const progress = 1 - projectile.remaining / projectile.duration;
+        const x = projectile.fromX + (projectile.toX - projectile.fromX) * progress;
+        const y = projectile.fromY + (projectile.toY - projectile.fromY) * progress;
+        const visualY = y + Math.sin(Math.PI * progress) * 0.34;
+        return (
+          <span
+            key={effectKey}
+            className="paocai-projectile"
+            data-progress={progress.toFixed(3)}
+            style={{
+              left: `${worldLeftPercent(x, cols)}%`,
+              top: `${worldTopPercent(visualY, rows)}%`,
+              zIndex: battleEffectLayer(visualY, rows, position),
+              transform: `translate(-50%, -50%) rotate(${progress * 360}deg)`,
+            }}
+          />
+        );
+      })}
+      {battle.skillStrikes.map((strike) => {
+        const effectKey = battleEffectKey("skill-strike", strike.id);
+        return effectVisible(effectKey) ? (
+          <span
+            key={effectKey}
+            className="skill-lightning"
+            data-lock-x={strike.x.toFixed(2)}
+            data-lock-y={strike.y.toFixed(2)}
+            data-radius={strike.radius}
+            style={{
+              left: `${worldLeftPercent(strike.x, cols)}%`,
+              top: `calc(${worldTopPercent(strike.y, rows)}% + ${LIGHTNING_VISUAL_OFFSET_PX}px)`,
+              zIndex: battleEffectLayer(strike.y, rows, position),
+              "--skill-strike-diameter": `calc(var(--battle-grid-cell) * ${strike.radius * 2})`,
+            } as CSSProperties}
+          >
+            <b className="skill-lightning-ground" />
+            <i />
+          </span>
+        ) : null;
+      })}
+      {battle.units
+        .filter((unit) => unit.shotTimer > 0 && !isDirectionalGridAttackKind(unit.kind))
+        .map((unit) => {
+          const effectKey = battleEffectKey("shot", unit.id);
+          if (!effectVisible(effectKey)) return null;
+          const startX = unit.x;
+          const startY = unit.y + (unit.kind === "tower" ? 0.32 : 0);
+          const targetX = unit.shotX;
+          const targetY = unit.shotY;
+          const dx = targetX - startX;
+          const dy = targetY - startY;
+          const mainSegment = planarSegment(dx, -dy);
+          const hasSplashTrace =
+            unit.kind === "tower" &&
+            unit.level >= 2 &&
+            unit.splashShotX !== null &&
+            unit.splashShotY !== null;
+          const splashTargetX = unit.splashShotX ?? unit.shotX;
+          const splashTargetY = unit.splashShotY ?? unit.shotY;
+          const splashDx = splashTargetX - targetX;
+          const splashDy = splashTargetY - targetY;
+          const splashSegment = planarSegment(splashDx, -splashDy);
+          return (
+            <Fragment key={effectKey}>
+              <span
+                className={`attack-trace trace-${unit.kind} ${unit.level >= 3 ? "trace-storm" : ""}`}
+                style={{
+                  left: `${worldLeftPercent(startX, cols)}%`,
+                  top: `${worldTopPercent(startY, rows)}%`,
+                  width: `${(mainSegment.length * 100) / cols}%`,
+                  transform: mainSegment.transform,
+                  zIndex: battleEffectLayer(unit.y, rows, position),
+                }}
+              >
+                <i />
+                {unit.kind === "tower" && unit.level >= 3 ? (
+                  <>
+                    <b className="storm-glow" />
+                    <b className="storm-bolt storm-main" />
+                    <b className="storm-bolt storm-fork-a" />
+                    <b className="storm-bolt storm-fork-b" />
+                    <b className="storm-bolt storm-fork-c" />
+                  </>
+                ) : unit.kind === "tower" ? (
+                  <>
+                    <b className="lightning-bolt lightning-main" />
+                    <b className="lightning-bolt lightning-secondary" />
+                  </>
+                ) : null}
+              </span>
+              {hasSplashTrace && (
+                <span
+                  className="attack-trace trace-tower trace-tower-splash"
+                  style={{
+                    left: `${worldLeftPercent(targetX, cols)}%`,
+                    top: `${worldTopPercent(targetY, rows)}%`,
+                    width: `${(splashSegment.length * 100) / cols}%`,
+                    transform: splashSegment.transform,
+                    zIndex: battleEffectLayer(targetY, rows, position),
+                  }}
+                >
+                  <i />
+                  <b className="lightning-bolt lightning-main" />
+                  <b className="lightning-bolt lightning-secondary" />
+                </span>
+              )}
+            </Fragment>
+          );
+        })}
+      {battle.enemies
+        .filter((enemy) => enemy.kind === "dingdong" && enemy.skillTimer > 0)
+        .map((enemy) => {
+          const effectKey = battleEffectKey("enemy-skill", enemy.id);
+          if (!effectVisible(effectKey)) return null;
+          const pos = pointAt(enemyPath(level, enemy), enemy.progress);
+          return (
+            <span
+              key={effectKey}
+              className="enemy-skill-effect"
+              style={{
+                left: `${worldLeftPercent(pos.x, cols)}%`,
+                top: `${worldTopPercent(pos.y, rows)}%`,
+                zIndex: battleEffectLayer(pos.y, rows, position),
+              }}
+            >
+              <span className="kangaroo-strike-phantom">
+                <i />
+                <b>袋鼠击</b>
+              </span>
+            </span>
+          );
+        })}
+    </div>
   );
 }
 
@@ -1372,11 +2298,11 @@ function GameMap({
   pendingDeployment,
   dragCell,
   placementEnabled,
+  animationPlaybackRate,
   guardianPlaying,
+  skillPanel,
   onTileClick,
   onBlueGateClick,
-  onConfirmDeployment,
-  onCancelDeployment,
 }: {
   level: Level;
   battle: Battle;
@@ -1385,64 +2311,294 @@ function GameMap({
   pendingDeployment: PendingDeployment | null;
   dragCell: DragCell | null;
   placementEnabled: boolean;
+  animationPlaybackRate: number;
   guardianPlaying: boolean;
+  skillPanel: ReactNode;
   onTileClick: (x: number, y: number) => void;
   onBlueGateClick: () => void;
-  onConfirmDeployment: () => void;
-  onCancelDeployment: () => void;
 }) {
   const pathSet = useMemo(
-    () => new Set(level.waves.flatMap((wave) => wave.path.map(([x, y]) => keyOf(x, y)))),
+    () => new Set(level.waves.flatMap((wave) =>
+      wave.routes.flatMap((route) => route.path.map(([x, y]) => keyOf(x, y))),
+    )),
     [level],
   );
   const startSet = useMemo(
-    () => new Set(level.waves.map((wave) => keyOf(wave.path[0][0], wave.path[0][1]))),
+    () => new Set(level.waves.flatMap((wave) =>
+      wave.routes.map((route) => keyOf(route.path[0][0], route.path[0][1])),
+    )),
     [level],
   );
   const endSet = useMemo(
-    () => new Set(level.waves.map((wave) => {
-      const end = wave.path[wave.path.length - 1];
+    () => new Set(level.waves.flatMap((wave) => wave.routes.map((route) => {
+      const end = route.path[route.path.length - 1];
       return keyOf(end[0], end[1]);
-    })),
+    }))),
     [level],
   );
-  const previewPath = level.waves[battle.currentWave]?.path ?? level.waves[0].path;
+  const previewPaths = (level.waves[battle.currentWave] ?? level.waves[0]).routes.map(
+    (route) => route.path,
+  );
   const focusedUnit = battle.units.find((unit) => unit.id === selectedUnit);
-  const rangeFocus = pendingDeployment
-    ? pendingDeployment
-    : focusedUnit
-      ? { kind: focusedUnit.kind, x: focusedUnit.x, y: focusedUnit.y }
-      : null;
-  const rangeLevel: UnitLevel = pendingDeployment ? 1 : focusedUnit?.level ?? 1;
-  const rangeStats = rangeFocus ? unitStats(rangeFocus.kind, rangeLevel) : null;
-  // 精灵奶妈预部署：形状范围预览锚点（拖拽时跟随拖拽格，放下后跟随待部署格）
-  const elfPreviewAnchor =
+  const towerRangeAnchor =
+    pendingDeployment?.kind === "tower"
+      ? { x: pendingDeployment.x, y: pendingDeployment.y, mode: "pending" as const }
+      : dragCell && selectedKind === "tower"
+        ? { x: dragCell.x, y: dragCell.y, mode: "drag" as const }
+        : focusedUnit?.kind === "tower"
+          ? { x: focusedUnit.x, y: focusedUnit.y, mode: "selected" as const }
+          : null;
+  // 精灵治疗范围统一锚点：预部署时跟随落点，已部署时跟随当前选中的奶妈。
+  const elfRangeAnchor =
     pendingDeployment?.kind === "elf"
       ? {
           x: pendingDeployment.x,
           y: pendingDeployment.y,
           direction: pendingDeployment.direction,
+          mode: "pending" as const,
         }
       : dragCell && selectedKind === "elf"
-        ? { x: dragCell.x, y: dragCell.y, direction: null }
-        : null;
+        ? {
+            x: dragCell.x,
+            y: dragCell.y,
+            direction: null,
+            mode: "drag" as const,
+          }
+        : focusedUnit?.kind === "elf"
+          ? {
+              x: focusedUnit.x,
+              y: focusedUnit.y,
+              direction: focusedUnit.direction,
+              mode: "selected" as const,
+            }
+          : null;
+  const directionalGridRangeAnchor =
+    pendingDeployment && isDirectionalGridAttackKind(pendingDeployment.kind)
+      ? {
+          kind: pendingDeployment.kind,
+          x: pendingDeployment.x,
+          y: pendingDeployment.y,
+          direction: pendingDeployment.direction,
+          mode: "pending" as const,
+        }
+      : dragCell && selectedKind && isDirectionalGridAttackKind(selectedKind)
+        ? {
+            kind: selectedKind,
+            x: dragCell.x,
+            y: dragCell.y,
+            direction: null,
+            mode: "drag" as const,
+          }
+        : focusedUnit && isDirectionalGridAttackKind(focusedUnit.kind)
+          ? {
+              kind: focusedUnit.kind,
+              x: focusedUnit.x,
+              y: focusedUnit.y,
+              direction: focusedUnit.direction,
+              mode: "selected" as const,
+            }
+          : null;
+  const blockedEnemyOffsets = useMemo(() => blockedEnemyOffsetMap(battle.enemies), [battle.enemies]);
+  const activeEffectKeys = activeBattleEffectKeys(battle);
+  const delayedBackEffectKeys = useDelayedEffectKeys(
+    activeEffectKeys,
+    BATTLE_EFFECT_BACK_DELAY_MS,
+    animationPlaybackRate,
+  );
+  const mapFrameRef = useRef<HTMLDivElement | null>(null);
+  const mapPanLayerRef = useRef<HTMLDivElement | null>(null);
+  const mapPanRef = useRef({ x: 0, y: 0 });
+  const mapJoystickRef = useRef<HTMLButtonElement | null>(null);
+  const mapJoystickPointerRef = useRef<number | null>(null);
+  const mapJoystickVectorRef = useRef({ x: 0, y: 0 });
+  const mapJoystickFrameRef = useRef<number | null>(null);
+  const mapJoystickPreviousTimeRef = useRef(0);
+  const [mapPan, setMapPan] = useState({ x: 0, y: 0 });
+  const [mapJoystickVector, setMapJoystickVector] = useState({ x: 0, y: 0 });
+  const [mapJoystickActive, setMapJoystickActive] = useState(false);
+  const mapBoundaryCols = level.cols + MAP_BOUNDARY_CELL_COUNT * 2;
+  const mapBoundaryRows = level.rows + MAP_BOUNDARY_CELL_COUNT * 2;
+  const mapCanPan =
+    mapBoundaryCols > Math.min(level.cols, BATTLE_VIEWPORT_COLS) ||
+    mapBoundaryRows > Math.min(level.rows, BATTLE_VIEWPORT_ROWS);
+
+  const clampMapPan = useCallback((x: number, y: number) => {
+    const frame = mapFrameRef.current;
+    const layer = mapPanLayerRef.current;
+    if (!frame || !layer) return { x: 0, y: 0 };
+    return {
+      x: Math.max(Math.min(0, frame.clientWidth - layer.offsetWidth), Math.min(0, x)),
+      y: Math.max(Math.min(0, frame.clientHeight - layer.offsetHeight), Math.min(0, y)),
+    };
+  }, []);
+
+  const commitMapPan = useCallback((x: number, y: number) => {
+    const next = clampMapPan(x, y);
+    if (next.x === mapPanRef.current.x && next.y === mapPanRef.current.y) return;
+    mapPanRef.current = next;
+    setMapPan(next);
+  }, [clampMapPan]);
+
+  const stopMapJoystick = useCallback(() => {
+    mapJoystickPointerRef.current = null;
+    mapJoystickVectorRef.current = { x: 0, y: 0 };
+    setMapJoystickVector({ x: 0, y: 0 });
+    setMapJoystickActive(false);
+    if (mapJoystickFrameRef.current !== null) {
+      window.cancelAnimationFrame(mapJoystickFrameRef.current);
+      mapJoystickFrameRef.current = null;
+    }
+  }, []);
+
+  // 默认对齐可玩区域左下角；一格宽的界外环藏在观察窗四周，移动镜头至边缘时才会出现。
+  useLayoutEffect(() => {
+    const frame = mapFrameRef.current;
+    const layer = mapPanLayerRef.current;
+    if (!frame || !layer) return;
+    stopMapJoystick();
+    commitMapPan(
+      -MAP_BOUNDARY_SIZE_PX,
+      frame.clientHeight - layer.offsetHeight + MAP_BOUNDARY_SIZE_PX,
+    );
+  }, [commitMapPan, level.id, level.cols, level.rows, stopMapJoystick]);
+
+  useEffect(() => {
+    const onResize = () => commitMapPan(mapPanRef.current.x, mapPanRef.current.y);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [commitMapPan]);
+
+  useEffect(() => () => stopMapJoystick(), [stopMapJoystick]);
+
+  const updateMapJoystickVector = (clientX: number, clientY: number) => {
+    const joystick = mapJoystickRef.current;
+    if (!joystick) return;
+    const rect = joystick.getBoundingClientRect();
+    const rawX = (clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+    const rawY = (clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+    const magnitude = Math.hypot(rawX, rawY);
+    const scale = magnitude > 1 ? 1 / magnitude : 1;
+    const next = { x: rawX * scale, y: rawY * scale };
+    mapJoystickVectorRef.current = next;
+    setMapJoystickVector(next);
+  };
+
+  const startMapJoystickLoop = () => {
+    if (mapJoystickFrameRef.current !== null) return;
+    mapJoystickPreviousTimeRef.current = window.performance.now();
+    const tick = (now: number) => {
+      const elapsedSeconds = Math.min(
+        0.05,
+        (now - mapJoystickPreviousTimeRef.current) / 1000,
+      );
+      mapJoystickPreviousTimeRef.current = now;
+      const vector = mapJoystickVectorRef.current;
+      commitMapPan(
+        mapPanRef.current.x - vector.x * MAP_JOYSTICK_PAN_SPEED_PX_PER_SECOND * elapsedSeconds,
+        mapPanRef.current.y - vector.y * MAP_JOYSTICK_PAN_SPEED_PX_PER_SECOND * elapsedSeconds,
+      );
+      if (mapJoystickPointerRef.current !== null) {
+        mapJoystickFrameRef.current = window.requestAnimationFrame(tick);
+      } else {
+        mapJoystickFrameRef.current = null;
+      }
+    };
+    mapJoystickFrameRef.current = window.requestAnimationFrame(tick);
+  };
+
+  const beginMapJoystick = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!mapCanPan || (event.pointerType === "mouse" && event.button !== 0)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    mapJoystickPointerRef.current = event.pointerId;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setMapJoystickActive(true);
+    updateMapJoystickVector(event.clientX, event.clientY);
+    startMapJoystickLoop();
+  };
+
+  const moveMapJoystick = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (mapJoystickPointerRef.current !== event.pointerId) return;
+    event.preventDefault();
+    event.stopPropagation();
+    updateMapJoystickVector(event.clientX, event.clientY);
+  };
+
+  const endMapJoystick = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (mapJoystickPointerRef.current !== event.pointerId) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    stopMapJoystick();
+  };
+
+  const moveMapWithKeyboard = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    const keyboardPanByKey: Partial<Record<string, { x: number; y: number }>> = {
+      ArrowLeft: { x: BATTLE_GRID_CELL_PX, y: 0 },
+      ArrowRight: { x: -BATTLE_GRID_CELL_PX, y: 0 },
+      ArrowUp: { x: 0, y: BATTLE_GRID_CELL_PX },
+      ArrowDown: { x: 0, y: -BATTLE_GRID_CELL_PX },
+    };
+    const delta = keyboardPanByKey[event.key];
+    if (delta) {
+      event.preventDefault();
+      event.stopPropagation();
+      commitMapPan(mapPanRef.current.x + delta.x, mapPanRef.current.y + delta.y);
+    }
+  };
 
   return (
-    <div className={`map-frame ${selectedKind && placementEnabled ? "deploying" : ""}`}>
-      <div className="map-corner map-corner-a" />
-      <div className="map-corner map-corner-b" />
-      <div className="battle-map">
-        {Array.from({ length: COLS * ROWS }, (_, index) => {
-          const x = index % COLS;
-          const y = Math.floor(index / COLS);
+    <div
+      ref={mapFrameRef}
+      className={`map-frame ${selectedKind && placementEnabled ? "deploying" : ""}`}
+      data-map-can-pan={mapCanPan || undefined}
+    >
+      <div
+        ref={mapPanLayerRef}
+        className="map-pan-layer"
+        data-pan-x={Math.round(mapPan.x)}
+        data-pan-y={Math.round(mapPan.y)}
+        style={{ transform: `translate3d(${mapPan.x}px, ${mapPan.y}px, 0)` }}
+      >
+      <div className="map-boundary-ring" aria-hidden="true">
+        {Array.from({ length: mapBoundaryCols * mapBoundaryRows }, (_, index) => {
+          const column = index % mapBoundaryCols;
+          const screenRow = Math.floor(index / mapBoundaryCols);
+          const isBoundary =
+            column === 0 ||
+            column === mapBoundaryCols - 1 ||
+            screenRow === 0 ||
+            screenRow === mapBoundaryRows - 1;
+          if (!isBoundary) return null;
+          return (
+            <span
+              key={`map-boundary-${column}-${screenRow}`}
+              className="map-boundary-cell"
+              data-boundary-x={column - MAP_BOUNDARY_CELL_COUNT}
+              data-boundary-y={level.rows - screenRow}
+              style={{ gridColumn: column + 1, gridRow: screenRow + 1 }}
+            />
+          );
+        })}
+      </div>
+      <div className="map-world">
+        <div className="map-corner map-corner-a" />
+        <div className="map-corner map-corner-b" />
+        <div className="battle-map">
+        {Array.from({ length: level.cols * level.rows }, (_, index) => {
+          const x = index % level.cols;
+          const y = level.rows - 1 - Math.floor(index / level.cols);
           const key = keyOf(x, y);
+          const isSea = level.sea.has(key);
           const isHigh = level.high.has(key);
           const isPath = pathSet.has(key);
           const isStart = startSet.has(key);
           const isEnd = endSet.has(key);
           const unit = battle.units.find((item) => item.x === x && item.y === y);
           const valid = selectedKind && placementEnabled
-            ? !unit && !isStart && !isEnd && (selectedKind === "tower" ? isHigh : !isHigh)
+            ? isValidPlacement(level, battle, selectedKind, x, y, maxDeployments)
             : false;
           const isDragCell = dragCell?.x === x && dragCell?.y === y;
           const isPendingCell = pendingDeployment?.x === x && pendingDeployment?.y === y;
@@ -1451,7 +2607,7 @@ function GameMap({
               key={key}
               data-grid-x={x}
               data-grid-y={y}
-              className={`map-tile ${isHigh ? "tile-high" : "tile-low"} ${
+              className={`map-tile ${isSea ? "tile-sea" : isHigh ? "tile-high" : "tile-low"} ${
                 isPath ? "tile-path" : ""
               } ${isStart ? "tile-red-gate" : ""} ${isEnd ? "tile-blue-gate" : ""} ${
                 valid ? "tile-valid" : ""
@@ -1461,8 +2617,8 @@ function GameMap({
               onClick={() => (isEnd ? onBlueGateClick() : onTileClick(x, y))}
               aria-label={isEnd
                 ? "蓝门防守点，爱音唐笑，点击播放语音"
-                : `第 ${y + 1} 行第 ${x + 1} 列，${
-                    isHigh ? "高台" : "低地"
+                : `坐标 (${x}, ${y})，${
+                    isSea ? "海面障碍" : isHigh ? "高台" : "低地"
                   }${unit ? `，已部署${UNIT_DATA[unit.kind].name}` : ""}`}
             >
               <span className="tile-grid-mark" />
@@ -1483,7 +2639,7 @@ function GameMap({
 
         {battle.routePreview !== null && (
           <div className="route-preview-layer" aria-hidden="true">
-            {previewPath.map(([x, y], index) => {
+            {previewPaths.flatMap((previewPath, routeIndex) => previewPath.map(([x, y], index) => {
               const cursor = battle.routePreview! * (previewPath.length - 1);
               const trailDistance = cursor - index;
               const opacity = trailDistance < -0.8 || trailDistance > 4.5
@@ -1493,47 +2649,73 @@ function GameMap({
                   : 0.16 + 0.74 * (1 - trailDistance / 4.5);
               return (
                 <span
-                  key={`route-preview-${battle.currentWave}-${index}`}
+                  key={`route-preview-${battle.currentWave}-${routeIndex}-${index}`}
                   className={`route-preview-cell ${Math.abs(trailDistance) < 0.58 ? "route-preview-head" : ""}`}
                   style={{
-                    left: `${((x + 0.5) / COLS) * 100}%`,
-                    top: `${((y + 0.5) / ROWS) * 100}%`,
+                    left: `${worldLeftPercent(x, level.cols)}%`,
+                    top: `${worldTopPercent(y, level.rows)}%`,
                     opacity: Math.max(0, opacity),
                   }}
                 />
               );
-            })}
+            }))}
           </div>
         )}
 
-        {rangeFocus && rangeStats && rangeFocus.kind !== "elf" && (
-          <div
-            className={`attack-range range-${rangeFocus.kind} ${pendingDeployment ? "range-pending" : ""}`}
-            style={{
-              left: `${((rangeFocus.x + 0.5) / COLS) * 100}%`,
-              top: `${((rangeFocus.y + 0.5) / ROWS) * 100}%`,
-              width: `${(rangeStats.range * 2 * 100) / COLS}%`,
-              height: `${(rangeStats.range * 2 * 100) / ROWS}%`,
-            }}
-            aria-hidden="true"
-          >
-            <span>攻击范围 · {rangeStats.range.toFixed(1)}</span>
-          </div>
-        )}
+        {towerRangeAnchor &&
+          TOWER_ATTACK_RANGE.map(([xOffset, yOffset], index) => {
+            const x = towerRangeAnchor.x + xOffset;
+            const y = towerRangeAnchor.y + yOffset;
+            if (x < 0 || x >= level.cols || y < 0 || y >= level.rows) return null;
+            return (
+              <span
+                key={`tower-attack-shape-${index}`}
+                className={`skill-range-preview-cell skill-range-preview-${towerRangeAnchor.mode} tower-attack-shape-cell tower-attack-shape-${towerRangeAnchor.mode}`}
+                data-range-mode={towerRangeAnchor.mode}
+                style={{
+                  left: `${worldLeftPercent(x, level.cols)}%`,
+                  top: `${worldTopPercent(y, level.rows)}%`,
+                }}
+                aria-hidden="true"
+              />
+            );
+          })}
 
-        {elfPreviewAnchor &&
-          healRangeFor(elfPreviewAnchor.direction).map(([rr, cc], index) => {
-            const x = elfPreviewAnchor.x + cc;
-            const y = elfPreviewAnchor.y + rr;
-            if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return null;
+        {directionalGridRangeAnchor &&
+          directionalGridAttackRangeFor(
+            directionalGridRangeAnchor.kind,
+            directionalGridRangeAnchor.direction,
+          ).map(([xOffset, yOffset], index) => {
+            const x = directionalGridRangeAnchor.x + xOffset;
+            const y = directionalGridRangeAnchor.y + yOffset;
+            if (x < 0 || x >= level.cols || y < 0 || y >= level.rows) return null;
+            return (
+              <span
+                key={`${directionalGridRangeAnchor.kind}-attack-shape-${index}`}
+                className={`skill-range-preview-cell skill-range-preview-${directionalGridRangeAnchor.mode} melee-attack-shape-cell melee-attack-shape-${directionalGridRangeAnchor.mode}`}
+                data-range-mode={directionalGridRangeAnchor.mode}
+                style={{
+                  left: `${worldLeftPercent(x, level.cols)}%`,
+                  top: `${worldTopPercent(y, level.rows)}%`,
+                }}
+                aria-hidden="true"
+              />
+            );
+          })}
+
+        {elfRangeAnchor &&
+          healRangeFor(elfRangeAnchor.direction).map(([xOffset, yOffset], index) => {
+            const x = elfRangeAnchor.x + xOffset;
+            const y = elfRangeAnchor.y + yOffset;
+            if (x < 0 || x >= level.cols || y < 0 || y >= level.rows) return null;
             return (
               <span
                 key={`elf-heal-shape-${index}`}
-                className="elf-heal-shape-cell"
+                className={`skill-range-preview-cell skill-range-preview-${elfRangeAnchor.mode} elf-heal-shape-cell elf-heal-shape-${elfRangeAnchor.mode}`}
+                data-range-mode={elfRangeAnchor.mode}
                 style={{
-                  left: `${((x + 0.5) / COLS) * 100}%`,
-                  top: `${((y + 0.5) / ROWS) * 100}%`,
-                  zIndex: BATTLE_LAYERS.map + Math.round(y) * ROW_Z_STEP,
+                  left: `${worldLeftPercent(x, level.cols)}%`,
+                  top: `${worldTopPercent(y, level.rows)}%`,
                 }}
                 aria-hidden="true"
               />
@@ -1544,254 +2726,53 @@ function GameMap({
           <>
             <div
               className={`pending-unit-marker pending-${pendingDeployment.kind}`}
+              data-facing={pendingDeployment.direction ?? "front"}
               style={{
-                left: `${((pendingDeployment.x + 0.5) / COLS) * 100}%`,
-                top: `${((pendingDeployment.y + 0.5) / ROWS) * 100}%`,
+                left: `${worldLeftPercent(pendingDeployment.x, level.cols)}%`,
+                top: `${worldTopPercent(pendingDeployment.y, level.rows)}%`,
               }}
               aria-hidden="true"
             >
               <i
                 className="pending-tachie"
-                style={{
-                  backgroundImage: `url("${tachieFor(pendingDeployment.kind, pendingDeployment.direction)}")`,
-                }}
+                style={directionalTachieStyle(pendingDeployment.kind, pendingDeployment.direction)}
               />
-              <small>
-                {UNIT_DATA[pendingDeployment.kind].tachie_left !== null
-                  ? "待确认 · 移动鼠标调整朝向"
-                  : "待确认"}
-              </small>
-            </div>
-            <div className="pending-deploy-panel" role="dialog" aria-label="确认部署">
-              <span>DEPLOYMENT PREVIEW</span>
-              <strong>{UNIT_DATA[pendingDeployment.kind].name}</strong>
-              <p>
-                HP {unitStats(pendingDeployment.kind).maxHp} · ATK {unitStats(pendingDeployment.kind).damage} ·
-                阻挡 {unitStats(pendingDeployment.kind).block}
-              </p>
-              <div>
-                <button onClick={onCancelDeployment}>取消</button>
-                <button onClick={onConfirmDeployment}>确认部署 · {UNIT_DATA[pendingDeployment.kind].cost} DP</button>
-              </div>
             </div>
           </>
         )}
 
-        <div className="attack-effect-layer" aria-hidden="true">
-          {battle.units
-            .filter((unit) => {
-              const upgradeCost = unitStats(unit.kind, unit.level).upgradeCost;
-              return upgradeCost !== null && battle.money >= upgradeCost;
-            })
-            .map((unit) => (
-              <span
-                key={`upgrade-prompt-${unit.id}`}
-                className="unit-upgrade-prompt"
-                style={{
-                  left: `${((unit.x + 0.93) / COLS) * 100}%`,
-                  top: `${((unit.y + 0.47) / ROWS) * 100}%`,
-                  zIndex: BATTLE_LAYERS.effects + unit.y * ROW_Z_STEP,
-                }}
-              />
-            ))}
-          {battle.burningTiles.map((fire) => (
-            <span
-              key={`burning-tile-${fire.x}-${fire.y}`}
-              className="burning-tile-effect"
-              style={{
-                left: `${((fire.x + 0.5) / COLS) * 100}%`,
-                top: `${((fire.y + 0.5) / ROWS) * 100}%`,
-                zIndex: BATTLE_LAYERS.effects + fire.y * ROW_Z_STEP,
-              }}
-            />
-          ))}
-          {battle.molotovs.map((projectile) => {
-            const progress = 1 - projectile.remaining / projectile.duration;
-            const x = projectile.fromX + (projectile.toX - projectile.fromX) * progress;
-            const y = projectile.fromY + (projectile.toY - projectile.fromY) * progress
-              - Math.sin(Math.PI * progress) * 1.15;
-            return (
-              <span
-                key={`molotov-${projectile.id}`}
-                className="molotov-projectile"
-                style={{
-                  left: `${(x / COLS) * 100}%`,
-                  top: `${(y / ROWS) * 100}%`,
-                  zIndex: BATTLE_LAYERS.effects + Math.round(y) * ROW_Z_STEP,
-                }}
-              >
-                <i />
-              </span>
-            );
-          })}
-          {battle.candies.map((candy) => (
-            <span
-              key={`candy-${candy.id}`}
-              className="candy-projectile"
-              style={{
-                left: `${(candy.x / COLS) * 100}%`,
-                top: `${(candy.y / ROWS) * 100}%`,
-                zIndex: BATTLE_LAYERS.effects + Math.round(candy.y) * ROW_Z_STEP,
-              }}
-            />
-          ))}
-          {battle.heals.map((heal) => {
-            const progress = 1 - heal.remaining / heal.duration;
-            const x = heal.fromX + (heal.toX - heal.fromX) * progress;
-            const y = heal.fromY + (heal.toY - heal.fromY) * progress;
-            return (
-              <span
-                key={`heal-${heal.id}`}
-                className="heal-projectile"
-                style={{
-                  left: `${(x / COLS) * 100}%`,
-                  top: `${(y / ROWS) * 100}%`,
-                  zIndex: BATTLE_LAYERS.effects + Math.round(y) * ROW_Z_STEP,
-                }}
-              />
-            );
-          })}
-          {battle.skillStrikes
-            .filter((strike) => strike.flash > 0)
-            .map((strike) => (
-              <span
-                key={`skill-strike-${strike.id}-${strike.fired}`}
-                className="skill-lightning"
-                style={{
-                  left: `${((strike.x + 0.5) / COLS) * 100}%`,
-                  top: `${((strike.y + 0.5) / ROWS) * 100}%`,
-                  zIndex: BATTLE_LAYERS.effects + Math.round(strike.y) * ROW_Z_STEP,
-                }}
-              >
-                <i />
-              </span>
-            ))}
-          {battle.enemies
-            .filter((enemy) => enemy.hitDamageTimer > 0)
-            .map((enemy) => {
-              const pos = pointAt(enemyPath(level, enemy), enemy.progress);
-              return (
-                <span
-                  key={`damage-number-${enemy.id}`}
-                  className="damage-number"
-                  style={{
-                    left: `${((pos.x + 0.5) / COLS) * 100}%`,
-                    top: `${((pos.y + 0.12) / ROWS) * 100}%`,
-                    // 后刷新的红字 z 更高，显示在上层
-                    zIndex:
-                      BATTLE_LAYERS.effects +
-                      Math.round(pos.y) * ROW_Z_STEP +
-                      Math.round(enemy.hitDamageTimer * 1000),
-                  }}
-                >
-                  -{enemy.hitDamage} HP
-                </span>
-              );
-            })}
-          {battle.units
-            .filter((unit) => unit.shotTimer > 0)
-            .map((unit) => {
-              const startX = unit.x + 0.5;
-              const startY = unit.y + (unit.kind === "tower" ? 0.18 : 0.5);
-              const targetX = unit.shotX + 0.5;
-              const targetY = unit.shotY + 0.5;
-              const dx = targetX - startX;
-              const dy = targetY - startY;
-              const distance = Math.hypot(dx, dy);
-              const hasSplashTrace =
-                unit.kind === "tower" &&
-                unit.level >= 2 &&
-                unit.splashShotX !== null &&
-                unit.splashShotY !== null;
-              const splashTargetX = (unit.splashShotX ?? unit.shotX) + 0.5;
-              const splashTargetY = (unit.splashShotY ?? unit.shotY) + 0.5;
-              const splashDx = splashTargetX - targetX;
-              const splashDy = splashTargetY - targetY;
-              const splashDistance = Math.hypot(splashDx, splashDy);
-              return (
-                <Fragment key={`shot-${unit.id}`}>
-                  <span
-                    className={`attack-trace trace-${unit.kind} ${unit.level >= 3 ? "trace-storm" : ""}`}
-                    style={{
-                      left: `${(startX / COLS) * 100}%`,
-                      top: `${(startY / ROWS) * 100}%`,
-                      width: `${(distance * 100) / COLS}%`,
-                      transform: `rotate(${Math.atan2(dy, dx)}rad)`,
-                      zIndex: BATTLE_LAYERS.effects + Math.round(startY) * ROW_Z_STEP,
-                    }}
-                  >
-                    <i />
-                    {unit.kind === "tower" && unit.level >= 3 ? (
-                      <>
-                        <b className="storm-glow" />
-                        <b className="storm-bolt storm-main" />
-                        <b className="storm-bolt storm-fork-a" />
-                        <b className="storm-bolt storm-fork-b" />
-                        <b className="storm-bolt storm-fork-c" />
-                      </>
-                    ) : unit.kind === "tower" ? (
-                      <>
-                        <b className="lightning-bolt lightning-main" />
-                        <b className="lightning-bolt lightning-secondary" />
-                      </>
-                    ) : null}
-                  </span>
-                  {hasSplashTrace && (
-                    <span
-                      className="attack-trace trace-tower trace-tower-splash"
-                      style={{
-                        left: `${(targetX / COLS) * 100}%`,
-                        top: `${(targetY / ROWS) * 100}%`,
-                        width: `${(splashDistance * 100) / COLS}%`,
-                        transform: `rotate(${Math.atan2(splashDy, splashDx)}rad)`,
-                        zIndex: BATTLE_LAYERS.effects + Math.round(targetY) * ROW_Z_STEP,
-                      }}
-                    >
-                      <i />
-                      <b className="lightning-bolt lightning-main" />
-                      <b className="lightning-bolt lightning-secondary" />
-                    </span>
-                  )}
-                </Fragment>
-              );
-            })}
-          {battle.enemies
-            .filter((enemy) => enemy.kind === "dingdong" && enemy.skillTimer > 0)
-            .map((enemy) => {
-              const pos = pointAt(enemyPath(level, enemy), enemy.progress);
-              return (
-                <span
-                  key={`enemy-skill-${enemy.id}`}
-                  className="enemy-skill-effect"
-                  style={{
-                    left: `${((pos.x + 0.5) / COLS) * 100}%`,
-                    top: `${((pos.y + 0.5) / ROWS) * 100}%`,
-                    zIndex: BATTLE_LAYERS.effects + Math.round(pos.y) * ROW_Z_STEP,
-                  }}
-                >
-                  <span className="kangaroo-strike-phantom">
-                    <i />
-                    <b>袋鼠击</b>
-                  </span>
-                </span>
-              );
-            })}
-        </div>
+        <BattleEffectLayer
+          battle={battle}
+          level={level}
+          position="back"
+          visibleKeys={delayedBackEffectKeys}
+        />
 
         <div className="enemy-layer" aria-hidden="true">
           {battle.enemies.map((enemy) => {
             const pos = pointAt(enemyPath(level, enemy), enemy.progress);
+            const facing = enemyFacing(level, enemy);
+            const enemyStats = ENEMY_STATS[enemy.kind];
+            const blockOffset = blockedEnemyOffsets.get(enemy.id) ?? 0;
+            const baseTop = worldTopPercent(pos.y, level.rows);
+            const entityLayer = battleEntityLayer(pos.y, level.rows, "enemy");
             return (
               <span
                 key={enemy.id}
                 className={`enemy enemy-${enemy.variant} enemy-kind-${enemy.kind} ${enemy.attackTimer > 0 ? "enemy-attacking" : ""} ${enemy.skillTimer > 0 ? "enemy-skill-active" : ""}`}
                 data-enemy-kind={enemy.kind}
+                data-character-area={enemyStats.character_area}
+                data-facing={facing}
+                data-world-x={pos.x.toFixed(3)}
+                data-world-y={pos.y.toFixed(3)}
+                data-block-offset={blockOffset}
+                data-block-arrival-order={enemy.blockArrivalOrder}
+                data-terrain-blocked={enemy.terrainBlocked || undefined}
+                data-entity-layer={entityLayer}
                 style={{
-                  left: `${((pos.x + 0.5) / COLS) * 100}%`,
-                  top: `${((pos.y + 0.5) / ROWS) * 100}%`,
-                  zIndex: BATTLE_LAYERS.enemy + Math.round(pos.y) * ROW_Z_STEP,
-                  // z 高度：脚底 z=0 贴地图平面，正值为抬升；translateZ 置于 rotateX 之后，抬升方向朝观察者
-                  transform: `translate(-50%, -56%) rotateX(-55deg) translateZ(${TILT_LIFT + enemy.z}px)`,
+                  left: `${worldLeftPercent(pos.x, level.cols)}%`,
+                  top: blockOffset > 0 ? `calc(${baseTop}% + ${blockOffset}px)` : `${baseTop}%`,
+                  zIndex: entityLayer,
                 }}
               >
                 {enemy.kind === "cowcome" ? (
@@ -1815,15 +2796,17 @@ function GameMap({
                   <i className="shuodedaoli-sprite" />
                 ) : enemy.kind === "shuodedaoli_stone" ? (
                   <i className="shuodedaoli-stone-sprite" />
+                ) : enemy.kind === "lanlao" ? (
+                  <>
+                    <i className="lanlao-shadow" />
+                    <i className="lanlao-sprite" />
+                  </>
                 ) : (
                   <>
                     <i className="enemy-antenna" />
                     <i className="enemy-body"><b /></i>
                   </>
                 )}
-                <span className="enemy-hp">
-                  <i style={{ width: `${Math.max(0, (enemy.hp / enemy.maxHp) * 100)}%` }} />
-                </span>
               </span>
             );
           })}
@@ -1831,80 +2814,202 @@ function GameMap({
 
         <div className="friendly-unit-layer" aria-hidden="true">
           {battle.units.map((unit) => {
-            const unitSkill = UNIT_DATA[unit.kind].skill;
+            const entityLayer = battleEntityLayer(unit.y, level.rows, "friendly");
             return (
               <span
                 key={`friendly-unit-${unit.id}`}
                 className="friendly-unit-slot"
+                data-world-x={unit.x}
+                data-world-y={unit.y}
+                data-entity-layer={entityLayer}
                 style={{
-                  left: `${((unit.x + 0.5) / COLS) * 100}%`,
-                  top: `${((unit.y + 0.5) / ROWS) * 100}%`,
-                  zIndex: BATTLE_LAYERS.friendly + unit.y * ROW_Z_STEP,
-                  // z 高度：脚底 z=0 贴地图平面，正值为抬升；translateZ 置于 rotateX 之后，抬升方向朝观察者
-                  transform: `translate(-50%, -50%) rotateX(-55deg) translateZ(${TILT_LIFT + unit.z}px)`,
+                  left: `${worldLeftPercent(unit.x, level.cols)}%`,
+                  top: `${worldTopPercent(unit.y, level.rows)}%`,
+                  zIndex: entityLayer,
                 }}
               >
                 <span
-                  className={`unit unit-${unit.kind} unit-level-${unit.level} ${unit.shotTimer > 0 ? "unit-firing" : ""} ${
+                  className={`unit unit-${unit.kind} unit-level-${unit.level} ${isDirectionalGridAttackKind(unit.kind) ? "unit-melee" : ""} ${unit.skillActiveTimer > 0 ? "unit-skill-active" : ""} ${unit.shotTimer > 0 ? `unit-firing unit-${unit.attackVisualMode}-firing` : ""} ${
                     unit.hitTimer > 0 ? "unit-hit" : ""
                   } ${unit.healTimer > 0 ? "unit-heal" : ""}`}
+                  data-facing={unit.direction ?? "front"}
                 >
                   {unit.kind === "tower" ? (
                     <>
                       <i
                         className="magnetic-storm-coil"
-                        style={{ backgroundImage: `url("${tachieFor(unit.kind, unit.direction)}")` }}
+                        style={directionalTachieStyle(unit.kind, unit.direction)}
                       />
                       <i className="coil-charge" />
                     </>
                   ) : unit.kind === "elf" ? (
                     <i
                       className="elf-sprite"
-                      style={{ backgroundImage: `url("${tachieFor(unit.kind, unit.direction)}")` }}
+                      style={directionalTachieStyle(unit.kind, unit.direction)}
                     />
-                  ) : (
-                    <>
-                      <i
-                        className="soyo-sprite"
-                        style={{ backgroundImage: `url("${tachieFor(unit.kind, unit.direction)}")` }}
-                      />
-                    </>
-                  )}
-                  <b className="unit-level">{unit.level}</b>
-                  {unitSkill && (
-                    <span className="skill-charge-dots" aria-hidden="true">
-                      {Array.from({ length: unitSkill.maxCharges }).map((_, index) => (
-                        <i
-                          key={index}
-                          className={index < unit.skillCharges ? "charge-filled" : "charge-empty"}
-                        />
-                      ))}
-                    </span>
-                  )}
+                  ) : isDirectionalGridAttackKind(unit.kind) ? (
+                    <i
+                      className={`friendly-melee-sprite ${unit.kind === "soyo" ? "soyo-sprite" : "korea-army-sprite"}`}
+                      style={directionalTachieStyle(unit.kind, unit.direction)}
+                    />
+                  ) : null}
                 </span>
               </span>
             );
           })}
         </div>
 
-        <div className="friendly-hp-layer" aria-hidden="true">
-          {battle.units.map((unit) => (
+        <BattleEffectLayer battle={battle} level={level} position="front" />
+
+      </div>
+      </div>
+      <div className="map-hud-world battle-hud-layer" data-battle-hud="world-overlay" aria-hidden="true">
+        <div className="map-hud-grid">
+          {battle.units.map((unit) => {
+            const unitSkill = UNIT_DATA[unit.kind].skill;
+            const upgradeCost = unitStats(unit.kind, unit.level).upgradeCost;
+            const canUpgrade = upgradeCost !== null && battle.money >= upgradeCost;
+            const attackChargeSkill = unitSkill?.chargeMode === "attack" ? unitSkill : null;
+            const chargeSegmentCount = attackChargeSkill
+              ? attackChargeSkill.hudSegments
+              : unitSkill?.maxCharges ?? 0;
+            const filledChargeSegments =
+              unit.skillActiveTimer > 0 && attackChargeSkill
+                ? // 技能开启期间：技能槽按剩余时间倒计时（每秒掉 1 段，结束时归零）
+                  (unit.skillActiveTimer / attackChargeSkill.duration) *
+                  attackChargeSkill.hudSegments
+                : attackChargeSkill
+                  ? unit.skillAttackProgress *
+                    (attackChargeSkill.hudSegments / attackChargeSkill.attacksPerCharge)
+                  : unit.skillCharges;
+            return (
+              <span
+                key={`battle-hud-unit-${unit.id}`}
+                className="battle-hud battle-hud-anchor battle-hud-friendly"
+                data-battle-hud="friendly-status"
+                data-world-x={unit.x}
+                data-world-y={unit.y}
+                style={{
+                  left: `${worldLeftPercent(unit.x, level.cols)}%`,
+                  top: `${worldTopPercent(unit.y, level.rows)}%`,
+                }}
+              >
+                <span className="friendly-hp battle-hud-item battle-hud-health" data-hud-part="health">
+                  <i style={{ width: `${Math.max(0, (unit.hp / unit.maxHp) * 100)}%` }} />
+                </span>
+                <b className="unit-level battle-hud-item battle-hud-level" data-hud-part="level">
+                  {unit.level}
+                </b>
+                {unitSkill && (
+                  <span
+                    className={`skill-charge-dots battle-hud-item battle-hud-charges ${attackChargeSkill ? "skill-charge-segments" : ""} ${unit.skillActiveTimer > 0 ? "skill-charge-active" : ""}`}
+                    data-hud-part="skill-charges"
+                    data-charge-mode={unitSkill.chargeMode}
+                  >
+                    {Array.from({ length: chargeSegmentCount }).map((_, index) => (
+                      <i
+                        key={index}
+                        className={index < filledChargeSegments ? "charge-filled" : "charge-empty"}
+                      />
+                    ))}
+                  </span>
+                )}
+                {unit.skillNameTimer > 0 && unitSkill && (
+                  <span className="skill-name-label battle-hud-item" data-hud-part="skill-name">
+                    {unitSkill.name}
+                  </span>
+                )}
+                {canUpgrade && (
+                  <i className="unit-upgrade-prompt battle-hud-item battle-hud-upgrade" data-hud-part="upgrade-ready" />
+                )}
+              </span>
+            );
+          })}
+          {battle.enemies.map((enemy) => {
+            const pos = pointAt(enemyPath(level, enemy), enemy.progress);
+            const blockOffset = blockedEnemyOffsets.get(enemy.id) ?? 0;
+            const baseTop = worldTopPercent(pos.y, level.rows);
+            return (
+              <span
+                key={`battle-hud-enemy-${enemy.id}`}
+                className={`battle-hud battle-hud-anchor battle-hud-enemy battle-hud-enemy-${enemy.kind}`}
+                data-battle-hud="enemy-status"
+                data-character-area={ENEMY_STATS[enemy.kind].character_area}
+                data-world-x={pos.x.toFixed(3)}
+                data-world-y={pos.y.toFixed(3)}
+                data-block-offset={blockOffset}
+                data-block-arrival-order={enemy.blockArrivalOrder}
+                data-terrain-blocked={enemy.terrainBlocked || undefined}
+                style={{
+                  left: `${worldLeftPercent(pos.x, level.cols)}%`,
+                  top: blockOffset > 0 ? `calc(${baseTop}% + ${blockOffset}px)` : `${baseTop}%`,
+                }}
+              >
+                <span className="enemy-hp battle-hud-item battle-hud-health" data-hud-part="health">
+                  <i style={{ width: `${Math.max(0, (enemy.hp / enemy.maxHp) * 100)}%` }} />
+                </span>
+                {enemy.hitNumbers.map((hit, index) => (
+                  <span
+                    key={hit.id}
+                    className="damage-number battle-hud-item battle-hud-damage"
+                    data-hud-part="damage"
+                    data-hit-index={index}
+                    style={{ "--hit-stack": index } as CSSProperties}
+                  >
+                    -{Math.round(hit.value)} HP
+                  </span>
+                ))}
+              </span>
+            );
+          })}
+          {pendingDeployment && (
             <span
-              key={`friendly-hp-${unit.id}`}
-              className="friendly-hp"
+              className="battle-hud battle-hud-anchor battle-hud-pending"
+              data-battle-hud="deployment-status"
               style={{
-                left: `${((unit.x + 0.5) / COLS) * 100}%`,
-                top: `${((unit.y + 0.85) / ROWS) * 100}%`,
-                zIndex: BATTLE_LAYERS.effects + unit.y * ROW_Z_STEP,
-                // 血条跟随单位高度；translateZ 置于 rotateX 之后，抬升方向朝观察者
-                transform: `translate(-50%, -50%) rotateX(-55deg) translateZ(${TILT_LIFT + unit.z}px)`,
+                left: `${worldLeftPercent(pendingDeployment.x, level.cols)}%`,
+                top: `${worldTopPercent(pendingDeployment.y, level.rows)}%`,
               }}
             >
-              <i style={{ width: `${Math.max(0, (unit.hp / unit.maxHp) * 100)}%` }} />
+              <small className="battle-hud-item" data-hud-part="deployment-hint">
+                {UNIT_DATA[pendingDeployment.kind].tachie_left !== null
+                  ? "待确认 · 按住当前格拖动调整朝向"
+                  : "待确认"}
+              </small>
             </span>
-          ))}
+          )}
         </div>
       </div>
+      <div className="map-ui-world" data-battle-hud="map-interaction-overlay">
+        <div className="map-ui-grid">{skillPanel}</div>
+      </div>
+      </div>
+      {mapCanPan && (
+        <button
+          ref={mapJoystickRef}
+          type="button"
+          className={`map-pan-control ${mapJoystickActive ? "map-pan-control-active" : ""}`}
+          data-battle-hud="map-pan-control"
+          aria-label="地图移动摇杆；也可使用方向键"
+          onPointerDown={beginMapJoystick}
+          onPointerMove={moveMapJoystick}
+          onPointerUp={endMapJoystick}
+          onPointerCancel={endMapJoystick}
+          onLostPointerCapture={endMapJoystick}
+          onKeyDown={moveMapWithKeyboard}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <span className="map-pan-control-label" aria-hidden="true">MAP</span>
+          <span className="map-pan-control-ring" aria-hidden="true" />
+          <span
+            className="map-pan-control-stick"
+            aria-hidden="true"
+            style={{
+              transform: `translate(-50%, -50%) translate(${mapJoystickVector.x * MAP_JOYSTICK_TRAVEL_PX}px, ${mapJoystickVector.y * MAP_JOYSTICK_TRAVEL_PX}px)`,
+            }}
+          />
+        </button>
+      )}
     </div>
   );
 }
@@ -1915,23 +3020,27 @@ export function Game() {
   const [displayResolution, setDisplayResolution] = useState<DisplayResolution>(initialDisplayResolution);
   const [level, setLevel] = useState<Level>(LEVELS[0]);
   const [difficulty, setDifficulty] = useState<Difficulty>("normal");
+  // 部署上限 = 地图上限 + 难度修正（一般 +1、突袭不变、绝境 -1）
+  const maxDeployments = level.maxDeployments + DIFFICULTY_DEPLOYMENT_MODIFIER[difficulty];
   const [battle, setBattle] = useState<Battle>(() => freshBattle(LEVELS[0]));
   const [selectedKind, setSelectedKind] = useState<UnitKind | null>(null);
   const [selectedUnit, setSelectedUnit] = useState<number | null>(null);
   const [skillPanelOpen, setSkillPanelOpen] = useState(false);
   const skillPanelRef = useRef<HTMLElement | null>(null);
+  const battleScreenRef = useRef<HTMLElement | null>(null);
   const [pendingDeployment, setPendingDeployment] = useState<PendingDeployment | null>(null);
   const [settingsReturnTo, setSettingsReturnTo] = useState<"menu" | "battle">("menu");
   const [briefOpen, setBriefOpen] = useState(true);
   const [draggingKind, setDraggingKind] = useState<UnitKind | null>(null);
   const [dragCell, setDragCell] = useState<DragCell | null>(null);
   const [dragPointer, setDragPointer] = useState<{ x: number; y: number } | null>(null);
-  const [speed, setSpeed] = useState<1 | 2>(1);
+  const [speed, setSpeed] = useState<GameSpeed>(1);
   const [guardianPlaying, setGuardianPlaying] = useState(false);
   const [notice, setNotice] = useState(
-    `初始 ${INITIAL_DP} DP · ×1 每秒恢复 ${(DP_REGEN * GAME_SPEED_UNIT).toFixed(2)} DP · 击杀敌人获得资金`,
+    `初始 ${INITIAL_DP} DP · ×1 每秒恢复 ${DP_REGEN_PER_SECOND.toFixed(2)} DP · 击杀敌人获得资金`,
   );
   const enemyId = useRef(1);
+  const enemyBlockArrivalOrder = useRef(1);
   const unitId = useRef(1);
   const effectId = useRef(1);
   const guardianAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -1940,24 +3049,30 @@ export function Game() {
   const violaPhase2AudioRef = useRef<HTMLAudioElement | null>(null);
   const cowComeSpawnAudioRef = useRef<HTMLAudioElement | null>(null);
   const cowComeDeathAudioRef = useRef<HTMLAudioElement | null>(null);
+  const dingdongSpawnAudioRef = useRef<HTMLAudioElement | null>(null);
   const shuodedaoliSpawnAudioRef = useRef<HTMLAudioElement | null>(null);
   const battleBgmAudioRef = useRef<HTMLAudioElement | null>(null);
   const victoryAudioRef = useRef<HTMLAudioElement | null>(null);
   const defeatAudioRef = useRef<HTMLAudioElement | null>(null);
+  const deploymentErrorAudioRef = useRef<HTMLAudioElement | null>(null);
+  const koreaArmySkillAudioByUnitRef = useRef(new Map<number, HTMLAudioElement>());
   const guardianAudioPausedByBattleRef = useRef(false);
   const violaAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
   const violaPhase2AudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
   const cowComeSpawnAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
   const cowComeDeathAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
+  const dingdongSpawnAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
   const shuodedaoliSpawnAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
   const gateBreachAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
   const battleRef = useRef(battle);
   const levelRef = useRef(level);
-  const dragOriginRef = useRef<{ kind: UnitKind; x: number; y: number } | null>(null);
+  const dragOriginRef = useRef<{ kind: UnitKind; x: number; y: number; pointerId: number } | null>(null);
   const draggingKindRef = useRef<UnitKind | null>(null);
   const pendingDeploymentRef = useRef<PendingDeployment | null>(null);
-  /** 待部署朝向调整：仅按住鼠标拖拽时跟随格子偏移 */
-  const directionDraggingRef = useRef(false);
+  const directionPointerIdRef = useRef<number | null>(null);
+  const dragFrameRef = useRef<number | null>(null);
+  const latestDragPointerRef = useRef<{ clientX: number; clientY: number } | null>(null);
+  const lastDragCellKeyRef = useRef<string | null>(null);
   const suppressCardClickRef = useRef(false);
 
   const stopBattleAudio = useCallback(() => {
@@ -1968,15 +3083,22 @@ export function Game() {
       violaPhase2AudioRef.current,
       cowComeSpawnAudioRef.current,
       cowComeDeathAudioRef.current,
+      dingdongSpawnAudioRef.current,
       shuodedaoliSpawnAudioRef.current,
       battleBgmAudioRef.current,
       victoryAudioRef.current,
       defeatAudioRef.current,
+      deploymentErrorAudioRef.current,
     ].forEach((audio) => {
       if (!audio) return;
       audio.pause();
       audio.currentTime = 0;
     });
+    for (const audio of koreaArmySkillAudioByUnitRef.current.values()) {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+    koreaArmySkillAudioByUnitRef.current.clear();
     guardianAudioPausedByBattleRef.current = false;
   }, []);
 
@@ -2004,24 +3126,29 @@ export function Game() {
     const violaPhase2Audio = new Audio(violaLaughVoiceAudioUrl);
     const cowComeSpawnAudio = new Audio(cowComeSpawnAudioUrl);
     const cowComeDeathAudio = new Audio(cowComeDeathAudioUrl);
+    const dingdongSpawnAudio = new Audio(dingdongSpawnAudioUrl);
     const shuodedaoliSpawnAudio = new Audio(shuodedaoliSpawnAudioUrl);
     const battleBgmAudio = new Audio(BGM_TRACKS[DEFAULT_AUDIO_SETTINGS.bgmTrack] ?? "");
     const victoryAudio = new Audio(victoryJingleAudioUrl);
     const defeatAudio = new Audio(defeatAudioUrl);
+    const deploymentErrorAudio = new Audio(deploymentErrorAudioUrl);
     guardianAudio.preload = "auto";
     guardianCryAudio.preload = "auto";
     violaAudio.preload = "auto";
     violaPhase2Audio.preload = "auto";
     cowComeSpawnAudio.preload = "auto";
     cowComeDeathAudio.preload = "auto";
+    dingdongSpawnAudio.preload = "auto";
     shuodedaoliSpawnAudio.preload = "auto";
     battleBgmAudio.preload = "auto";
     victoryAudio.preload = "auto";
     defeatAudio.preload = "auto";
+    deploymentErrorAudio.preload = "auto";
     battleBgmAudio.loop = true;
-    battleBgmAudio.volume = DEFAULT_AUDIO_SETTINGS.bgm / 100;
-    victoryAudio.volume = DEFAULT_AUDIO_SETTINGS.system / 100;
-    defeatAudio.volume = DEFAULT_AUDIO_SETTINGS.system / 100;
+    battleBgmAudio.volume = bgmVolumeFromSettings(DEFAULT_AUDIO_SETTINGS);
+    victoryAudio.volume = mixedAudioVolume(DEFAULT_AUDIO_SETTINGS.system, DEFAULT_AUDIO_SETTINGS.master);
+    defeatAudio.volume = mixedAudioVolume(DEFAULT_AUDIO_SETTINGS.system, DEFAULT_AUDIO_SETTINGS.master);
+    deploymentErrorAudio.volume = mixedAudioVolume(DEFAULT_AUDIO_SETTINGS.system, DEFAULT_AUDIO_SETTINGS.master);
     [
       guardianAudio,
       guardianCryAudio,
@@ -2029,10 +3156,15 @@ export function Game() {
       violaPhase2Audio,
       cowComeSpawnAudio,
       cowComeDeathAudio,
+      dingdongSpawnAudio,
     ].forEach((audio) => {
-      audio.volume = DEFAULT_AUDIO_SETTINGS.character / 100;
+      audio.volume = mixedAudioVolume(DEFAULT_AUDIO_SETTINGS.character, DEFAULT_AUDIO_SETTINGS.master);
     });
-    shuodedaoliSpawnAudio.volume = (DEFAULT_AUDIO_SETTINGS.character / 100) * SHUODEDAOLI_VOLUME_SCALE;
+    shuodedaoliSpawnAudio.volume = mixedAudioVolume(
+      DEFAULT_AUDIO_SETTINGS.character,
+      DEFAULT_AUDIO_SETTINGS.master,
+      SHUODEDAOLI_VOLUME_SCALE,
+    );
     const startGuardianRotation = () => setGuardianPlaying(true);
     const stopGuardianRotation = () => setGuardianPlaying(false);
     guardianAudio.addEventListener("play", startGuardianRotation);
@@ -2044,10 +3176,12 @@ export function Game() {
     violaPhase2AudioRef.current = violaPhase2Audio;
     cowComeSpawnAudioRef.current = cowComeSpawnAudio;
     cowComeDeathAudioRef.current = cowComeDeathAudio;
+    dingdongSpawnAudioRef.current = dingdongSpawnAudio;
     shuodedaoliSpawnAudioRef.current = shuodedaoliSpawnAudio;
     battleBgmAudioRef.current = battleBgmAudio;
     victoryAudioRef.current = victoryAudio;
     defeatAudioRef.current = defeatAudio;
+    deploymentErrorAudioRef.current = deploymentErrorAudio;
     return () => {
       guardianAudio.removeEventListener("play", startGuardianRotation);
       guardianAudio.removeEventListener("ended", stopGuardianRotation);
@@ -2058,33 +3192,40 @@ export function Game() {
       violaPhase2Audio.pause();
       cowComeSpawnAudio.pause();
       cowComeDeathAudio.pause();
+      dingdongSpawnAudio.pause();
       shuodedaoliSpawnAudio.pause();
       battleBgmAudio.pause();
       battleBgmAudio.currentTime = 0;
       victoryAudio.pause();
       defeatAudio.pause();
+      deploymentErrorAudio.pause();
       guardianAudioRef.current = null;
       guardianCryAudioRef.current = null;
       violaAudioRef.current = null;
       violaPhase2AudioRef.current = null;
       cowComeSpawnAudioRef.current = null;
       cowComeDeathAudioRef.current = null;
+      dingdongSpawnAudioRef.current = null;
       shuodedaoliSpawnAudioRef.current = null;
       battleBgmAudioRef.current = null;
       victoryAudioRef.current = null;
       defeatAudioRef.current = null;
+      deploymentErrorAudioRef.current = null;
     };
   }, []);
 
   useEffect(() => {
     if (battleBgmAudioRef.current) {
-      battleBgmAudioRef.current.volume = audioSettings.bgm / 100;
+      battleBgmAudioRef.current.volume = bgmVolumeFromSettings(audioSettings);
     }
     if (victoryAudioRef.current) {
-      victoryAudioRef.current.volume = audioSettings.system / 100;
+      victoryAudioRef.current.volume = mixedAudioVolume(audioSettings.system, audioSettings.master);
     }
     if (defeatAudioRef.current) {
-      defeatAudioRef.current.volume = audioSettings.system / 100;
+      defeatAudioRef.current.volume = mixedAudioVolume(audioSettings.system, audioSettings.master);
+    }
+    if (deploymentErrorAudioRef.current) {
+      deploymentErrorAudioRef.current.volume = mixedAudioVolume(audioSettings.system, audioSettings.master);
     }
     [
       guardianAudioRef.current,
@@ -2093,13 +3234,28 @@ export function Game() {
       violaPhase2AudioRef.current,
       cowComeSpawnAudioRef.current,
       cowComeDeathAudioRef.current,
+      dingdongSpawnAudioRef.current,
     ].forEach((audio) => {
-      if (audio) audio.volume = audioSettings.character / 100;
+      if (audio) audio.volume = mixedAudioVolume(audioSettings.character, audioSettings.master);
     });
     if (shuodedaoliSpawnAudioRef.current) {
-      shuodedaoliSpawnAudioRef.current.volume = (audioSettings.character / 100) * SHUODEDAOLI_VOLUME_SCALE;
+      shuodedaoliSpawnAudioRef.current.volume = mixedAudioVolume(
+        audioSettings.character,
+        audioSettings.master,
+        SHUODEDAOLI_VOLUME_SCALE,
+      );
     }
   }, [audioSettings]);
+
+  const playDeploymentError = useCallback(() => {
+    const audio = deploymentErrorAudioRef.current;
+    if (!audio) return;
+    audio.pause();
+    audio.currentTime = 0;
+    void audio.play().catch(() => {
+      setNotice("部署点不足；错误提示音播放失败，请检查浏览器声音权限");
+    });
+  }, []);
 
   // 切换 BGM 曲目：更新 src 并在播放中时重播
   useEffect(() => {
@@ -2120,16 +3276,17 @@ export function Game() {
     const playbackRate = screen === "battle" ? speed : 1;
     [
       guardianAudioRef.current,
+      guardianCryAudioRef.current,
       violaAudioRef.current,
       violaPhase2AudioRef.current,
       cowComeSpawnAudioRef.current,
       cowComeDeathAudioRef.current,
+      dingdongSpawnAudioRef.current,
       shuodedaoliSpawnAudioRef.current,
       battleBgmAudioRef.current,
     ].forEach((audio) => {
       if (!audio) return;
-      audio.defaultPlaybackRate = playbackRate;
-      audio.playbackRate = playbackRate;
+      setAudioPlaybackRateSafely(audio, playbackRate);
     });
   }, [screen, speed]);
 
@@ -2139,13 +3296,12 @@ export function Game() {
 
     if (
       screen !== "battle" ||
+      battle.phase === "ready" ||
       battle.phase === "victory" ||
       battle.phase === "defeat"
     ) {
-      if (!audio.paused) {
-        audio.pause();
-        audio.currentTime = 0;
-      }
+      audio.pause();
+      audio.currentTime = 0;
       return;
     }
 
@@ -2257,6 +3413,16 @@ export function Game() {
     setNotice,
   );
   useBattleEventAudio(
+    dingdongSpawnAudioRef,
+    battle.dingdongSpawnCue,
+    battle.phase,
+    screen === "battle",
+    dingdongSpawnAudioCueStateRef,
+    "叮咚鸡已出场；语音被浏览器的自动播放策略拦截",
+    "叮咚鸡登场语音继续播放失败，请检查浏览器声音权限",
+    setNotice,
+  );
+  useBattleEventAudio(
     shuodedaoliSpawnAudioRef,
     battle.shuodedaoliSpawnCue,
     battle.phase,
@@ -2295,15 +3461,67 @@ export function Game() {
       selectedUnit !== null ||
       (selectedKind && battle.dp >= UNIT_DATA[selectedKind].cost),
     );
-  const battleTimeScale = tacticalSlowMotionActive ? PRE_DEPLOY_TIME_SCALE : 1;
+  const battlePlaybackRate = tacticalSlowMotionActive
+    ? TACTICAL_INSPECTION_PLAYBACK_RATE
+    : speed;
+  const battleAnimationPlaybackRate = battle.phase === "paused" ? 0 : battlePlaybackRate;
+  useBattleAnimationRate(
+    battleScreenRef,
+    screen === "battle",
+    battleAnimationPlaybackRate,
+  );
 
   useEffect(() => {
-    const audio = guardianCryAudioRef.current;
-    if (!audio) return;
-    const cryPlaybackRate = screen === "battle" ? speed * battleTimeScale : 1;
-    audio.defaultPlaybackRate = cryPlaybackRate;
-    audio.playbackRate = cryPlaybackRate;
-  }, [battleTimeScale, screen, speed]);
+    const audioByUnit = koreaArmySkillAudioByUnitRef.current;
+    const battleCanKeepSkillAudio =
+      screen === "battle" &&
+      (battle.phase === "playing" || battle.phase === "paused");
+    const activeUnitIds = new Set(
+      battleCanKeepSkillAudio
+        ? battle.units
+            .filter(
+              (unit) =>
+                unit.kind === "korea_army" &&
+                unit.hp > 0 &&
+                unit.skillActiveTimer > 0,
+            )
+            .map((unit) => unit.id)
+        : [],
+    );
+
+    for (const [unitId, audio] of audioByUnit) {
+      if (activeUnitIds.has(unitId)) continue;
+      stopAndRewindAudio(audio);
+      audioByUnit.delete(unitId);
+    }
+
+    for (const unitId of activeUnitIds) {
+      let audio = audioByUnit.get(unitId);
+      if (!audio) {
+        audio = new Audio(koreaArmyOverdriveAudioUrl);
+        audio.preload = "auto";
+        audio.loop = true;
+        audioByUnit.set(unitId, audio);
+      }
+      audio.volume = mixedAudioVolume(audioSettings.character, audioSettings.master);
+      setAudioPlaybackRateSafely(audio, battlePlaybackRate);
+
+      if (battle.phase === "paused") {
+        audio.pause();
+      } else if (battle.phase === "playing" && audio.paused) {
+        void audio.play().catch(() => {
+          setNotice("一空输技能音效播放失败，请检查浏览器声音权限");
+        });
+      }
+    }
+  }, [
+    audioSettings.character,
+    audioSettings.master,
+    battle.phase,
+    battle.units,
+    battlePlaybackRate,
+    screen,
+  ]);
 
   const enterLevel = useCallback((nextLevel: Level, nextDifficulty: Difficulty = "normal") => {
     setLevel(nextLevel);
@@ -2317,16 +3535,18 @@ export function Game() {
     setDragPointer(null);
     setSpeed(1);
     setGuardianPlaying(false);
-    setNotice(`初始 ${INITIAL_DP} DP · ×1 每秒恢复 ${(DP_REGEN * GAME_SPEED_UNIT).toFixed(2)} DP · 击杀敌人获得资金`);
+    setNotice(`初始 ${INITIAL_DP} DP · ×1 每秒恢复 ${DP_REGEN_PER_SECOND.toFixed(2)} DP · 击杀敌人获得资金`);
     guardianAudioPausedByBattleRef.current = false;
     violaAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     violaPhase2AudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     cowComeSpawnAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     cowComeDeathAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
+    dingdongSpawnAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     shuodedaoliSpawnAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     gateBreachAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     stopBattleAudio();
     enemyId.current = 1;
+    enemyBlockArrivalOrder.current = 1;
     unitId.current = 1;
     effectId.current = 1;
     setScreen("battle");
@@ -2348,6 +3568,7 @@ export function Game() {
     violaPhase2AudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     cowComeSpawnAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     cowComeDeathAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
+    dingdongSpawnAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     shuodedaoliSpawnAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     gateBreachAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     stopBattleAudio();
@@ -2372,16 +3593,18 @@ export function Game() {
     // 从蓝门向红门（敌方出生点）方向射出一颗糖果，飞行 5 格后消失
     const battleNow = battleRef.current;
     const candyWave = level.waves[battleNow.currentWave] ?? level.waves[0];
-    const [spawnX, spawnY] = candyWave.path[0];
-    const gatePath = candyWave.path[candyWave.path.length - 1];
-    const fromX = gatePath[0] + 0.5;
-    const fromY = gatePath[1] + 0.5;
-    const toX = spawnX + 0.5;
-    const toY = spawnY + 0.5;
+    const candyPath = candyWave.routes[0].path;
+    const [spawnX, spawnY] = candyPath[0];
+    const gatePath = candyPath[candyPath.length - 1];
+    const fromX = gatePath[0];
+    const fromY = gatePath[1];
+    const toX = spawnX;
+    const toY = spawnY;
     const travelLength = Math.hypot(toX - fromX, toY - fromY);
     if (travelLength > 0) {
       const candy: CandyProjectile = {
         id: effectId.current++,
+        atk_type: CANDY_ATTACK.atk_type,
         x: fromX,
         y: fromY,
         dirX: (toX - fromX) / travelLength,
@@ -2428,16 +3651,19 @@ export function Game() {
     const tickMs = 33;
     const timer = window.setInterval(() => {
       const realDt = tickMs / 1000;
-      const dt = realDt * speed * GAME_SPEED_UNIT * battleTimeScale;
+      const visualDt = realDt * battlePlaybackRate;
+      const dt = visualDt * GAME_SPEED_UNIT;
       setBattle((current) => {
         if (current.phase !== "playing") return current;
 
-        const dp = Math.min(MAX_DP, current.dp + dt * DP_REGEN);
+        const elapsedTime = current.elapsedTime + visualDt;
+        const dp = Math.min(MAX_DP, current.dp + visualDt * DP_REGEN_PER_SECOND);
         if (current.routePreview !== null) {
-          const routePreview = current.routePreview + realDt / ROUTE_PREVIEW_DURATION;
-          if (routePreview < 1) return { ...current, dp, routePreview };
+          const routePreview = current.routePreview + visualDt / ROUTE_PREVIEW_DURATION;
+          if (routePreview < 1) return { ...current, elapsedTime, dp, routePreview };
           return {
             ...current,
+            elapsedTime,
             dp,
             routePreview: null,
             spawnClock: 0,
@@ -2448,13 +3674,14 @@ export function Game() {
         let spawnedInWave = current.spawnedInWave;
         let spawnClock = current.spawnClock + dt;
         let waveBreak = current.waveBreak;
-        let routePreview = current.routePreview;
+        let routePreview: number | null = current.routePreview;
         let spawned = current.spawned;
-        let money = current.money + dt * MONEY_REGEN;
+        let money = current.money;
         let violaSpawnCue = current.violaSpawnCue;
         let violaPhase2Cue = current.violaPhase2Cue;
         let cowComeSpawnCue = current.cowComeSpawnCue;
         let cowComeDeathCue = current.cowComeDeathCue;
+        let dingdongSpawnCue = current.dingdongSpawnCue;
         let shuodedaoliSpawnCue = current.shuodedaoliSpawnCue;
         let gateBreachCue = current.gateBreachCue;
         const enemies = current.enemies.map((enemy) => ({
@@ -2463,7 +3690,9 @@ export function Game() {
           attackTimer: Math.max(0, enemy.attackTimer - dt),
           skillTimer: Math.max(0, enemy.skillTimer - dt),
           molotovCooldown: Math.max(0, enemy.molotovCooldown - dt),
-          hitDamageTimer: Math.max(0, enemy.hitDamageTimer - dt),
+          hitNumbers: enemy.hitNumbers
+            .map((hit) => ({ ...hit, timer: hit.timer - dt }))
+            .filter((hit) => hit.timer > 0),
         }));
 
         const wave = level.waves[currentWave];
@@ -2474,6 +3703,7 @@ export function Game() {
             id: enemyId.current++,
             kind: profile.kind,
             waveIndex: currentWave,
+            routeId: scheduledSpawn.route,
             progress: 0,
             hp: profile.hp,
             maxHp: profile.hp,
@@ -2486,27 +3716,30 @@ export function Game() {
             attackCount: 0,
             skillTimer: 0,
             molotovCooldown: profile.kind === "viola" ? VIOLA_MOLOTOV.initialCooldown : 0,
+            blockCost: profile.blockCost,
+            blockTieBreaker: Math.random(),
             blockedByUnitId: null,
+            terrainBlocked: false,
+            blockArrivalOrder: 0,
             reward: profile.reward,
             phase: 0,
             phaseTimer: 0,
-            hitDamage: 0,
-            hitDamageTimer: 0,
+            hitNumbers: [],
             def: profile.def,
-            z: 0,
           });
           if (profile.kind === "viola") violaSpawnCue += 1;
           if (profile.kind === "cowcome") cowComeSpawnCue += 1;
+          if (profile.kind === "dingdong") dingdongSpawnCue += 1;
           if (profile.kind === "shuodedaoli") shuodedaoliSpawnCue += 1;
           spawnedInWave += 1;
           spawned += 1;
         }
 
-        // viola 阶段：一阶段（燃烧瓶）→ 锁血阶段（5 秒，0.5s 内回满、无敌）→ 二阶段（笑声、立绘切换、攻击翻倍）
+        // viola 阶段：一阶段（燃烧瓶）→ 转阶段（5 秒，0.5s 内回满、不可选中）→ 二阶段（笑声、立绘切换、攻击翻倍）
         for (const enemy of enemies) {
           if (enemy.kind !== "viola") continue;
           if (enemy.phase === 1) {
-            // 锁血阶段：先 0.5s 内把血量从 1 回满，期间无敌（alive 过滤钳血）
+            // 转阶段：先在 0.5s 内把血量从 1 回满；所有我方选敌与伤害入口都会跳过该状态。
             if (enemy.hp < enemy.maxHp) {
               enemy.hp = Math.min(
                 enemy.maxHp,
@@ -2525,12 +3758,18 @@ export function Game() {
         }
 
         const units = current.units.map((unit) => {
-          const skill = UNIT_DATA[unit.kind].skill;
+          const unitSkill = UNIT_DATA[unit.kind].skill;
+          const timeChargeSkill = unitSkill?.chargeMode === "time" ? unitSkill : null;
           let skillCharges = unit.skillCharges;
           let skillChargeTimer = Math.max(0, unit.skillChargeTimer - dt);
-          if (skill && unit.hp > 0 && skillCharges < skill.maxCharges && skillChargeTimer <= 0) {
+          if (
+            timeChargeSkill &&
+            unit.hp > 0 &&
+            skillCharges < timeChargeSkill.maxCharges &&
+            skillChargeTimer <= 0
+          ) {
             skillCharges += 1;
-            skillChargeTimer = skill.chargeInterval;
+            skillChargeTimer = timeChargeSkill.chargeInterval;
           }
           return {
             ...unit,
@@ -2538,6 +3777,8 @@ export function Game() {
             shotTimer: Math.max(0, unit.shotTimer - dt),
             hitTimer: Math.max(0, unit.hitTimer - dt),
             healTimer: Math.max(0, unit.healTimer - dt),
+            skillActiveTimer: Math.max(0, unit.skillActiveTimer - dt),
+            skillNameTimer: Math.max(0, unit.skillNameTimer - dt),
             skillCharges,
             skillChargeTimer,
             // 自然回血：存活单位每秒恢复 FRIENDLY_HP_REGEN（上限为最大生命）
@@ -2590,7 +3831,7 @@ export function Game() {
             [x, y - 1],
           ];
           for (const [cellX, cellY] of crossCells) {
-            if (cellX < 0 || cellX >= COLS || cellY < 0 || cellY >= ROWS) continue;
+            if (cellX < 0 || cellX >= level.cols || cellY < 0 || cellY >= level.rows) continue;
             const existingFire = burningTiles.find((fire) => fire.x === cellX && fire.y === cellY);
             if (existingFire) {
               existingFire.remaining = VIOLA_MOLOTOV.burnDuration;
@@ -2599,6 +3840,7 @@ export function Game() {
               burningTiles.push({
                 x: cellX,
                 y: cellY,
+                atk_type: projectile.atk_type,
                 remaining: VIOLA_MOLOTOV.burnDuration,
                 damageClock: 0,
               });
@@ -2618,71 +3860,124 @@ export function Game() {
             }
             return false;
           });
+        const kimchiProjectiles = current.kimchiProjectiles.flatMap((projectile) => {
+          const target = enemies.find((enemy) => enemy.id === projectile.targetId);
+          const targetPosition = target
+            ? pointAt(enemyPath(level, target), target.progress)
+            : null;
+          const nextProjectile = {
+            ...projectile,
+            toX: targetPosition?.x ?? projectile.toX,
+            toY: target && targetPosition
+              ? enemyProjectileTargetY(target, targetPosition.y)
+              : projectile.toY,
+            remaining: Math.max(0, projectile.remaining - dt),
+          };
+          if (nextProjectile.remaining > 0) return [nextProjectile];
+          if (
+            target &&
+            isEnemyTargetable(target) &&
+            canCharacterTargetEnemy(projectile.sourceKind, target, projectile.atk_type)
+          ) {
+            const dealt = applyEnemyDamage(projectile.damage, target.def);
+            target.hp = Math.max(0, target.hp - dealt);
+            target.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
+          }
+          return [];
+        });
 
         for (const unit of units) {
           if (unit.hp <= 0 || unit.cooldown > 0) continue;
           const stats = unitStats(unit.kind, unit.level);
+          const canTargetGround = canCharacterTargetArea(unit.kind, "ground");
 
           if (unit.kind === "elf") {
-            // 精灵奶妈：不攻击敌人，仅治疗朝向对应的形状范围内的我方单位（优先血量比例最低）
+            if (!canTargetGround) continue;
+            // 精灵奶妈：范围内按当前生命绝对值从低到高选择；相同生命时按单位 ID 稳定选择。Lv.3 同时选择两个不同目标。
             const range = healRangeFor(unit.direction);
-            const healTarget = units
+            const healTargets = units
               .filter((other) => other.hp > 0 && other.hp < other.maxHp)
               .map((other) => ({
                 other,
-                rowOffset: other.y - unit.y,
-                colOffset: other.x - unit.x,
+                xOffset: other.x - unit.x,
+                yOffset: other.y - unit.y,
               }))
-              .filter(({ rowOffset, colOffset }) =>
-                range.some(([rr, cc]) => rr === rowOffset && cc === colOffset),
+              .filter(({ xOffset, yOffset }) =>
+                range.some(([rangeX, rangeY]) => rangeX === xOffset && rangeY === yOffset),
               )
-              .sort(
-                (a, b) => a.other.hp / a.other.maxHp - b.other.hp / b.other.maxHp,
-              )[0];
-            if (healTarget) {
-              heals.push({
-                id: effectId.current++,
-                // 发射/落点取单位身体视觉中心（格子中心偏上，避免光球从脚底发出）
-                fromX: unit.x + 0.5,
-                fromY: unit.y + 0.22,
-                toX: healTarget.other.x + 0.5,
-                toY: healTarget.other.y + 0.22,
-                targetId: healTarget.other.id,
-                amount: stats.damage,
-                remaining: HEAL_PROJECTILE_DURATION,
-                duration: HEAL_PROJECTILE_DURATION,
-              });
+              .sort((a, b) => a.other.hp - b.other.hp || a.other.id - b.other.id)
+              .slice(0, stats.healTargetCount ?? 1);
+            if (healTargets.length > 0) {
+              for (const healTarget of healTargets) {
+                heals.push({
+                  id: effectId.current++,
+                  // 发射/落点取单位身体视觉中心（单位格中心向逻辑 Y 正方向偏移 0.28 格）。
+                  fromX: unit.x,
+                  fromY: unit.y + 0.28,
+                  toX: healTarget.other.x,
+                  toY: healTarget.other.y + 0.28,
+                  targetId: healTarget.other.id,
+                  amount: stats.damage,
+                  remaining: HEAL_PROJECTILE_DURATION,
+                  duration: HEAL_PROJECTILE_DURATION,
+                });
+              }
               unit.cooldown = stats.interval;
               unit.shotTimer = HEAL_CAST_DURATION;
-              unit.shotX = healTarget.other.x;
-              unit.shotY = healTarget.other.y;
+              unit.shotX = healTargets[0].other.x;
+              unit.shotY = healTargets[0].other.y;
             }
             continue;
           }
 
           let target: Enemy | undefined;
+          let bestAreaPriority = Infinity;
           let bestProgress = -1;
+          const gridAttackRange =
+            unit.kind === "tower"
+              ? TOWER_ATTACK_RANGE
+              : isDirectionalGridAttackKind(unit.kind)
+                ? directionalGridAttackRangeFor(unit.kind, unit.direction)
+                : null;
           for (const enemy of enemies) {
-            if (enemy.hp <= 0) continue;
+            if (!isEnemyTargetable(enemy) || !canCharacterTargetEnemy(unit.kind, enemy)) continue;
             const path = enemyPath(level, enemy);
             const pos = pointAt(path, enemy.progress);
-            const distance = Math.hypot(pos.x - unit.x, pos.y - unit.y);
             const routeProgress = enemy.progress / Math.max(1, path.length - 1);
-            if (distance <= stats.range && routeProgress > bestProgress) {
+            const inRange = gridAttackRange
+              ? isEnemyBodyInGridRange(pos, unit.x, unit.y, gridAttackRange)
+              : isEnemyBodyInCircularRange(pos, unit.x, unit.y, stats.range);
+            const areaPriority = characterTargetAreaPriority(unit.kind, enemy);
+            if (
+              inRange &&
+              (areaPriority < bestAreaPriority ||
+                (areaPriority === bestAreaPriority && routeProgress > bestProgress))
+            ) {
               target = enemy;
+              bestAreaPriority = areaPriority;
               bestProgress = routeProgress;
             }
           }
           if (target) {
             const targetPosition = pointAt(enemyPath(level, target), target.progress);
+            const usesSelfBlockMelee =
+              unit.kind === "soyo" ||
+              (unit.kind === "korea_army" && target.blockedByUnitId === unit.id);
+            const usesKimchiProjectile = unit.kind === "korea_army" && !usesSelfBlockMelee;
             const dealt = applyEnemyDamage(stats.damage, target.def);
-            target.hp = Math.max(0, target.hp - dealt);
-            target.hitDamage = dealt;
-            target.hitDamageTimer = DAMAGE_NUMBER_DURATION;
+            if (!usesKimchiProjectile) {
+              target.hp = Math.max(0, target.hp - dealt);
+              target.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
+            }
             let splashTargetPosition: { x: number; y: number } | null = null;
             if (unit.kind === "tower" && unit.level >= 2) {
               const splashTarget = enemies
-                .filter((enemy) => enemy.id !== target.id && enemy.hp > 0)
+                .filter(
+                  (enemy) =>
+                    enemy.id !== target.id &&
+                    isEnemyTargetable(enemy) &&
+                    canCharacterTargetEnemy(unit.kind, enemy),
+                )
                 .map((enemy) => {
                   const position = pointAt(enemyPath(level, enemy), enemy.progress);
                   return {
@@ -2694,7 +3989,11 @@ export function Game() {
                     ),
                   };
                 })
-                .filter((candidate) => candidate.distance <= TOWER_SPLASH_RADIUS)
+                .filter(
+                  (candidate) =>
+                    candidate.distance <=
+                    TOWER_SPLASH_RADIUS + ENEMY_HITBOX_RADIUS + GEOMETRY_EPSILON,
+                )
                 .sort((a, b) => a.distance - b.distance)[0];
               if (splashTarget) {
                 const splashDealt = applyEnemyDamage(
@@ -2702,17 +4001,55 @@ export function Game() {
                   splashTarget.enemy.def,
                 );
                 splashTarget.enemy.hp = Math.max(0, splashTarget.enemy.hp - splashDealt);
-                splashTarget.enemy.hitDamage = splashDealt;
-                splashTarget.enemy.hitDamageTimer = DAMAGE_NUMBER_DURATION;
+                splashTarget.enemy.hitNumbers.push({ id: effectId.current++, value: splashDealt, timer: DAMAGE_NUMBER_DURATION });
                 splashTargetPosition = splashTarget.position;
               }
             }
-            unit.cooldown = stats.interval;
+            const unitSkill = UNIT_DATA[unit.kind].skill;
+            const attackSpeedSkill = unitSkill?.chargeMode === "attack" ? unitSkill : null;
+            const attackSpeedMultiplier =
+              attackSpeedSkill && unit.skillActiveTimer > 0
+                ? attackSpeedSkill.attackSpeedMultiplier
+                : 1;
+            unit.cooldown = stats.interval / attackSpeedMultiplier;
             unit.shotTimer = unit.kind === "tower" ? 0.22 : 0.28;
+            unit.attackVisualMode = usesSelfBlockMelee
+              ? "melee"
+              : usesKimchiProjectile
+                ? "ranged"
+                : "none";
             unit.shotX = targetPosition.x;
             unit.shotY = targetPosition.y;
             unit.splashShotX = splashTargetPosition?.x ?? null;
             unit.splashShotY = splashTargetPosition?.y ?? null;
+            if (usesKimchiProjectile) {
+              kimchiProjectiles.push({
+                id: effectId.current++,
+                sourceKind: unit.kind,
+                atk_type: UNIT_DATA[unit.kind].atk_type,
+                targetId: target.id,
+                fromX: unit.x,
+                fromY: unit.y + 0.2,
+                toX: targetPosition.x,
+                toY: enemyProjectileTargetY(target, targetPosition.y),
+                remaining: KIMCHI_PROJECTILE_DURATION,
+                duration: KIMCHI_PROJECTILE_DURATION,
+                damage: stats.damage,
+              });
+            }
+            if (
+              attackSpeedSkill &&
+              unit.skillActiveTimer <= 0 &&
+              unit.skillCharges < attackSpeedSkill.maxCharges
+            ) {
+              unit.skillAttackProgress = Math.min(
+                attackSpeedSkill.attacksPerCharge,
+                unit.skillAttackProgress + 1,
+              );
+              if (unit.skillAttackProgress >= attackSpeedSkill.attacksPerCharge) {
+                unit.skillCharges = attackSpeedSkill.maxCharges;
+              }
+            }
           }
         }
 
@@ -2727,13 +4064,23 @@ export function Game() {
           .filter((candy) => candy.remaining > 0);
         for (const candy of candies) {
           for (const enemy of enemies) {
-            if (enemy.hp <= 0 || candy.hitIds.includes(enemy.id)) continue;
+            if (
+              !isEnemyTargetable(enemy) ||
+              candy.hitIds.includes(enemy.id) ||
+              !canAttackTypeTargetArea(
+                candy.atk_type,
+                ["ground"],
+                ENEMY_STATS[enemy.kind].character_area,
+              )
+            ) continue;
             const pos = pointAt(enemyPath(level, enemy), enemy.progress);
-            if (Math.hypot(pos.x - candy.x, pos.y - candy.y) <= CANDY_HIT_RADIUS) {
-              const dealt = applyEnemyDamage(CANDY_DAMAGE, enemy.def);
+            if (
+              Math.hypot(pos.x - candy.x, pos.y - candy.y) <=
+              CANDY_HIT_RADIUS + ENEMY_HITBOX_RADIUS + GEOMETRY_EPSILON
+            ) {
+              const dealt = applyEnemyDamage(CANDY_ATTACK.damage, enemy.def);
               enemy.hp = Math.max(0, enemy.hp - dealt);
-              enemy.hitDamage = dealt;
-              enemy.hitDamageTimer = DAMAGE_NUMBER_DURATION;
+              enemy.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
               candy.hitIds.push(enemy.id);
             }
           }
@@ -2742,12 +4089,12 @@ export function Game() {
         let defeated = current.defeated;
         const alive = enemies.filter((enemy) => {
           if (enemy.kind === "viola" && enemy.phase === 1) {
-            // 转场阶段：锁血 1，不死亡
+            // 转场阶段的不可选中是主保护；锁血作为状态切换的最后防线。
             enemy.hp = Math.max(1, enemy.hp);
             return true;
           }
           if (enemy.hp <= 0 && enemy.kind === "viola" && enemy.phase === 0) {
-            // viola 首次濒死：锁血 1 进入锁血阶段（5 秒），生命上限 +1000 并回满、全程无敌
+            // viola 首次濒死：锁血 1 进入转阶段（5 秒），生命上限 +1000 并回满、期间不可选中。
             enemy.hp = 1;
             enemy.maxHp += VIOLA_PHASE2.hpBonus;
             enemy.phase = 1;
@@ -2801,10 +4148,11 @@ export function Game() {
 
           molotovs.push({
             id: effectId.current++,
-            fromX: position.x + 0.5,
-            fromY: position.y + 0.24,
-            toX: target.unit.x + 0.5,
-            toY: target.unit.y + 0.5,
+            atk_type: VIOLA_MOLOTOV.atk_type,
+            fromX: position.x,
+            fromY: position.y + 0.26,
+            toX: target.unit.x,
+            toY: target.unit.y,
             remaining: VIOLA_MOLOTOV.projectileDuration,
             duration: VIOLA_MOLOTOV.projectileDuration,
           });
@@ -2812,66 +4160,91 @@ export function Game() {
           enemy.skillTimer = VIOLA_MOLOTOV.throwAnimationDuration;
         }
 
-        const blockers: Array<{ unit: Unit; occupied: number }> = [];
+        const blockers: Unit[] = [];
         for (const unit of units) {
           if (unit.hp <= 0 || unit.block <= 0) continue;
           const isOnEnemyRoute = level.waves.some((candidateWave) =>
-            candidateWave.path.some(([x, y]) => x === unit.x && y === unit.y),
+            candidateWave.routes.some((route) =>
+              route.path.some(([x, y]) => x === unit.x && y === unit.y),
+            ),
           );
-          if (isOnEnemyRoute) blockers.push({ unit, occupied: 0 });
+          if (isOnEnemyRoute) blockers.push(unit);
         }
 
         const blockedBy = new Map<number, { unit: Unit; occupied: number; pathIndex: number }>();
-        for (const enemy of [...alive].sort((a, b) => {
-          const aPath = enemyPath(level, a);
-          const bPath = enemyPath(level, b);
-          return b.progress / Math.max(1, bPath.length - 1) - a.progress / Math.max(1, aPath.length - 1);
-        })) {
+        const blockerCandidates = new Map<number, Array<{ enemy: Enemy; unit: Unit; pathIndex: number }>>();
+
+        // 每个敌人先选择其路径上最靠后的可接敌单位；敌我中心距离进入 0.4 格时触发阻挡。
+        // 容量不在这里先到先占，而是在收集完整组后统一按阻挡占用、当前 HP 和随机仲裁值分配。
+        for (const enemy of alive) {
+          if (enemy.terrainBlocked) continue;
+          if (!ENEMY_STATS[enemy.kind].blockable) continue;
           const path = enemyPath(level, enemy);
+          const enemyPosition = pointAt(path, enemy.progress);
           const candidates = blockers
-            .map((blocker) => ({
-              ...blocker,
-              pathIndex: path.findIndex(([x, y]) => x === blocker.unit.x && y === blocker.unit.y),
+            .map((unit) => ({
+              unit,
+              pathIndex: path.findIndex(([x, y]) => x === unit.x && y === unit.y),
+              centerDistance: Math.hypot(unit.x - enemyPosition.x, unit.y - enemyPosition.y),
             }))
-            .filter((blocker) => blocker.pathIndex >= 0)
+            .filter(
+              (candidate) =>
+                candidate.pathIndex >= 0 &&
+                enemy.progress <= candidate.pathIndex + GEOMETRY_EPSILON &&
+                candidate.centerDistance <= BLOCK_TRIGGER_DISTANCE + GEOMETRY_EPSILON,
+            )
             .sort((a, b) => b.pathIndex - a.pathIndex);
           const retainedBlocker = enemy.blockedByUnitId === null
             ? undefined
             : candidates.find(
-                (candidate) =>
-                  candidate.unit.id === enemy.blockedByUnitId &&
-                  candidate.occupied < candidate.unit.block &&
-                  enemy.progress >=
-                    candidate.pathIndex - BLOCK_MIN_DISTANCE - BLOCK_KNOCKBACK_DISTANCE - 0.04 - ENEMY_BODY_RADIUS &&
-                  enemy.progress <= candidate.pathIndex + 0.1,
+                (candidate) => candidate.unit.id === enemy.blockedByUnitId,
               );
-          const blocker = retainedBlocker ?? candidates.find(
-            (candidate) =>
-              candidate.occupied < candidate.unit.block &&
-              enemy.progress >= candidate.pathIndex - BLOCK_MIN_DISTANCE - ENEMY_BODY_RADIUS &&
-              enemy.progress <= candidate.pathIndex + 0.1,
-          );
+          const blocker = retainedBlocker ?? candidates[0];
           if (blocker) {
-            const sharedBlocker = blockers.find((candidate) => candidate.unit.id === blocker.unit.id)!;
-            sharedBlocker.occupied += 1;
-            blocker.occupied = sharedBlocker.occupied;
-            blockedBy.set(enemy.id, blocker);
-          } else {
-            enemy.blockedByUnitId = null;
+            const group = blockerCandidates.get(blocker.unit.id);
+            const candidate = { enemy, unit: blocker.unit, pathIndex: blocker.pathIndex };
+            if (group) group.push(candidate);
+            else blockerCandidates.set(blocker.unit.id, [candidate]);
           }
+        }
+
+        for (const unit of blockers) {
+          const candidates = blockerCandidates.get(unit.id) ?? [];
+          const { retained } = selectEnemiesForBlockCapacity(
+            candidates.map((candidate) => candidate.enemy),
+            unit.block,
+          );
+          const candidatesByEnemyId = new Map(candidates.map((candidate) => [candidate.enemy.id, candidate]));
+          let occupied = 0;
+
+          for (const enemy of retained) {
+            const candidate = candidatesByEnemyId.get(enemy.id)!;
+            occupied += enemy.blockCost;
+            if (enemy.blockedByUnitId !== unit.id) {
+              enemy.blockArrivalOrder = enemyBlockArrivalOrder.current++;
+            }
+            blockedBy.set(enemy.id, { unit, occupied, pathIndex: candidate.pathIndex });
+          }
+        }
+
+        // 未入选（包括被更高占用或更高 HP 敌人顶掉）的敌人立即解除阻挡并继续前进。
+        for (const enemy of alive) {
+          if (blockedBy.has(enemy.id)) continue;
+          enemy.blockedByUnitId = null;
+          enemy.blockArrivalOrder = 0;
         }
 
         let leaked = 0;
         const moved = alive.filter((enemy) => {
           const blocker = blockedBy.get(enemy.id);
-          if (blocker) {
-            const stopProgress = blocker.pathIndex - BLOCK_MIN_DISTANCE - ENEMY_BODY_RADIUS;
+          if (enemy.terrainBlocked) {
+            enemy.blockedByUnitId = null;
+            enemy.blockArrivalOrder = 0;
+          } else if (blocker) {
+            const stopProgress = blocker.pathIndex - BLOCK_TRIGGER_DISTANCE;
             const newlyBlocked = enemy.blockedByUnitId !== blocker.unit.id;
             if (newlyBlocked) {
-              enemy.progress = Math.min(
-                enemy.progress - BLOCK_KNOCKBACK_DISTANCE,
-                stopProgress,
-              );
+              enemy.progress = stopProgress;
               enemy.blockedByUnitId = blocker.unit.id;
             } else if (enemy.progress < stopProgress) {
               enemy.progress = Math.min(stopProgress, enemy.progress + enemy.speed * dt);
@@ -2901,7 +4274,23 @@ export function Game() {
             }
           } else {
             enemy.blockedByUnitId = null;
-            enemy.progress += enemy.speed * dt;
+            enemy.blockArrivalOrder = 0;
+            const path = enemyPath(level, enemy);
+            const nextProgress = enemy.progress + enemy.speed * dt;
+            const terrainCollision = terrainCollisionProgress(
+              path,
+              enemy.progress,
+              nextProgress,
+              level.high,
+              level.sea,
+              ENEMY_STATS[enemy.kind].character_area !== "air",
+            );
+            if (terrainCollision === null) {
+              enemy.progress = nextProgress;
+            } else {
+              enemy.progress = Math.max(0, terrainCollision - TERRAIN_KNOCKBACK_DISTANCE);
+              enemy.terrainBlocked = true;
+            }
           }
           if (enemy.progress >= enemyPath(level, enemy).length - 1) {
             leaked += 1;
@@ -2910,31 +4299,33 @@ export function Game() {
           return true;
         });
 
-        // 技能落雷：锁定坐标，定时释放多道 AOE 闪电（对锁定点半径内敌军造成伤害）
+        // 技能雷区：持续显示在锁定的精确地面坐标，并按固定间隔结算 AOE 伤害。
         const skillStrikes = current.skillStrikes
-          .map((strike) => ({
-            ...strike,
-            timer: Math.max(0, strike.timer - dt),
-            flash: Math.max(0, strike.flash - dt),
-          }))
-          .filter((strike) => {
-            if (strike.timer > 0) return true;
-            strike.timer = strike.interval;
-            strike.flash = 0.28;
-            strike.fired += 1;
-            strike.remaining -= 1;
+          .map((strike) => {
+            const nextStrike = {
+              ...strike,
+              remainingDuration: Math.max(0, strike.remainingDuration - dt),
+              timer: strike.timer - dt,
+            };
+            if (nextStrike.timer > 0 || nextStrike.ticksRemaining <= 0) return nextStrike;
+            nextStrike.timer += nextStrike.interval;
+            nextStrike.fired += 1;
+            nextStrike.ticksRemaining -= 1;
             for (const enemy of moved) {
-              if (enemy.hp <= 0) continue;
+              if (
+                !isEnemyTargetable(enemy) ||
+                !canCharacterTargetEnemy(nextStrike.sourceKind, enemy, nextStrike.atk_type)
+              ) continue;
               const pos = pointAt(enemyPath(level, enemy), enemy.progress);
-              if (Math.hypot(pos.x - (strike.x + 0.5), pos.y - (strike.y + 0.5)) <= strike.radius) {
-                const dealt = applyEnemyDamage(strike.damage, enemy.def);
+              if (isEnemyBodyInCircularRange(pos, nextStrike.x, nextStrike.y, nextStrike.radius)) {
+                const dealt = applyEnemyDamage(nextStrike.damage, enemy.def);
                 enemy.hp = Math.max(0, enemy.hp - dealt);
-                enemy.hitDamage = dealt;
-                enemy.hitDamageTimer = DAMAGE_NUMBER_DURATION;
+                enemy.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
               }
             }
-            return strike.remaining > 0;
-          });
+            return nextStrike;
+          })
+          .filter((strike) => strike.remainingDuration > 0);
 
         const survivingUnits = units.filter((unit) => unit.hp > 0);
 
@@ -2961,6 +4352,7 @@ export function Game() {
         return {
           ...current,
           phase,
+          elapsedTime,
           dp,
           money,
           lives,
@@ -2970,6 +4362,7 @@ export function Game() {
           violaPhase2Cue,
           cowComeSpawnCue,
           cowComeDeathCue,
+          dingdongSpawnCue,
           shuodedaoliSpawnCue,
           gateBreachCue,
           currentWave,
@@ -2983,15 +4376,45 @@ export function Game() {
           burningTiles,
           candies,
           heals,
+          kimchiProjectiles,
           skillStrikes,
         };
       });
     }, tickMs);
     return () => window.clearInterval(timer);
-  }, [battle.phase, battleTimeScale, difficulty, level, screen, speed]);
+  }, [battle.phase, battlePlaybackRate, difficulty, level, screen]);
 
   const chooseKind = (kind: UnitKind) => {
     if (battle.phase === "victory" || battle.phase === "defeat") return;
+    if (battle.units.length >= maxDeployments) {
+      setSelectedUnit(null);
+      setSelectedKind(null);
+      setPendingDeployment(null);
+      pendingDeploymentRef.current = null;
+      setDraggingKind(null);
+      setDragCell(null);
+      setDragPointer(null);
+      draggingKindRef.current = null;
+      dragOriginRef.current = null;
+      setSkillPanelOpen(false);
+      setNotice(`已达到本地图最大部署量 ${maxDeployments}`);
+      return;
+    }
+    if (battle.dp < UNIT_DATA[kind].cost) {
+      setSelectedUnit(null);
+      setSelectedKind(null);
+      setPendingDeployment(null);
+      pendingDeploymentRef.current = null;
+      setDraggingKind(null);
+      setDragCell(null);
+      setDragPointer(null);
+      draggingKindRef.current = null;
+      dragOriginRef.current = null;
+      setSkillPanelOpen(false);
+      setNotice(`部署点不足，部署${UNIT_DATA[kind].name}需要 ${UNIT_DATA[kind].cost} DP`);
+      playDeploymentError();
+      return;
+    }
     const nextKind = selectedKind === kind ? null : kind;
     setSelectedUnit(null);
     setPendingDeployment(null);
@@ -3000,10 +4423,8 @@ export function Game() {
       setNotice("已收起单位资料");
     } else if (!canDeployDuring(battle.phase)) {
       setNotice("可查看基础资料；开始行动后才能拖拽部署");
-    } else if (battle.dp < UNIT_DATA[kind].cost) {
-      setNotice("部署点不足，可先查看资料并等待 DP 恢复");
     } else {
-      setNotice(kind === "tower" ? "拖拽至高台，落位后确认部署" : "拖拽至低地，落位后确认部署");
+      setNotice(`拖拽至${deploymentTerrainPrompt(kind)}，落位后确认部署`);
     }
   };
 
@@ -3027,9 +4448,9 @@ export function Game() {
       return;
     }
 
-    // 待部署阶段：点击格子不改变位置，提示按住拖拽调整朝向
+    // 待部署阶段：点击格子不改变位置，提示必须从预览角色所在格开始调整朝向。
     if (pendingDeployment) {
-      setNotice("按住并拖动鼠标调整朝向，然后点击确认部署");
+      setNotice("按住待部署角色所在格并拖动调整朝向，然后点击确认部署");
       return;
     }
 
@@ -3037,19 +4458,29 @@ export function Game() {
       setNotice("行动尚未开始，当前仅可查看单位资料");
       return;
     }
-    if (!isValidPlacement(level, battle, selectedKind, x, y)) {
+    if (!isValidPlacement(level, battle, selectedKind, x, y, maxDeployments)) {
+      const isSea = level.sea.has(keyOf(x, y));
       const isHigh = level.high.has(keyOf(x, y));
       setNotice(
-        battle.dp < UNIT_DATA[selectedKind].cost
+        battle.units.length >= maxDeployments
+          ? `已达到本地图最大部署量 ${maxDeployments}`
+          : battle.dp < UNIT_DATA[selectedKind].cost
           ? "部署点不足，请等待 DP 恢复"
-          : isHigh
+          : isSea
+            ? "海面为不可部署障碍地块"
+            : isHigh
             ? "此处仅能预部署高台单位"
             : "此处仅能预部署地面单位",
       );
       return;
     }
 
-    setPendingDeployment({ kind: selectedKind, x, y });
+    setPendingDeployment({
+      kind: selectedKind,
+      x,
+      y,
+      direction: null,
+    });
     setSelectedUnit(null);
     setNotice("已生成部署预览；检查攻击范围后点击确认部署");
   };
@@ -3058,55 +4489,68 @@ export function Game() {
     if (!pendingDeployment) return;
     const { kind, x, y, direction } = pendingDeployment;
     const baseStats = unitStats(kind);
-    if (!isValidPlacement(level, battle, kind, x, y)) {
+    if (!isValidPlacement(level, battle, kind, x, y, maxDeployments)) {
       setPendingDeployment(null);
-      setNotice("该位置已失效或 DP 不足，请重新拖拽部署");
+      setNotice(
+        battle.units.length >= maxDeployments
+          ? `已达到本地图最大部署量 ${maxDeployments}`
+          : "该位置已失效或 DP 不足，请重新拖拽部署",
+      );
       return;
     }
 
-    setBattle((current) => ({
-      ...current,
-      dp: current.dp - UNIT_DATA[kind].cost,
-      units: [
-        ...current.units,
-        {
-          id: unitId.current++,
-          kind,
-          level: 1,
-          x,
-          y,
-          direction,
-          hp: baseStats.maxHp,
-          maxHp: baseStats.maxHp,
-          block: baseStats.block,
-          def: baseStats.def,
-          z: 0,
-          healTimer: 0,
-          skillCharges: UNIT_DATA[kind].skill ? UNIT_DATA[kind].skill.maxCharges : 0,
-          skillChargeTimer: 0,
-          cooldown: 0,
-          shotTimer: 0,
-          hitTimer: 0,
-          shotX: x,
-          shotY: y,
-          splashShotX: null,
-          splashShotY: null,
-        },
-      ],
-    }));
+    setBattle((current) => {
+      if (!isValidPlacement(level, current, kind, x, y, maxDeployments)) return current;
+      return {
+        ...current,
+        dp: current.dp - UNIT_DATA[kind].cost,
+        units: [
+          ...current.units,
+          {
+            id: unitId.current++,
+            kind,
+            level: 1,
+            x,
+            y,
+            direction,
+            hp: baseStats.maxHp,
+            maxHp: baseStats.maxHp,
+            block: baseStats.block,
+            def: baseStats.def,
+            healTimer: 0,
+            skillCharges: UNIT_DATA[kind].skill?.initialCharges ?? 0,
+            skillAttackProgress: 0,
+            skillChargeTimer: 0,
+            skillActiveTimer: 0,
+            skillNameTimer: 0,
+            attackVisualMode: "none",
+            cooldown: 0,
+            shotTimer: 0,
+            hitTimer: 0,
+            shotX: x,
+            shotY: y,
+            splashShotX: null,
+            splashShotY: null,
+          },
+        ],
+      };
+    });
     setNotice(`${UNIT_DATA[kind].name}部署完成`);
     setPendingDeployment(null);
     setSelectedKind(null);
   };
 
-  const cancelDeployment = () => {
-    setPendingDeployment(null);
-    setNotice(selectedKind ? "部署预览已取消，可重新拖拽选择位置" : "部署预览已取消");
-  };
-
   const beginDragCandidate = (event: ReactPointerEvent<HTMLButtonElement>, kind: UnitKind) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
-    dragOriginRef.current = { kind, x: event.clientX, y: event.clientY };
+    if (battleRef.current.dp < UNIT_DATA[kind].cost) return;
+    if (battleRef.current.units.length >= maxDeployments) return;
+    dragOriginRef.current = {
+      kind,
+      x: event.clientX,
+      y: event.clientY,
+      pointerId: event.pointerId,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
   };
 
   useEffect(() => {
@@ -3133,18 +4577,74 @@ export function Game() {
     };
 
     const clearDrag = () => {
+      if (dragFrameRef.current !== null) {
+        window.cancelAnimationFrame(dragFrameRef.current);
+        dragFrameRef.current = null;
+      }
       dragOriginRef.current = null;
       draggingKindRef.current = null;
-      directionDraggingRef.current = false;
+      directionPointerIdRef.current = null;
+      latestDragPointerRef.current = null;
+      lastDragCellKeyRef.current = null;
       setDraggingKind(null);
       setDragCell(null);
       setDragPointer(null);
     };
 
-    const onPointerDown = () => {
-      // 待部署状态下按住鼠标：开始朝向拖拽调整
-      if (pendingDeploymentRef.current && !dragOriginRef.current) {
-        directionDraggingRef.current = true;
+    const updateDragFeedback = () => {
+      dragFrameRef.current = null;
+      const pointer = latestDragPointerRef.current;
+      const origin = dragOriginRef.current;
+      if (!pointer || !origin || !draggingKindRef.current) return;
+
+      const gamePoint = toGamePoint(pointer.clientX, pointer.clientY);
+      setDragPointer((current) =>
+        current && Math.abs(current.x - gamePoint.x) < 0.25 && Math.abs(current.y - gamePoint.y) < 0.25
+          ? current
+          : gamePoint,
+      );
+
+      const cell = tileAt(pointer.clientX, pointer.clientY);
+      if (!cell) {
+        if (lastDragCellKeyRef.current !== null) {
+          lastDragCellKeyRef.current = null;
+          setDragCell(null);
+        }
+        return;
+      }
+
+      const valid = isValidPlacement(
+        levelRef.current,
+        battleRef.current,
+        origin.kind,
+        cell.x,
+        cell.y,
+        maxDeployments,
+      );
+      const nextKey = `${cell.x},${cell.y},${valid ? 1 : 0}`;
+      if (nextKey === lastDragCellKeyRef.current) return;
+      lastDragCellKeyRef.current = nextKey;
+      setDragCell({ ...cell, valid });
+    };
+
+    const scheduleDragFeedback = (clientX: number, clientY: number) => {
+      latestDragPointerRef.current = { clientX, clientY };
+      if (dragFrameRef.current === null) {
+        dragFrameRef.current = window.requestAnimationFrame(updateDragFeedback);
+      }
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      if (dragOriginRef.current) return;
+      const pending = pendingDeploymentRef.current;
+      if (!pending) return;
+      const cell = tileAt(event.clientX, event.clientY);
+      const supportsDirection = UNIT_DATA[pending.kind].tachie_left !== null;
+      // 只有具备方向立绘的单位从待部署格按下时才进入朝向调整；磁暴线圈始终使用主图。
+      if (supportsDirection && cell?.x === pending.x && cell.y === pending.y) {
+        directionPointerIdRef.current = event.pointerId;
+        event.preventDefault();
       }
     };
 
@@ -3152,38 +4652,31 @@ export function Game() {
       const origin = dragOriginRef.current;
       const pending = pendingDeploymentRef.current;
 
-      // 待部署阶段：仅当按住鼠标（拖拽调整朝向）时，按鼠标所在格子相对原点格的位置决定朝向；
-      // 被动移动不改变朝向，避免移动到确认按钮时被误判
-      if (!origin && pending && directionDraggingRef.current) {
-        const element = document
-          .elementFromPoint(event.clientX, event.clientY)
-          ?.closest<HTMLElement>("[data-grid-x]");
-        if (element) {
-          const hx = Number(element.dataset.gridX);
-          const hy = Number(element.dataset.gridY);
-          const dx = hx - pending.x;
-          const dy = hy - pending.y;
-          let next: UnitDirection | null = pending.direction;
-          if (dx === 0 && dy === 0) {
-            // 原点格内：不触发朝向，恢复无朝向（正视图立绘）
-            next = null;
-          } else if (Math.abs(dx) >= Math.abs(dy)) {
-            next = dx < 0 ? "left" : "right";
-          } else {
-            next = dy < 0 ? "back" : "front";
-          }
-          if (next !== pending.direction) {
-            setPendingDeployment({ ...pending, direction: next });
-          }
+      if (!origin && pending && directionPointerIdRef.current === event.pointerId) {
+        const cell = tileAt(event.clientX, event.clientY);
+        if (!cell) return;
+        const dx = cell.x - pending.x;
+        const dy = cell.y - pending.y;
+        // 回到原格时保留已选朝向，消除中心格附近反复跳回正面的抖动。
+        let next = pending.direction;
+        if (dx !== 0 || dy !== 0) {
+          next = Math.abs(dx) >= Math.abs(dy)
+            ? dx < 0 ? "left" : "right"
+            : dy < 0 ? "front" : "back";
+        }
+        if (next !== pending.direction) {
+          const updated = { ...pending, direction: next };
+          pendingDeploymentRef.current = updated;
+          setPendingDeployment(updated);
         }
         return;
       }
 
-      if (!origin) return;
+      if (!origin || origin.pointerId !== event.pointerId) return;
 
       if (!draggingKindRef.current) {
         const distance = Math.hypot(event.clientX - origin.x, event.clientY - origin.y);
-        if (distance < 7) return;
+        if (distance < 4) return;
 
         const snapshot = battleRef.current;
         if (!canDeployDuring(snapshot.phase)) {
@@ -3196,30 +4689,31 @@ export function Game() {
           clearDrag();
           return;
         }
+        if (snapshot.units.length >= maxDeployments) {
+          setNotice(`已达到本地图最大部署量 ${maxDeployments}`);
+          clearDrag();
+          return;
+        }
 
         draggingKindRef.current = origin.kind;
         setDraggingKind(origin.kind);
         setSelectedKind(origin.kind);
         setSelectedUnit(null);
+        pendingDeploymentRef.current = null;
         setPendingDeployment(null);
       }
 
       event.preventDefault();
-      setDragPointer(toGamePoint(event.clientX, event.clientY));
-      const cell = tileAt(event.clientX, event.clientY);
-      if (!cell) {
-        setDragCell(null);
-        return;
-      }
-      const snapshot = battleRef.current;
-      setDragCell({
-        ...cell,
-        valid: isValidPlacement(levelRef.current, snapshot, origin.kind, cell.x, cell.y),
-      });
+      scheduleDragFeedback(event.clientX, event.clientY);
     };
 
     const onPointerUp = (event: PointerEvent) => {
-      directionDraggingRef.current = false;
+      if (directionPointerIdRef.current === event.pointerId) {
+        directionPointerIdRef.current = null;
+        return;
+      }
+      const origin = dragOriginRef.current;
+      if (!origin || origin.pointerId !== event.pointerId) return;
       const kind = draggingKindRef.current;
       if (!kind) {
         dragOriginRef.current = null;
@@ -3232,8 +4726,13 @@ export function Game() {
       }, 250);
       const cell = tileAt(event.clientX, event.clientY);
       const snapshot = battleRef.current;
-      if (cell && isValidPlacement(levelRef.current, snapshot, kind, cell.x, cell.y)) {
-        setPendingDeployment({ kind, x: cell.x, y: cell.y, direction: null });
+      if (cell && isValidPlacement(levelRef.current, snapshot, kind, cell.x, cell.y, maxDeployments)) {
+        setPendingDeployment({
+          kind,
+          x: cell.x,
+          y: cell.y,
+          direction: null,
+        });
         setNotice("落位成功；查看攻击范围并点击确认部署");
       } else {
         setNotice("未落在合法地形，未进行部署");
@@ -3241,17 +4740,25 @@ export function Game() {
       clearDrag();
     };
 
+    const onPointerCancel = (event: PointerEvent) => {
+      if (directionPointerIdRef.current === event.pointerId) {
+        directionPointerIdRef.current = null;
+      }
+      if (dragOriginRef.current?.pointerId === event.pointerId) clearDrag();
+    };
+
     window.addEventListener("pointermove", onPointerMove, { passive: false });
     window.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", clearDrag);
+    window.addEventListener("pointercancel", onPointerCancel);
     return () => {
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", clearDrag);
+      window.removeEventListener("pointercancel", onPointerCancel);
+      if (dragFrameRef.current !== null) window.cancelAnimationFrame(dragFrameRef.current);
     };
-  }, []);
+  }, [maxDeployments]);
 
   // 同步待部署状态到 ref（供拖拽 pointermove 读取朝向选择）
   useEffect(() => {
@@ -3279,30 +4786,68 @@ export function Game() {
       setNotice("战斗尚未进行，无法释放技能");
       return;
     }
+    if (unit.skillActiveTimer > 0) {
+      setNotice("技能正在生效中");
+      return;
+    }
     if (unit.skillCharges <= 0) {
       setNotice("技能充能中，暂不可用");
       return;
     }
+    if (skill.chargeMode === "attack") {
+      const speedSkill = skill;
+      setBattle((current) => ({
+        ...current,
+        units: current.units.map((item) =>
+          item.id === unit.id && item.skillCharges > 0
+            ? {
+                ...item,
+                skillCharges: 0,
+                skillAttackProgress: 0,
+                skillActiveTimer: speedSkill.duration,
+                skillNameTimer: SKILL_NAME_LABEL_DURATION,
+              }
+            : item,
+        ),
+      }));
+      setNotice(`【${speedSkill.name}】已开启：攻速翻倍，持续 ${speedSkill.duration} 秒`);
+      return;
+    }
+    if (skill.chargeMode !== "time") return;
+    const stormSkill = skill;
     const stats = unitStats(unit.kind, unit.level);
-    // 攻击范围内最近的敌军
+    // 技能使用自身 atk_type；显式 character_atk_area 保留优先级，远程技能自动允许对空。
     let target: Enemy | null = null;
+    let bestAreaPriority = Infinity;
     let bestDistance = Infinity;
     for (const enemy of battle.enemies) {
-      if (enemy.hp <= 0) continue;
+      if (
+        !isEnemyTargetable(enemy) ||
+        !canCharacterTargetEnemy(unit.kind, enemy, stormSkill.atk_type)
+      ) continue;
       const pos = pointAt(enemyPath(level, enemy), enemy.progress);
       const distance = Math.hypot(pos.x - unit.x, pos.y - unit.y);
-      if (distance <= stats.range && distance < bestDistance) {
+      const inAttackRange = unit.kind === "tower"
+        ? isEnemyBodyInGridRange(pos, unit.x, unit.y, TOWER_ATTACK_RANGE)
+        : isEnemyBodyInCircularRange(pos, unit.x, unit.y, stats.range);
+      const areaPriority = characterTargetAreaPriority(unit.kind, enemy, stormSkill.atk_type);
+      if (
+        inAttackRange &&
+        (areaPriority < bestAreaPriority ||
+          (areaPriority === bestAreaPriority && distance < bestDistance))
+      ) {
         target = enemy;
+        bestAreaPriority = areaPriority;
         bestDistance = distance;
       }
     }
     if (!target) {
-      setNotice("攻击范围内没有敌军，无法释放【" + skill.name + "】");
+      setNotice("攻击范围内没有敌军，无法释放【" + stormSkill.name + "】");
       return;
     }
     const locked = pointAt(enemyPath(level, target), target.progress);
-    const lockedX = Math.floor(locked.x);
-    const lockedY = Math.floor(locked.y);
+    const lockedX = roundWorldCoordinate(locked.x);
+    const lockedY = roundWorldCoordinate(locked.y);
     setBattle((current) => ({
       ...current,
       units: current.units.map((item) =>
@@ -3310,7 +4855,8 @@ export function Game() {
           ? {
               ...item,
               skillCharges: Math.max(0, item.skillCharges - 1),
-              skillChargeTimer: skill.chargeInterval,
+              skillChargeTimer: stormSkill.chargeInterval,
+              skillNameTimer: SKILL_NAME_LABEL_DURATION,
             }
           : item,
       ),
@@ -3318,20 +4864,23 @@ export function Game() {
         ...current.skillStrikes,
         {
           id: effectId.current++,
+          sourceKind: unit.kind,
+          atk_type: stormSkill.atk_type,
           x: lockedX,
           y: lockedY,
           fired: 0,
-          remaining: skill.hits,
+          ticksRemaining: Math.round(stormSkill.duration / stormSkill.strikeInterval),
+          remainingDuration: stormSkill.duration,
           timer: 0,
-          flash: 0,
-          interval: skill.strikeInterval,
-          damage: stats.damage * skill.damageMultiplier,
-          radius: skill.radius,
+          interval: stormSkill.strikeInterval,
+          damage: stats.damage * stormSkill.damageMultiplier,
+          radius: stormSkill.radius,
         },
       ],
     }));
-    setNotice(`${UNIT_DATA[unit.kind].name} 释放【${skill.name}】`);
-    setSkillPanelOpen(false);
+    setNotice(
+      `${UNIT_DATA[unit.kind].name} 释放【${stormSkill.name}】· 锁定 (${lockedX.toFixed(2)}, ${lockedY.toFixed(2)})`,
+    );
   };
 
   // 点击技能面板以外的任意位置关闭技能面板（地图格子点击由 onTileClick 处理选中/打开逻辑）
@@ -3481,17 +5030,33 @@ export function Game() {
     ? unitStats(selectedUnitData.kind, selectedUnitData.level)
     : null;
   const selectedSkill = selectedUnitData ? UNIT_DATA[selectedUnitData.kind].skill : null;
+  const skillPanelSide = selectedUnitData && selectedUnitData.x < level.cols / 2 ? "right" : "left";
+  const skillPanelUnitCenterX = selectedUnitData
+    ? worldLeftPercent(selectedUnitData.x, level.cols)
+    : 0;
+  const skillPanelUnitCenterY = selectedUnitData
+    ? worldTopPercent(selectedUnitData.y, level.rows)
+    : 0;
+  const skillPanelAnchorX = skillPanelUnitCenterX + (
+    skillPanelSide === "right"
+      ? SKILL_PANEL_HORIZONTAL_GAP_PERCENT
+      : -SKILL_PANEL_HORIZONTAL_GAP_PERCENT
+  );
   const remaining = Math.max(
     0,
     level.enemyCount - battle.defeated - (level.lives - battle.lives),
   );
-  const activeWave = level.waves[battle.currentWave];
+  const battleTimeLabel = formatBattleTime(battle.elapsedTime);
 
   return (
     <GameViewport>
       <main
-        className={`battle-screen screen-enter battle-phase-${battle.phase} battle-speed-${speed} ${tacticalSlowMotionActive ? "battle-slow-motion" : ""}`}
-        style={BATTLE_ART_STYLE}
+        ref={battleScreenRef}
+        className={`battle-screen screen-enter battle-phase-${battle.phase}`}
+        data-game-speed={speed}
+        data-tactical-slow-motion={tacticalSlowMotionActive || undefined}
+        data-animation-playback-rate={battleAnimationPlaybackRate}
+        style={battleArtStyleFor(level.rows)}
       >
       {draggingKind && dragPointer && (
         <div
@@ -3504,14 +5069,20 @@ export function Game() {
         </div>
       )}
       {battle.phase === "paused" && (
-        <div className="pause-overlay" role="dialog" aria-label="游戏已暂停">
+        <div
+          className="pause-overlay"
+          data-battle-hud="pause-dialog"
+          data-animation-clock="realtime"
+          role="dialog"
+          aria-label="游戏已暂停"
+        >
           <div className="pause-content">
             <p className="pause-title">已暂停</p>
             <button className="pause-resume" onClick={beginOrPause} aria-label="继续游戏">▶</button>
           </div>
         </div>
       )}
-      <header className="battle-header">
+      <header className="battle-header" data-battle-hud="screen-header">
         <div className="battle-title">
           <button
             className="back-button battle-back"
@@ -3529,7 +5100,7 @@ export function Game() {
           <div className="metric metric-dp">
             <span>
               部署点 DP
-              <small>+{(DP_REGEN * GAME_SPEED_UNIT * speed * battleTimeScale).toFixed(2)}/秒</small>
+              <small>+{(DP_REGEN_PER_SECOND * battlePlaybackRate).toFixed(2)}/秒</small>
             </span>
             <strong>
               {Math.floor(battle.dp)}
@@ -3540,6 +5111,10 @@ export function Game() {
             <span>资金 CREDIT</span>
             <strong className="currency-value"><i className="currency-coin" />{Math.floor(battle.money)}</strong>
           </div>
+          <div className="metric metric-deployment">
+            <span>部署量</span>
+            <strong>{battle.units.length}<small> / {maxDeployments}</small></strong>
+          </div>
           <div className="metric"><span>剩余敌人</span><strong>{remaining}<small> / {level.enemyCount}</small></strong></div>
           <div className="metric metric-life"><span>防线耐久</span><strong>◆ {battle.lives}</strong></div>
         </div>
@@ -3549,7 +5124,10 @@ export function Game() {
               {selectedUnit !== null ? "UNIT FOCUS" : "PRE-DEPLOY"} <b>10%</b>
             </span>
           )}
-          <button onClick={() => setSpeed((current) => (current === 1 ? 2 : 1))} aria-label="切换游戏速度">
+          <button
+            onClick={() => setSpeed(nextGameSpeed)}
+            aria-label={`切换游戏速度，当前 ${speed} 倍`}
+          >
             ×{speed}
           </button>
           <button onClick={beginOrPause} aria-label={battle.phase === "playing" ? "暂停" : "继续"}>
@@ -3559,25 +5137,19 @@ export function Game() {
         </div>
       </header>
 
-      <section className="battle-stage">
-        <div className="map-status-line">
-          <span>AREA / {level.code} · WAVE {battle.currentWave + 1}/{level.waves.length}</span>
-          <p><i /> {
-            battle.phase === "ready"
-              ? "等待行动开始"
-              : battle.routePreview !== null
-                ? `${activeWave.name}路线扫描 · 敌军即将出现`
-              : battle.waveBreak > 0 && battle.currentWave < level.waves.length - 1
-                ? `第 ${battle.currentWave + 1} 波完成 · 队伍整备中`
-              : battle.phase === "paused"
-                ? "行动已暂停"
-                : selectedUnit !== null
-                  ? "单位检视 · 时间流速 10%"
-                  : tacticalSlowMotionActive
-                    ? "预部署 · 时间流速 10%"
-                  : "战术链路稳定"
-          }</p>
+      <section className="battle-stage" style={battleStageStyleFor(level)}>
+        <div className="map-status-line" data-battle-hud="battle-status">
+          <span>{level.name} · WAVE {battle.currentWave + 1}/{level.waves.length}</span>
         </div>
+        <time
+          className="battle-time-record"
+          data-battle-hud="battle-clock"
+          dateTime={`PT${Math.floor(battle.elapsedTime)}S`}
+          aria-label={`战斗时间 ${battleTimeLabel}`}
+        >
+          <small>OPERATION TIME</small>
+          <strong>{battleTimeLabel}</strong>
+        </time>
         <GameMap
           level={level}
           battle={battle}
@@ -3586,38 +5158,53 @@ export function Game() {
           pendingDeployment={pendingDeployment}
           dragCell={dragCell}
           placementEnabled={canDeployDuring(battle.phase)}
+          animationPlaybackRate={battleAnimationPlaybackRate}
           guardianPlaying={guardianPlaying}
+          skillPanel={selectedUnitData && selectedSkill && skillPanelOpen ? (
+            <aside
+              ref={skillPanelRef}
+              className={`skill-panel skill-panel-${skillPanelSide}`}
+              data-battle-hud="skill-panel"
+              data-animation-clock="realtime"
+              data-anchor-side={skillPanelSide}
+              data-unit-center-x={skillPanelUnitCenterX.toFixed(3)}
+              data-unit-center-y={skillPanelUnitCenterY.toFixed(3)}
+              data-horizontal-gap={`${SKILL_PANEL_HORIZONTAL_GAP_PERCENT}%`}
+              style={{
+                left: `${skillPanelAnchorX}%`,
+                top: `${skillPanelUnitCenterY}%`,
+              }}
+              role="dialog"
+              aria-label="单位技能"
+            >
+              <div className="skill-panel-head">
+                <i
+                  className="skill-icon"
+                  style={{ backgroundImage: `url("${selectedSkill.icon}")` }}
+                />
+                <strong>{selectedSkill.name}</strong>
+              </div>
+              <p className="skill-panel-desc">{selectedSkill.description}</p>
+              <button
+                className="skill-cast-btn"
+                onClick={activateSkill}
+                disabled={selectedUnitData.skillCharges <= 0 || selectedUnitData.skillActiveTimer > 0}
+              >
+                {selectedUnitData.skillActiveTimer > 0
+                  ? `技能生效中（${selectedUnitData.skillActiveTimer.toFixed(1)}s）`
+                  : selectedUnitData.skillCharges > 0
+                    ? selectedSkill.chargeMode === "attack"
+                      ? "开启技能"
+                      : `开启技能（可用 ${selectedUnitData.skillCharges} 次）`
+                    : selectedSkill.chargeMode === "attack"
+                      ? `开启技能（${selectedUnitData.skillAttackProgress}/${selectedSkill.attacksPerCharge}）`
+                      : "开启技能（充能中）"}
+              </button>
+            </aside>
+          ) : null}
           onTileClick={onTileClick}
           onBlueGateClick={playGuardianLaugh}
-          onConfirmDeployment={confirmDeployment}
-          onCancelDeployment={cancelDeployment}
         />
-        {selectedUnitData && selectedSkill && skillPanelOpen && (
-          <aside
-            ref={skillPanelRef}
-            className={`skill-panel skill-panel-${selectedUnitData.x < COLS / 2 ? "right" : "left"}`}
-            role="dialog"
-            aria-label="单位技能"
-          >
-            <div className="skill-panel-head">
-              <i
-                className="skill-icon"
-                style={{ backgroundImage: `url("${selectedSkill.icon}")` }}
-              />
-              <strong>{selectedSkill.name}</strong>
-            </div>
-            <p className="skill-panel-desc">{selectedSkill.description}</p>
-            <button
-              className="skill-cast-btn"
-              onClick={activateSkill}
-              disabled={selectedUnitData.skillCharges <= 0}
-            >
-              {selectedUnitData.skillCharges > 0
-                ? `开启技能（可用 ${selectedUnitData.skillCharges} 次）`
-                : "开启技能（充能中）"}
-            </button>
-          </aside>
-        )}
         {battle.phase === "ready" && (
           <button className="start-operation" onClick={beginOrPause}>
             <span className="start-operation-icon">▶</span>
@@ -3630,7 +5217,12 @@ export function Game() {
       </section>
 
       {(selectedKind || selectedUnitData) && (
-        <aside className="battle-unit-panel" aria-label="单位战术资料">
+        <aside
+          className="battle-unit-panel"
+          data-battle-hud="unit-inspector"
+          data-animation-clock="realtime"
+          aria-label="单位战术资料"
+        >
           {selectedKind && !selectedUnitData && (
             <div className="unit-inspector preview-inspector" aria-live="polite">
               <div className="inspector-heading">
@@ -3641,7 +5233,8 @@ export function Game() {
                 <span><i>HP</i>{unitStats(selectedKind).maxHp}</span>
                 <span><i>ATK</i>{unitStats(selectedKind).damage}</span>
                 <span><i>DEF</i>{unitStats(selectedKind).def}</span>
-                <span><i>范围</i>{selectedKind === "elf" ? `${ELF_HEAL_RANGE.length}格形状` : unitStats(selectedKind).range.toFixed(1)}</span>
+                <span><i>攻击类型</i>{attackTypeLabel(UNIT_DATA[selectedKind].atk_type)}</span>
+                <span><i>范围</i>{unitRangeLabel(selectedKind)}</span>
                 <span><i>阻挡</i>{unitStats(selectedKind).block}</span>
               </div>
               {selectedKind === "tower" && (
@@ -3653,6 +5246,14 @@ export function Game() {
                   <p className="inspector-trait">
                     <strong>Lv.3 解锁 · 大雷暴</strong>
                     {TOWER_STORM_DESCRIPTION}
+                  </p>
+                </div>
+              )}
+              {selectedKind === "elf" && (
+                <div className="inspector-traits">
+                  <p className="inspector-trait">
+                    <strong>Lv.3 解锁 · 双重治疗</strong>
+                    {ELF_DUAL_HEAL_DESCRIPTION}
                   </p>
                 </div>
               )}
@@ -3683,7 +5284,8 @@ export function Game() {
                 <span><i>HP</i>{Math.round(selectedUnitData.hp)} / {selectedUnitData.maxHp}</span>
                 <span><i>ATK</i>{selectedUnitStats.damage}</span>
                 <span><i>DEF</i>{selectedUnitData.def}</span>
-                <span><i>范围</i>{selectedUnitData.kind === "elf" ? `${ELF_HEAL_RANGE.length}格形状` : selectedUnitStats.range.toFixed(1)}</span>
+                <span><i>攻击类型</i>{attackTypeLabel(UNIT_DATA[selectedUnitData.kind].atk_type)}</span>
+                <span><i>范围</i>{unitRangeLabel(selectedUnitData.kind, selectedUnitData.level)}</span>
                 <span><i>阻挡</i>{selectedUnitData.block}</span>
                 <span><i>攻速</i>{(1 / selectedUnitStats.interval).toFixed(2)}/s</span>
               </div>
@@ -3696,6 +5298,14 @@ export function Game() {
                   <p className={`inspector-trait ${selectedUnitData.level >= 3 ? "inspector-trait-active" : ""}`}>
                     <strong>{selectedUnitData.level >= 3 ? "大雷暴 · 已启用" : "Lv.3 解锁 · 大雷暴"}</strong>
                     {TOWER_STORM_DESCRIPTION}
+                  </p>
+                </div>
+              )}
+              {selectedUnitData.kind === "elf" && (
+                <div className="inspector-traits">
+                  <p className={`inspector-trait ${selectedUnitData.level >= 3 ? "inspector-trait-active" : ""}`}>
+                    <strong>{selectedUnitData.level >= 3 ? "双重治疗 · 已启用" : "Lv.3 解锁 · 双重治疗"}</strong>
+                    {ELF_DUAL_HEAL_DESCRIPTION}
                   </p>
                 </div>
               )}
@@ -3725,26 +5335,27 @@ export function Game() {
         </aside>
       )}
 
-      <aside className={`battle-brief ${briefOpen ? "" : "brief-collapsed"}`}>
-        <button
-          className="brief-toggle"
-          onClick={() => setBriefOpen((open) => !open)}
-          aria-expanded={briefOpen}
-          aria-label={briefOpen ? "收起任务" : "展开任务"}
-        >
-          任务
-        </button>
-        {briefOpen && <p>阻止敌人进入蓝色防线</p>}
-      </aside>
-
-      <section className="deploy-dock" aria-label="可部署单位">
-        <div className="dock-message">
-          <span>TACTICAL LINK</span>
+      <div className="battle-left-rail" data-battle-hud="left-rail">
+        <aside className={`battle-brief ${briefOpen ? "" : "brief-collapsed"}`} data-battle-hud="mission-brief">
+          <button
+            className="brief-toggle"
+            onClick={() => setBriefOpen((open) => !open)}
+            aria-expanded={briefOpen}
+            aria-label={briefOpen ? "收起任务" : "展开任务"}
+          >
+            任务
+          </button>
+          {briefOpen && <p>阻止敌人进入蓝色防线</p>}
+        </aside>
+        <div className="battle-notice" data-battle-hud="battle-notice" role="status" aria-live="polite">
           <p>{notice}</p>
         </div>
+      </div>
+
+      <section className="deploy-dock" data-battle-hud="deployment-dock" aria-label="可部署单位">
         {(Object.keys(UNIT_DATA) as UnitKind[]).map((kind) => {
           const data = UNIT_DATA[kind];
-          const disabled = battle.dp < data.cost;
+          const disabled = battle.dp < data.cost || battle.units.length >= maxDeployments;
           const locked = !canDeployDuring(battle.phase);
           return (
             <button
@@ -3760,6 +5371,7 @@ export function Game() {
                 }
                 chooseKind(kind);
               }}
+              aria-disabled={disabled}
               aria-pressed={selectedKind === kind}
             >
               <span className={`unit-portrait portrait-${kind}`}>

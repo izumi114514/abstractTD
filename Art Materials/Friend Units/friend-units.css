@@ -27,14 +27,36 @@
   line-height: 1;
   text-align: center;
 }
-.friendly-unit-layer { position: absolute; inset: 0; pointer-events: none; transform-style: preserve-3d; }
-/* 反向变换让立绘在地图上立起正对镜头（地图 rotateX(55deg) 的逆） */
-.friendly-unit-slot { position: absolute; width: calc(100% / 12); height: calc(100% / 7); transform: translate(-50%, -50%) rotateX(-55deg) translateZ(60px); transform-origin: 50% 100%; }
-.friendly-hp-layer { position: absolute; inset: 0; pointer-events: none; transform-style: preserve-3d; }
-.friendly-hp { position: absolute; width: calc(100% / 12 * .62); height: 7.8px; padding: 1px; transform: translate(-50%, -50%) rotateX(-55deg) translateZ(60px); transform-origin: 50% 100%; background: rgba(5,8,9,.92); border: 1px solid rgba(255,255,255,.72); box-shadow: 0 2px 5px rgba(0,0,0,.78), 0 0 5px rgba(110,255,145,.18); }
+.friendly-unit-layer { position: absolute; inset: 0; pointer-events: none; }
+.friendly-unit-slot { position: absolute; width: var(--battle-entity-cell); height: var(--battle-entity-cell); transform: translate(-50%, -50%); transform-origin: 50% 50%; }
+.friendly-hp { position: absolute; left: 10%; right: 28%; bottom: 7%; height: 7.8px; padding: 1px; background: rgba(5,8,9,.92); border: 1px solid rgba(255,255,255,.72); box-shadow: 0 2px 5px rgba(0,0,0,.78), 0 0 5px rgba(110,255,145,.18); }
 .friendly-hp i { display: block; height: 100%; background: linear-gradient(90deg, #6eff91, var(--acid)); box-shadow: 0 0 5px rgba(110,255,145,.45); transition: width 300ms linear; }
+.unit::before,
+.unit::after {
+  content: "";
+  position: absolute;
+  z-index: 8;
+  width: 38%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(.25);
+}
 .unit-hit { animation: unit-hit 220ms ease both; }
+.unit-hit::before {
+  left: 50%;
+  top: 45%;
+  border: 2px solid rgba(255, 238, 224, .96);
+  background: radial-gradient(circle, rgba(255,255,255,.92), rgba(255,107,86,.54) 30%, transparent 70%);
+  box-shadow: 0 0 8px rgba(255,255,255,.86), 0 0 16px rgba(255,72,58,.78);
+  animation: friendly-hit-impact 220ms ease-out both;
+}
 @keyframes unit-hit { 35% { filter: brightness(2.6) drop-shadow(0 0 13px var(--red)); transform: translateX(-4%); } 70% { transform: translateX(4%); } }
+@keyframes friendly-hit-impact {
+  20% { opacity: 1; transform: translate(-50%, -50%) scale(.55); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
+}
 
 .magnetic-storm-coil {
   position: absolute;
@@ -79,11 +101,46 @@
   background: radial-gradient(circle at 48% 34%, rgba(121,87,255,.42), transparent 42%), linear-gradient(145deg, #3a4651, #151b22);
 }
 
-.soyo-sprite { position: absolute; z-index: 2; left: 5%; right: 5%; top: -33%; bottom: 33%; background-position: center bottom; background-repeat: no-repeat; background-size: contain; transform-origin: 50% 86%; filter: drop-shadow(0 5px 4px rgba(0,0,0,.72)) drop-shadow(0 0 6px rgba(215,255,63,.28)); }
-.unit-soyo.unit-firing .soyo-sprite { animation: soyo-strike 280ms cubic-bezier(.2,.75,.25,1); }
-@keyframes soyo-strike { 45% { transform: translateX(18%) rotate(5deg) scale(1.06); filter: brightness(1.5) drop-shadow(0 0 10px var(--acid)); } }
+.friendly-melee-sprite { position: absolute; z-index: 2; background-repeat: no-repeat; transform: scale(var(--melee-art-scale, 1)); transform-origin: 50% 88%; filter: drop-shadow(0 5px 4px rgba(0,0,0,.72)) var(--melee-skill-glow, drop-shadow(0 0 0 transparent)); }
+.soyo-sprite { left: 17.5%; right: 17.5%; top: calc(-50% + 10px); bottom: calc(20% - 10px); background-position: 0 center; background-size: 400% 100%; }
+.korea-army-sprite { left: 8%; right: 8%; top: -55%; bottom: 15%; background-position: center bottom; background-size: contain; }
+.unit-korea_army.unit-skill-active {
+  --melee-art-scale: 1.5;
+  --melee-skill-glow: drop-shadow(0 0 12px rgba(255,38,38,.95)) drop-shadow(0 0 24px rgba(184,0,0,.72));
+  filter: drop-shadow(0 7px 5px rgba(0,0,0,.62)) drop-shadow(0 0 18px rgba(220,0,0,.78));
+}
+.unit-melee {
+  --melee-lunge-x: 0%;
+  --melee-lunge-y: 7%;
+  --melee-impact-left: 50%;
+  --melee-impact-top: 79%;
+}
+.unit-melee[data-facing="back"] { --melee-lunge-x: 0%; --melee-lunge-y: -7%; --melee-impact-left: 50%; --melee-impact-top: 18%; }
+.unit-melee[data-facing="left"] { --melee-lunge-x: -7%; --melee-lunge-y: 0%; --melee-impact-left: 18%; --melee-impact-top: 52%; }
+.unit-melee[data-facing="right"] { --melee-lunge-x: 7%; --melee-lunge-y: 0%; --melee-impact-left: 82%; --melee-impact-top: 52%; }
+.unit-melee.unit-melee-firing .friendly-melee-sprite { animation: friendly-melee-strike 280ms cubic-bezier(.2,.75,.25,1); }
+.unit-melee.unit-melee-firing::after {
+  left: var(--melee-impact-left);
+  top: var(--melee-impact-top);
+  border: 2px solid rgba(255, 184, 99, .84);
+  background: radial-gradient(circle, rgba(255,229,183,.94), rgba(181,99,54,.62) 35%, transparent 72%);
+  box-shadow: 0 0 7px rgba(255,221,172,.8), 0 0 15px rgba(181,99,54,.7);
+  animation: friendly-melee-impact 280ms ease-out both;
+}
+@keyframes friendly-melee-strike {
+  45% {
+    transform: translate(var(--melee-lunge-x), var(--melee-lunge-y)) scale(var(--melee-art-scale, 1));
+    filter: drop-shadow(0 5px 4px rgba(0,0,0,.72)) drop-shadow(0 0 4px rgba(181, 99, 54, .68)) var(--melee-skill-glow, drop-shadow(0 0 0 transparent));
+  }
+}
+@keyframes friendly-melee-impact {
+  28% { opacity: 1; transform: translate(-50%, -50%) scale(.45); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.35); }
+}
 
 .portrait-soyo { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 34%, rgba(215,255,63,.2), transparent 43%), linear-gradient(145deg, #505d47, #242b2f); }
+.portrait-korea_army { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 34%, rgba(255,184,99,.25), transparent 43%), linear-gradient(145deg, #66543c, #27231f); }
+.portrait-korea_army .unit-card-art { transform: translateY(9%) scale(1.08); }
 
 /* 精灵奶妈：治疗单位（宽度左右各扩 20%，高度上方 +20% 下方 +10%） */
 .elf-sprite { position: absolute; z-index: 2; left: -18%; right: -18%; top: -50%; bottom: 20%; background-position: center bottom; background-repeat: no-repeat; background-size: contain; transform-origin: 50% 88%; filter: drop-shadow(0 5px 4px rgba(0,0,0,.72)) drop-shadow(0 0 7px rgba(150,255,190,.38)); }
@@ -111,6 +168,7 @@
   border-radius: 50%;
   background: var(--art-effect-healing-ball) center / contain no-repeat;
   transform: translate(-50%, -50%);
+  transform-origin: 50% 50%;
   box-shadow: 0 0 10px 3px rgba(159, 232, 112, .5), 0 0 26px 10px rgba(120, 220, 140, .28);
   animation: heal-ball-spin 1s linear infinite;
   pointer-events: none;
@@ -136,7 +194,10 @@
   100% { filter: brightness(1) drop-shadow(0 0 0 rgba(159,232,112,0)); }
 }
 
-.attack-effect-layer { position: absolute; inset: 0; pointer-events: none; transform-style: preserve-3d; }
+.attack-effect-layer { position: absolute; inset: 0; pointer-events: none; }
+/* 前后副本不建立全局堆叠层；每个特效节点按其世界Y坐标取得独立层级。 */
+.attack-effect-layer-back,
+.attack-effect-layer-front { z-index: auto; }
 .attack-trace { position: absolute; display: block; height: 4px; transform-origin: 0 50%; background: linear-gradient(90deg, white, var(--cyan) 38%, rgba(85,216,255,0)); box-shadow: 0 0 9px 2px var(--cyan); animation: trace-flash 220ms ease-out both; }
 .attack-trace::before { content: ""; position: absolute; left: -5px; top: 50%; width: 10px; height: 10px; border-radius: 50%; background: white; box-shadow: 0 0 13px 5px var(--cyan); transform: translateY(-50%); }
 .attack-trace i { position: absolute; left: 0; top: 50%; width: 10px; height: 10px; border-radius: 50%; background: white; box-shadow: 0 0 11px 4px var(--cyan); transform: translate(-50%, -50%); animation: projectile 220ms linear both; }
@@ -275,9 +336,6 @@
   inset: 2px 0;
   filter: drop-shadow(0 0 2px white) drop-shadow(0 0 5px #55d8ff) drop-shadow(0 0 7px #8b5cff);
 }
-.trace-soyo { height: 7px; background: linear-gradient(90deg, white, var(--acid) 45%, rgba(215,255,63,0)); box-shadow: 0 0 9px 2px var(--acid); clip-path: polygon(0 45%, 88% 0, 100% 50%, 88% 100%); }
-.trace-soyo::before { box-shadow: 0 0 13px 5px var(--acid); }
-.trace-soyo i { background: var(--acid); box-shadow: 0 0 11px 4px var(--acid); }
 @keyframes projectile { to { left: 100%; } }
 @keyframes trace-flash { from { opacity: 0; } 25% { opacity: 1; } to { opacity: 0; } }
 @keyframes lightning-flash { 0% { opacity: 0; } 12%, 75% { opacity: 1; } 38% { opacity: .54; } 100% { opacity: 0; } }

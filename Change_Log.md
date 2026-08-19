@@ -5,12 +5,935 @@
 记录规则：
 
 - 时间统一使用北京时间（UTC+8），格式为 `YYYY-MM-DD HH:mm:ss`。
-- 每次完成项目修改后新增一条记录，不覆盖或改写旧记录。
+- **任何代码、资源、配置或交互行为的新增、删除、修复和重构，都必须在同一次改动中新增日志记录**；不得以“改动较小”为由省略，也不得只修改代码后补记。
 - 每条记录注明涉及范围、实际改动和验证结果。
 - 美术与音频素材需同时注明保存目录及代码引用变化。
+- 默认由开发助手完成源码检查、自动测试、Lint、生产构建和差异检查；**游戏视觉效果由用户手动启动游戏验收**。除非用户明确要求，不再把调用内置浏览器或自动截图作为每次改动的必做步骤。
 - 本日志创建前没有逐次记录，因此旧改动只能依据现有项目、Git 初始提交和会话顺序整理，无法还原每项改动的准确时刻。
 
+## 2026-08-20
+
+### 04:33:29｜难度确认框加大并调大描述字号
+
+- 难度确认框面板宽度 460px → 580px，内边距加大，标题微调至 36px；描述文本 15px → 20px。
+- 涉及：`app/globals.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，弹窗视觉效果由用户手动启动游戏验收。
+
+### 04:32:32｜部署上限难度修正更正：-1 归属绝境
+
+- 更正难度部署上限修正：一般作战 +1、突袭作战不变（仍为地图上限 9）、绝境作战 -1（修正表 `normal: 1, strike: 0, hopeless: -1`）。
+- 难度确认框描述由数据驱动自动同步（突袭显示"部署人数上限不变"，绝境显示"部署人数上限 -1"）。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，各难度部署数由用户手动启动游戏验收。
+
+### 04:31:01｜新增难度确认弹窗
+
+- 关卡预览中点击三个难度按钮后不再直接进图，改为先在画面中央弹出难度确认框：35% 半透明遮罩 + 背景 8px 高斯模糊，面板显示该难度信息（大字加粗标题如"一般作战" + 由数值倍率与部署上限修正动态生成的描述文本，如"该模式下，怪物数值为标准值的 80%，且部署人数上限 +1。"），底部"返回"与"进入战斗"两个按钮；点击遮罩空白处或 Esc 也可关闭。
+- 新增 `difficultyDescription()` 数据驱动描述与 `difficulty-confirm-*` 样式；LevelSelect 增加 `confirmDifficulty` 状态，三个难度按钮改为先打开确认框，"进入战斗"才回调 `onSelect`。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，弹窗视觉与交互由用户手动启动游戏验收。
+
+### 04:27:35｜难度部署上限修正与绝境数值下调
+
+- 部署上限按难度修正（叠加在地图 maxDeployments 之上）：一般作战 +1、突袭作战 -1、绝境作战不变（新增 `DIFFICULTY_DEPLOYMENT_MODIFIER`）。`isValidPlacement` 增加 maxDeployments 参数，部署校验、拖拽部署、顶部部署量显示、部署按钮禁用全部按修正后上限执行。
+- 绝境作战（hopeless）敌人数值倍率 1.5 → 1.3（HP 与攻击同降），一般/突袭不变。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，各难度部署数与绝境强度由用户手动启动游戏验收。
+
+### 04:17:27｜开启技能时单位头上浮现技能名3秒
+
+- 开启主动技能（电棍过载/闪电风暴）时，单位头上 100px 处浮现技能名，持续 3 秒（`SKILL_NAME_LABEL_DURATION = 3`）；技能名直接读取 `UNIT_DATA[kind].skill.name`（data 库已有该字段，无需新增）。
+- 样式：30px / 900 暗金色（#d4af37），四方向 2px 黑色包边，淡入淡出动画（浮现→保持→消失）；图层与受击红字相同（map-hud-world 内 z-index 100，高于立绘/特效、低于技能面板）。
+- 实现：Unit 新增 `skillNameTimer` 字段，attack/time 两种主动技能开启时置 3s，更新循环递减，单位 HUD 内按 `skillNameTimer > 0` 渲染。
+- 涉及：`app/Game.tsx`、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，技能名浮现效果由用户手动启动游戏验收。
+
+### 04:13:33｜受击红字调至30px、2px黑描边并移除底部投影
+
+- 受击红字字号 26px → 30px；四方向黑色描边由 1px 加厚至 2px；移除底部 4px 投影，仅保留四方向描边。
+- 涉及：`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，可读性由用户手动启动游戏验收。
+
+### 04:11:46｜受击红字加大字号并加厚黑色描边
+
+- 受击红字字号 22px → 26px（字重保持 900 上限），文字阴影由单方向 2px 模糊增强为四方向 1px 黑描边 + 底部 4px 投影，提升在亮色立绘/特效上的可读性。
+- 涉及：`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，可读性由用户手动启动游戏验收。
+
+### 04:05:52｜调慢泡菜旋转速度
+
+- 一空输泡菜飞行 0.42s 内的旋转角度由 720°（约 4.8 圈/秒）减半至 360°（全程 1 圈，约 2.4 圈/秒），投射物飞行时长与抛物线不变。
+- 涉及：`app/Game.tsx`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，旋转观感由用户手动启动游戏验收。
+
+### 04:04:45｜受击红字支持多数字显示、放大加粗并提升层级
+
+- 敌人受击红字由"单个 hitDamage/hitDamageTimer 覆盖式"改为 `hitNumbers` 数组：每次受击（投射物/近战/溅射/糖果/雷暴共 5 处）向数组 push 一条 `{id, value, timer}`，同一敌人 1 秒内可同时显示多个红字，各自独立计时、上浮淡出（1s）；渲染改为 map 多条，按 `--hit-stack` 垂直错开（每条上移 16px 堆叠）。
+- 红字字号由 16px 调大加粗至 22px 900。
+- 层级：`.damage-number` 增加 `z-index: 100`，在其所在 map-hud-world 合成层（z-index 1000）内置于最顶层——高于地图立绘与特效层（map-world），且不盖过技能面板等界面层（map-ui-world 1001）。
+- 涉及：`app/Game.tsx`、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，红字多数字与层级效果由用户手动启动游戏验收。
+
+### 03:59:13｜第三波新增上方路线B
+
+- 第三波新增第三条路线 `upper-b`：上红门 (0,9) 沿左侧下至 (0,6)，横穿 y=6 行至 (6,6)，经 (6,5) 下到 (6,4)，横穿 y=4 行（(8,4) 已为平地）至 (11,4)，下行进蓝门 (11,3)；全程不经过高地与海面。
+- 路线B出怪：1s 说到的理·石 1 只；2s 起每 0.5s 出 1 只牛来共 4 只（2.0/2.5/3.0/3.5s）。第三波现为 3 条路线（main / upper-ground / upper-b），总出怪 13 → 18 只。
+- 涉及：`map/op-01.ts`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过（含地图校验）；`git diff --check` 通过。按约定未调用浏览器，路线与节奏由用户手动启动游戏验收。
+
+### 03:56:22｜第三波新增上方路线、viola 加强
+
+- 第三波新增 upper-ground 路线（沿用第二波上方地面路径，上红门 (0,9) → 蓝门 (11,3)），追加 3 个出怪：1s 打狗、1.2s 打狗、2s 说到的理·石；底部 main 路线原出怪不变，第三波共 13 只。
+- viola 基础血量 487→800（二阶段 hpBonus 1000 不变，二阶段总血量约 1800）；燃烧瓶灼烧伤害 30→40 HP/秒（持续 3s，总灼烧 120）。
+- 涉及：`map/op-01.ts`、`Enemy data/viola.ts`、`tests/rendered-html.test.mjs`（baseHp 与 burnDamagePerSecond 断言同步）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过（含地图校验）；`git diff --check` 通过。按约定未调用浏览器，实际强度由用户手动启动游戏验收。
+
+### 03:55:39｜出兵表追加、一空输阻挡/技能槽倒计时、揽佬数值下调
+
+- 第二波上红门路线（upper-ground）追加 5 只打狗：自波内 5s 起每 0.2s 一只（5.0/5.2/5.4/5.6/5.8s），与说到的理同路径。
+- 第四波追加 1 只揽佬：2s 出（main 路线空中飞越），第四波现共 2 只揽佬；四波总出怪 30 → 36 只。
+- 一空输阻挡数独立为 1（三档均覆盖 `block: 1`，不再沿用 Soyo 的 2/3/3）；资料库特性说明同步更新。
+- 电棍过载技能槽倒计时：技能开启期间 HUD 技能槽由 10 段按剩余时间递减（每秒掉 1 段，10s 结束时归零），关闭/未开启时仍显示充能进度；`filledChargeSegments` 增加开启分支（`skillActiveTimer / duration × hudSegments`）。
+- 揽佬数值下调：血量 300→250、移速 2.0→1.5（奖励与攻击仍为 0/20）。
+- 涉及：`map/op-01.ts`、`Friend Units data/korea_army.ts`、`Friend Units data/index.ts`、`Enemy data/lanlao.ts`、`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过（含地图校验）；`git diff --check` 通过。按约定未调用浏览器，出兵节奏与技能槽倒计时由用户手动启动游戏验收。
+
+### 03:44:24｜地图1出兵表增补
+
+- 第一波新增 3 只：5s 叮咚鸡、6s 打狗、7s 打狗（main 路线，viola 保持 8s）。
+- 第二波上红门地面路线（upper-ground）新增 2 只：2s 叮咚鸡、3s 打狗（空中揽佬仍为 2.0s upper-air）。
+- 第三波底部路线新增 2 只牛来：5s、5.3s（main 路线）。
+- 第四波新增 1 只揽佬：1s（main 路线，空中飞越短直路）。
+- 四波总出怪 24 → 30 只。涉及：`map/op-01.ts`、`tests/rendered-html.test.mjs`（揽佬出现次数断言 1→2 同步）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过（含地图校验）；`git diff --check` 通过。按约定未调用浏览器，出兵节奏由用户手动启动游戏验收。
+
+### 03:40:30｜地图1微调：海面右移、高地减少、第一/四波恢复短直路
+
+- 海面 (8,3) 向右平移 1 格至 (9,3)，(8,3) 恢复为地面；高地移除 (8,4)（改回平地），高地由 25 格减为 24 格。
+- 第一波与第四波 main 路线恢复为短直路：红门 (0,3) 沿 y=3 直行至 (8,3)，绕行 (8,4)→(9,4)→(10,4)→(10,3)，最后进蓝门 (11,3)，共 14 格；第二波与第三波仍走底部绕行路线不变。
+- 涉及：`map/op-01.ts`、`tests/rendered-html.test.mjs`（seaTiles 断言同步）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过（含地图校验）；`git diff --check` 通过。按约定未调用浏览器，路线与地块效果由用户手动启动游戏验收。
+
+### 03:37:16｜重构地图1（FBFQ-01）地块与路线
+
+- 按新配色方案重构 FBFQ-01 地块：红色=红门（下红门 (0,3) 与上红门 (0,9) 不变）、蓝色=蓝门 (11,3) 不变；橙色=高地、深绿=海面，其余为地面。
+- 高地更新为 25 格：新增 (11,9)、(11,8)、(9,2)，移除 (2,9)，其余沿用原高地（含 (8,6)、(8,8)、(9,8) 等）。
+- 海面更新为 4 格：新增 (8,3)，移除 (4,11)，保留 (5,10)、(6,9)、(7,8)。
+- 因 (8,3) 变海面截断 y=3 直路、(9,2) 变高地封堵右侧上行，地面敌人 main 路线重排：第一/四波沿 x=3 列上行经 y=8 通道绕至右侧下行；第二/三波绕行地图底部 y=0 行、经 x=11 列上行到蓝门；上红门路线（upper-ground/upper-air）保持原路径（空中路线无视地形）。所有 main 路线逐格验证不经过高地与海面，红蓝门与波次敌人配置不变。
+- 涉及：`map/op-01.ts`、`tests/rendered-html.test.mjs`（seaTiles 断言同步）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过（含地图校验）；`git diff --check` 通过。按约定未调用浏览器，新地块与绕行路线由用户手动启动游戏验收。
+
+### 03:29:58｜地图坐标工具新增分割线、棕色/深绿与画线功能
+
+- 导出记录缩略图新增横竖分割线：canvas 每格填充后绘制 1px 深色格线（含四周边框），便于核对格位。
+- 颜色扩充为六色：在原有红/蓝/绿/橙基础上新增棕色 `#b07a4f` 与深绿 `#3fa46a`（绿色原本已有，深绿用于与之区分）；主网格、导出筛选按钮、坐标文本、记录缩略图与计数全部同步支持新色。
+- 新增画线功能：工具栏增加"画线：开/关"开关与"清线"按钮；画线为独立图层（SVG 覆盖层），开启后依次点击两个格子，用 Bresenham 直线算法在网格上绘制连接两格中心点的路线（带端点圆点，起点显示白色圆点提示），用于规划出兵路线，**不染色格子**；导出时路线单独输出（"路线n（色名）" + 经过格点坐标序列），记录缩略图同步叠加路线；右键仍可擦除格点标记，擦除起点时自动清除起点状态。
+- 涉及：`便利小工具/地图坐标工具.html`（自包含工具，无其他引用）；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。工具为浏览器打开使用的独立 HTML，交互效果由用户手动验收。
+
+### 03:20:27｜地图坐标工具升级为12×12左下原点并新增导出记录图
+
+- 工具地图由 15×15 改为 12×12（`SIZE = 12`，网格 CSS 同步改为 12 列/行），与游戏地图尺寸一致，方便按游戏格子作图。
+- 坐标系改为与游戏一致的左下角原点 (0,0)：网格顶部新增 X 轴标签 0→11（向右）、左侧新增 Y 轴标签 11→0（自顶向下）；标记与导出均使用逻辑坐标，导出格式由（行,列）改为 `x,y`（列,行），Y 自底部向上递增。
+- 点击导出后，除更新文本框坐标外，右侧新增"导出记录"面板：每次导出把当前标记渲染为一张 12×12 带路径颜色的 canvas 缩略图（最新置顶，最多保留 20 张），记录序号/时间/各色数量，并提供"清空"按钮。
+- 涉及：`便利小工具/地图坐标工具.html`（自包含工具，无其他引用）；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。工具为浏览器打开使用的独立 HTML，交互效果由用户手动验收。
+
+### 03:15:28｜调整一空输血量/DEF/技能充能次数
+
+- 一空输 HP 独立成长调整为 150/200/250（原 150/306/510），不再沿用 Soyo 的每级成长差值。
+- 一空输 DEF 改为独立成长 5/10/10：Lv.3 不再沿用 Soyo 的 DEF 15，其余等级与 Soyo 一致；在 `KOREA_ARMY_LEVEL_STATS` 中三档显式声明 `def`，防止 Soyo 数值后续变更波及一空输。
+- 电棍过载技能充能所需普通攻击次数由 5 次提升至 10 次（`attacksPerCharge` 5→10），技能持续与攻速倍率不变；资料库特性说明与技能面板描述同步更新。
+- 涉及：`Friend Units data/korea_army.ts`、`Friend Units data/index.ts`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，战斗手感由用户手动启动游戏验收。
+
+### 03:12:58｜延长敌人受击扣血提示至1秒并放大一空输泡菜尺寸
+
+- 敌人受击红字 `DAMAGE_NUMBER_DURATION` 由 0.4s 延长至 1s，同时 `damage-number-fade` 淡出动画时长由 400ms 调整为 1000ms，红字在 1 秒内自受击点缓慢上浮并淡出（淡出动画原已存在，本次只改时长）。
+- 一空输泡菜投射物 `paocai-projectile` 尺寸由 0.34 格放大 100% 至 0.68 格（宽高均为 `var(--battle-grid-*)` 比例计算）；飞行抛物线高度与旋转动画不变。
+- 涉及：`app/Game.tsx`、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，红字淡出节奏与泡菜大小由用户手动启动游戏验收。
+
+### 03:10:14｜敌我数值平衡性调整（伤害触底、赏金、单位费用与血量）
+
+- 伤害结算下限从 5 提升至 8：`applyEnemyDamage` 与 `applyFriendlyDamage` 两处 `Math.max(5, …)` 改为 `Math.max(8, …)`，避免低攻单位对高 DEF 敌人完全刮痧；同步更新 `app/Game.tsx` 与 `Friend Units data/index.ts` 中的防御说明注释。
+- 说的道理系列赏金重排：普通版 `reward` 24→10，石头版 24→25，使 475HP / DEF25 / 占用2阻挡位的石头收益与其威胁匹配，普通版回归杂兵价位。
+- Soyo 攻击成长由 24/30/38 调整为 25/30/35，强化其肉盾定位、压低后期输出；一空输 ATK 不受影响（35/55/75 独立成长）。
+- op-01 第一波 viola 出场时间 3.65s→8s，缓解训练关初期压力（第四波 viola 仍为 0.5s 不变）。
+- 磁暴线圈：闪电风暴每次结算伤害倍率 0.8→0.4（即 40% ATK，技能面板文案同步），部署费用 20→25 DP。
+- 一空输：部署费用 15→30 DP，血量 350/506/710 下调为 150/306/510（保留原 +156/+204 每级成长差值），玻璃炮定位更极端。
+- 涉及：`app/Game.tsx`、`Friend Units data/index.ts`、`Friend Units data/soyo.ts`、`Friend Units data/korea_army.ts`、`Enemy data/shuodedaoli.ts`、`Enemy data/shuodedaoli-stone.ts`、`map/op-01.ts`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，战斗手感由用户手动启动游戏验收。
+
+### 02:50:16｜新增统一 `atk_type` 攻击类别并开放远程攻击对空
+
+- 在敌我共用 `combat/types.ts` 新增 `AttackType = "melee" | "ranged"`。我方普通攻击 data 全部补齐 `atk_type`：磁暴线圈、一空输与奶妈投射治疗标记为 `ranged`，Soyo 标记为 `melee`；两个现有主动技能也各自在技能对象内声明 `atk_type: "ranged"`，技能伤害不再隐式借用普通攻击类别。
+- 敌方普通攻击 data 同步补齐：所有现有地面攻击敌人标记为 `melee`，不进行攻击的揽佬使用 `null`；Viola 燃烧瓶技能独立标记为 `ranged`，叮咚鸡袋鼠击作为强化普通攻击继续继承其近战类别。糖果、泡菜、燃烧瓶/燃烧地块与雷暴运行时攻击实例也携带来源 `atk_type`，避免投射物落地或持续伤害阶段丢失攻击语义。
+- 重写统一选敌判定：显式 `character_atk_area` 继续决定目标空间优先级；所有 `ranged` 攻击自动获得对 `air` 目标的合法性，未显式配置的空中目标排在角色原有显式目标之后。磁暴线圈仍按 `air → ground` 优先；一空输保持地面优先，但范围内无地面目标时可以锁定揽佬并发射泡菜。
+- 一空输对揽佬的泡菜投射物继续追踪敌人真实坐标，并将视觉落点额外抬高0.6格至飞行立绘，而不是命中地面影子。阻挡系统保持独立：候选收集仍先读取敌人 `blockable`，揽佬为 `false`，因此一空输能够攻击但绝不会阻挡揽佬。
+- 将原本同时包含 Soyo 与一空输的 `DirectionalMeleeKind` 重命名为 `DirectionalGridAttackKind`，明确该辅助类型只表示“随朝向旋转的格子范围”，不再错误暗示一空输的攻击类别是近战。预部署、场上详情、资料库及敌军情报新增“攻击类型”展示，统一从 data 读取。
+- 涉及：`combat/types.ts`、`Friend Units data/types.ts`、`Friend Units data/index.ts`、全部 `Enemy data/*.ts` 攻击数据、`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过；`git diff --check`通过（仅报告工作区既有 LF/CRLF 提示）。按约定未调用内置浏览器，一空输对揽佬的锁定、泡菜命中高度及不阻挡行为由用户手动启动游戏验收。
+
+### 02:40:18｜下调一空输生存与攻击数值并延长攻击范围
+
+- 一空输 Lv.1 HP 从 Soyo 模板的654降至350，Lv.1 ATK从50降至35；为避免升级后数值突然跳回 Soyo，HP沿用原模板的升级增量调整为350/506/710，ATK保留一空输每级+20的成长调整为35/55/75。攻速、阻挡数、DEF和升级费用继续读取各等级 Soyo 数据。
+- 攻击范围由“自身格及正前方1～2格”延长为“自身格及正前方1～3格”，在 `KOREA_ARMY_ATTACK_RANGE` 中新增相对坐标 `(-3, 0)`；实际选敌、四方向旋转后的部署范围预览均读取该数组，详情范围同步显示“自身格 + 前方3格”。
+- 更新一空输资料库特性说明与回归断言。涉及：`Friend Units data/korea_army.ts`、`Friend Units data/index.ts`、`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过；`git diff --check`通过（仅报告工作区既有 LF/CRLF 提示）。按约定未调用内置浏览器，范围框和战场实战距离由用户手动启动游戏验收。
+
+### 02:37:39｜一空输“电棍过载”接入技能持续音效
+
+- 直接引用用户已放入规范目录的 `Sound Materials/一秒6棍.MP3`，作为一空输“电棍过载”的伴随音效：技能状态开始后立即从头播放并循环，`skillActiveTimer` 归零时同步停止、归零播放进度并释放实例，保证音效不会越过10秒技能状态继续播放。
+- 音频按一空输场上单位ID分别维护独立实例，多名一空输同时开启技能时可各自播放和结束，不会因其中一人结束技能而截断其他人的音效；单位死亡/撤离、战斗胜负结算、重开关卡或离开战场时同样强制停止并清理。
+- 音量统一读取“角色音量 × 全局音量”；播放速率读取战斗实际播放时钟，跟随0.5×/1×/1.5×及单位检视慢动作，暂停时保留当前位置并停止播放、继续战斗后恢复，避免音频独自按现实时间跑完而和技能状态错位。
+- 更新音频目录说明和回归断言。涉及：`app/Game.tsx`、`Sound Materials/README.md`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未移动或复制音频素材，代码通过 `?url` 资源导入，不含本机绝对路径。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过；`git diff --check`通过（仅报告工作区既有 LF/CRLF 提示）。按约定未调用内置浏览器，技能音效的实际响度与循环衔接由用户手动启动游戏验收。
+
+### 02:29:34｜修正一空输过载视觉并拆分泡菜远程/阻挡近战普攻
+
+- 一空输“电棍过载”不复用磁暴线圈的线圈放电、闪电轨迹或雷区特效；攻击充能技能分支在写入自身10秒状态后直接返回，不会创建 `skillStrikes`。上一版橙色过载轮廓改为红色背光，技能生效时仅将一空输四方向立绘以脚点为原点放大至150%，技能状态结束后CSS变量自动恢复100%尺寸与普通阴影。
+- 近战动画不再由“该角色正在攻击”笼统触发。友方单位新增最近一次攻击表现状态；一空输只有在目标的 `blockedByUnitId` 等于自身单位ID时，才播放原有朝向前顶、橙棕边缘光与撞击闪光。攻击未被自己阻挡的目标时不会前顶，也不会生成近战冲击环；Soyo继续保持原近战表现。
+- 接入用户放入 `Art Materials/effects/paocai.png` 的透明泡菜素材。一空输对非自身阻挡目标发动普通攻击时创建独立泡菜投射物，沿小幅抛物线旋转飞向目标；每枚投射物拥有独立ID、目标ID、起终点、伤害和剩余时间，因此10秒过载期间可以同时存在多枚泡菜，不会被下一次高攻速攻击改写目标或瞬移。
+- 泡菜按目标ID逐逻辑帧更新落点，敌人移动时继续追踪；抵达时才读取目标当前DEF结算伤害并显示受击数字。目标提前死亡或进入不可选中状态时投射物自然结束且不补伤害，避免画面尚未命中但红字提前出现。近战攻击仍在撞击时即时结算。
+- 泡菜进入现有前后双层战斗特效系统：上下副本共同读取同一投射物世界坐标和Y轴层级，后层仍按统一规则延迟0.3秒出现并与前层同时消失；投射物运动与生命周期使用战斗 `dt`，暂停和倍速规则继续生效。
+- 更新一空输资料库特性说明、效果素材目录说明与回归断言。涉及：`Friend Units data/index.ts`、`app/Game.tsx`、`Art Materials/Friend Units/friend-units.css`、`Art Materials/effects/effects.css`、`Art Materials/effects/README.md`、`Art Materials/README.md`、`tests/rendered-html.test.mjs`、`Change_Log.md`；直接引用规范目录中的 `Art Materials/effects/paocai.png`，未复制或移动素材，未新增音频。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过；`git diff --check`通过（仅报告工作区既有 LF/CRLF 提示）。按约定未调用内置浏览器，红色背光、150%放大、泡菜尺寸/弧线以及阻挡近战切换由用户手动启动游戏验收。
+
+### 02:22:06｜一空输新增攻击充能技能“电棍过载”
+
+- 接入用户放入 `Art Materials/skills/diangun.png` 的技能图标，并在一空输 `UNIT_DATA.skill` 新增“电棍过载”：部署时0充能，普通攻击每次增加1点进度，5次攻击充满1次；不进行任何随时间自然回复。开启后持续10秒，攻击速度变为原来的2倍，实际通过攻击间隔除以2结算，而非仅加快CSS动作。
+- 技能充能结构新增数据字段 `chargeMode` 与 `initialCharges`：磁暴线圈标记为 `time`、初始2次并保持10秒定时回复；一空输标记为 `attack`、初始0次，并由 `attacksPerCharge: 5` 驱动攻击计数。战斗循环按 `chargeMode` 分流，不把“磁暴”或“一空输”名称写死在通用充能逻辑里，后续可继续增加定时或攻击充能角色。
+- 一空输技能生效期间 `skillActiveTimer > 0` 时完全跳过攻击充能；释放瞬间清空可用次数与攻击进度。10秒计时跟随战斗逻辑时钟，暂停时停止、0.5x/1.5x时分别按对应战斗速度推进；效果结束后的下一次实际普通攻击才重新开始积攒。
+- 友方技能HUD保留磁暴线圈原有圆形橙豆；攻击充能技能改为血条下方左对齐的10个细小方块，每次攻击点亮2格，5次正好全亮。技能期间方块清空并保留橙色弱光提示；一空输本体增加橙色过载轮廓，技能面板显示当前 `攻击次数/5` 或剩余生效秒数。
+- 技能释放逻辑按 `chargeMode` 分流：攻击充能的攻速技能无需范围内存在敌人即可开启；磁暴线圈仍必须在攻击范围内锁定目标后才能生成雷区，原逻辑与数值不变。
+- 更新技能素材目录说明与回归断言。涉及：`Friend Units data/index.ts`、`app/Game.tsx`、`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`Art Materials/README.md`、`tests/rendered-html.test.mjs`、`Change_Log.md`；直接引用规范目录中的 `Art Materials/skills/diangun.png`，未复制或移动素材，未新增音频。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过；`git diff --check`通过（仅报告工作区既有 LF/CRLF 提示）。按约定未调用内置浏览器，10格充能条、过载轮廓和实际攻速观感由用户手动启动游戏验收。
+
+### 02:11:47｜新增我方地面单位“一空输”及通用近战撞击/受击表现
+
+- 新增单位标识 `korea_army`，显示名“一空输”，部署费用15 DP，仅可部署在低地、仅可攻击地面敌人；部署卡、拖拽预览、方向确认、场上单位详情、升级、阻挡、资料库与部署数量限制全部接入现有 `UNIT_DATA` / `UNIT_LEVEL_STATS` 数据链路，不增加界面侧角色特例。
+- 新建 `Friend Units data/korea_army.ts`：Lv.1/2/3 ATK 分别为50/70/90，攻击范围固定为自身脚下、部署朝向正前方1格和正前方2格。HP、攻击间隔、阻挡、DEF与升级费用直接展开对应等级的 `SOYO_LEVEL_STATS`，因此后续调整 Soyo 的这些基底数值时一空输会同步更新；仅 ATK 与攻击范围保持自己的覆盖值。
+- 接入 `Art Materials/Friend Units/ks_front.png`、`ks_back.png`、`ks_left.png`、`ks_right.png` 四张独立透明立绘：默认/向下使用正面图，向上使用背面图，左右分别使用对应单图。战场和预部署均按原始宽高比 `contain`、底部脚点定位，不把四图当精灵表拉伸；部署卡单独以较小比例完整展示人物。
+- 将 Soyo 原专用前顶动画抽为近战单位通用规则：Soyo 与一空输攻击时均按实际部署朝向前顶7%，身体边缘显示轻微橙棕光，并在朝向前缘生成橙棕色撞击闪光；二者继续从远程攻击轨迹层排除，不产生不合理飞行弹道。友方通用受击表现增加白红冲击环，同时保留短促亮度闪烁和左右抖动，所有友方单位复用同一规则。
+- 攻击范围预览改为方向近战统一入口，依据单位种类选择 Soyo 两格形状或一空输三格形状，再复用同一朝向坐标变换；实际选敌与预览读取同一数组，避免显示三格但实战按圆形距离或两格结算。
+- 更新素材目录说明与回归断言。涉及：新增 `Friend Units data/korea_army.ts`；修改 `Friend Units data/types.ts`、`Friend Units data/index.ts`、`app/Game.tsx`、`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`Art Materials/README.md`、`tests/rendered-html.test.mjs`、`Change_Log.md`。四张 `ks` 素材保持在规范的 `Art Materials/Friend Units/`，未复制或移动；未新增音频。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过；`git diff --check`通过（仅报告工作区既有 LF/CRLF 提示）。按约定未调用内置浏览器，一空输在部署卡、四方向、场上尺寸及撞击表现由用户手动启动游戏验收。
+
+### 01:52:09｜部署上限提升至9、图1新增高台并调整揽佬数值
+
+- FBFQ-01 与 FBFQ-02 的地图级 `maxDeployments` 均由6提升至9；顶部“部署量”模块、角色卡禁用、点击/拖拽/确认限制及最终状态二次校验均直接读取地图配置，因此同步显示并执行9人上限，无需修改部署逻辑常量。
+- FBFQ-01 的 `highTiles` 新增 `(9,8)`，其他高台、海面与路线不变；新格自动参与高台单位部署合法性、地面敌人碰撞和小地图/战场高台贴图渲染。
+- `Enemy data/lanlao.ts` 将揽佬基础 HP 从400降至300、基础移速从1.8提高至2.0；战斗生成、关卡预览与资料库继续从同一 Enemy data 数据源读取，无额外界面硬编码。DEF 5、不可阻挡、飞行、ATK 0及其他属性不变。
+- 更新两张地图配置、图1高台、揽佬数据与回归断言。涉及：`map/op-01.ts`、`map/op-02.ts`、`Enemy data/lanlao.ts`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增、移动或修改美术与音频素材。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过；`git diff --check`通过（仅报告工作区原有 LF/CRLF 提示）。按约定未调用内置浏览器，新高台位置、9人上限与揽佬实际速度由用户手动启动游戏验收。
+
+### 01:44:40｜新增地图级最大部署量与顶部部署量模块
+
+- 地图配置新增正整数 `maxDeployments`，FBFQ-01 与 FBFQ-02 当前均设为 `6`；地图加载时会拒绝零、负数或非整数上限。该字段表达“同时在场友军数”，友军阵亡或撤离从 `battle.units` 移除后会自动释放名额。
+- 统一部署合法性新增容量判断，地图绿格、点击落位、卡片拖拽、方向确认以及最终写入战斗状态全部读取 `level.maxDeployments`。达到6人后角色卡进入禁用外观，点击或拖拽不会生成部署提示框；确认阶段额外在函数式状态更新内二次校验，避免连续点击或旧状态造成第7名友军越过上限。
+- 战斗顶部新增“部署量”数据模块，实时显示 `当前在场友军 / 地图上限`。顶部数据模块的标签、主数值、分母及DP回复速度字号统一为 `15px`，原有颜色、字重、DP条与金币图标尺寸保持不变。
+- 更新地图字段说明、两张地图数据、部署入口、顶部 HUD 样式与相关回归断言。涉及：`map/types.ts`、`map/index.ts`、`map/op-01.ts`、`map/op-02.ts`、`map/README.md`、`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增、移动或修改美术与音频素材。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过；`git diff --check`通过（仅报告工作区原有 LF/CRLF 提示）。按约定未调用内置浏览器，顶部模块排版与六人满编反馈由用户手动启动游戏验收。
+
+### 01:42:08｜调整图1第8列高台布局
+
+- FBFQ-01 的 `highTiles` 移除高台 `(8,3)`，新增高台 `(8,6)` 与 `(8,8)`；坐标继续使用可玩地图左下角 `(0,0)`，不包含外侧黑色界外环。
+- 地图路线、海面、敌人配置和其他高台均未改动。移除 `(8,3)` 后，经过该格的主路线不再因高台实体碰撞而停止；新增两格继续自动遵守高台部署和地面敌人碰撞规则。
+- 更新高台配置与针对 `highTiles` 数据段的回归断言。涉及：`map/op-01.ts`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增、移动或修改美术与音频素材。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过；`git diff --check`通过（仅报告工作区原有 LF/CRLF 提示）。按约定未调用内置浏览器，高台实际视觉位置由用户手动启动游戏验收。
+
+### 01:34:05｜图1新增上方红门并将波次路线升级为逐敌人分配
+
+- 地图波次结构从单一 `wave.path` 重构为多条具名 `wave.routes`，每个 `spawn` 新增必填 `route` 字段；敌人生成时把路线 id 固化到个体 `routeId`，移动、朝向、阻挡、地形碰撞与进门结算均通过该敌人自己的路线查询，不再按整波共享一条路径，也不按敌人种类硬编码路线。
+- 地图加载校验同步升级：每波至少一条路线，路线 id 必须非空且波次内唯一，路径不能为空、不得越界且只能逐格正交相邻；每个出怪条目引用的路线必须存在。FBFQ-01、FBFQ-02 的所有既有出怪均显式标为 `route: "main"`。
+- FBFQ-01 第二波新增上方红门 `(0,9)`。由于用户给出的地面折线从 `(0,11)` 开始，本次用 `(0,9) → (0,10) → (0,11)` 将红门与折线连续连接；`upper-ground` 随后到 `(3,11)`、下行至 `(3,7)`、右行至 `(11,7)`，最终下行进入原蓝门 `(11,3)`。
+- 第二波上方红门生成两只说的道理，分别在0.35秒、1.35秒走 `upper-ground`；一只揽佬在2.0秒走 `upper-air`，从 `(0,9)` 水平飞到 `(11,9)` 后下行进入 `(11,3)`。揽佬路径穿过 `(6,9)` 海面格时继续遵守“空中敌人可飞越 sea”；第二波原有牛来与大狗仍从 `(0,3)` 走 `main`。同时清理第一波残留的两只揽佬，使揽佬只按要求在第二波出现一次。
+- 红门、蓝门、路线底色、关卡小地图、部署禁用门格与波次路线扫描全部改为汇总所有具名路线；第二波开始前会同时扫描三条路径。蓝门糖果仍以本波第一条 `main` 路线确定默认发射方向，保持原有交互。
+- 更新多路线数据类型、关卡数据、运行时逐敌路线选择、地图说明和回归断言。涉及：`map/types.ts`、`map/index.ts`、`map/op-01.ts`、`map/op-02.ts`、`map/README.md`、`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增、移动或修改美术与音频素材。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过；`git diff --check`通过（仅报告工作区原有 LF/CRLF 提示）。按约定未调用内置浏览器，新红门显示、三路线扫描和实战分流由用户手动启动游戏验收。
+
+### 01:24:13｜新增 sea 海面障碍地块并铺设图1右下对角线
+
+- 地图数据新增 `seaTiles`，运行时整理为独立 `level.sea` 坐标集合；地图加载会校验海面坐标为地图内整数，并拒绝海面与高台配置在同一格，避免同格多种地形导致渲染和判定含义冲突。
+- FBFQ-01（图1）新增四个海面格：以 `(4,11)` 为起点，按“向右下延伸三个地块”解释为右下对角线 `(5,10)`、`(6,9)`、`(7,8)`；坐标继续使用可玩区域左下角 `(0,0)`，不把外侧黑色界外环计入地图坐标。FBFQ-02 暂无海面格。
+- 接入用户已放在 `Art Materials/environment/sea_main.png` 的地块素材，通过 `--art-environment-sea` 统一提供给战场与关卡预览；战场使用 `.tile-sea`、小地图使用 `.mini-sea`，海面优先于普通高/低地外观显示。素材位置符合环境资源目录规范，未复制或移动，未新增音频。
+- 海面无条件禁止我方部署，点击海面时显示专用障碍提示；碰撞规则按用户修正后的语义实现为“地面敌人不可进入、空中敌人可以飞越”。地面敌人沿路线首次接触海面时继续使用现有四分之一格碰撞体与 `0.1` 格击退并停止；高台仍只阻挡地面敌人。
+- 更新海面数据类型、配置整理与校验、部署限制、地面/空中敌人碰撞分流、战场/小地图贴图以及相关回归断言。涉及：`map/types.ts`、`map/index.ts`、`map/op-01.ts`、`map/op-02.ts`、`map/README.md`、`app/Game.tsx`、`app/globals.css`、`Art Materials/environment/environment.css`、`Art Materials/README.md`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过，客户端与服务端产物均生成 `sea_main` 的带哈希资源；`git diff --check`通过（仅报告工作区原有 LF/CRLF 提示）。按约定未调用内置浏览器，海面拼接观感与实际碰撞由用户手动启动游戏验收。
+
+### 01:04:09｜揽佬四视图改用独立单图；正面单独缩小10%
+
+- 停止从 `lanlao_sprite.png` 的 2×2 大图通过 `background-position` 裁切四视图，战场改为直接引用用户在 `Art Materials/enemy/` 中切好的 `lanlao_front.png`、`lanlao_back.png`、`lanlao_left.png`、`lanlao_right.png`四张透明单图。原有路径方向推导不变，朝下/朝上/朝左/朝右分别使用 front/back/left/right。
+- `Enemy data/lanlao.ts` 的档案立绘改为 `lanlao_front.png`；资料库缩略图、资料库详情与关卡敌人预览不再使用 200%背景尺寸裁切，直接按完整正面单图居中 `contain` 显示。旧 `lanlao_sprite.png` 保留在用户素材库中，但已无任何游戏代码引用，生产构建也不再打包它。
+- 新增 `--lanlao-facing-scale` 方向缩放变量：默认背面/左侧/右侧保持 100%，仅正面设为 `.9`。悬浮关键帧在每帧 `transform` 中都继续乘上该变量，避免动画开始后正面图瞬间回到原尺寸。所有使用正面图的档案/预览入口也同步 `scale(.9)`。
+- 更新四张单图导入、方向对应、正面缩放、档案立绘与旧 sprite 无引用的回归断言。涉及：`Enemy data/lanlao.ts`、`app/Game.tsx`、`Art Materials/enemy/enemy.css`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；用户提供的四张新素材已位于规定的 `Art Materials/enemy/` 目录，未复制或移动，未新增音频。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过，构建清单仅生成 front/back/left/right 四张揽佬单图的带哈希资源，不再包含 `lanlao_sprite`；`git diff --check`通过（仅报告工作区原有 LF/CRLF 提示）。按约定未调用内置浏览器，四向显示与正面90%的实际观感由用户手动启动游戏验收。
+
+### 00:44:21｜揽佬调整至第二波；磁暴线圈新增对空与空中优先选敌
+
+- 将 FBFQ-01 的揽佬从第一波 1.2 秒移除，改为第二波 2.0 秒出现；敌人总数不变，其他出怪时间不变。
+- 磁暴线圈 `character_atk_area` 从 `['ground']` 改为 `['air', 'ground']`，现在能正常锁定和伤害揽佬等空中敌人；角色定位、特性和闪电风暴说明同步补充“对空”与“空中优先”。Soyo 和精灵奶妈仍为 `['ground']`，不会错误作用于空中敌人。
+- 将 `character_atk_area` 的数组顺序正式定义为目标空间优先级，并新增统一 `characterTargetAreaPriority()` 读取入口：数组越靠左优先级越高，避免在战斗循环内硬编码“磁暴遇到 air 特判”。以后其他角色需要“先地后空”或新目标类别时，只需调整角色 data 数组顺序。
+- 磁暴线圈普通攻击先比较目标空间优先级：范围内存在空中敌人时不会选地面敌人，多个空中敌人之间仍按原有路线进度选择；主动闪电风暴同样先选空中类别，再在该类别中锁定距离最近的目标坐标。雷区生成后仍是范围伤害，会同时伤害半径1格内磁暴可攻击的地面和空中敌人，不会因“优先”而漏掉范围目标。
+- 更新揽佬波次/时间、磁暴目标区域数据、数组顺序约定、普攻与主动技能空中优先的回归断言。涉及：`map/op-01.ts`、`Friend Units data/index.ts`、`Friend Units data/types.ts`、`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增、移动或修改美术与音频素材。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过；`git diff --check`通过（仅报告工作区原有 LF/CRLF 提示）。按约定未调用内置浏览器，实际选敌与视觉效果由用户手动启动游戏验收。
+
+### 00:39:58｜新增叮咚鸡登场语音
+
+- 接入用户放在 `Sound Materials/叮咚鸡.MP3` 的登场语音；只在 `dingdong` 敌人实际按关卡出怪表生成时将 `dingdongSpawnCue` 加一，每只叮咚鸡登场都会触发一次，进入关卡预览或尚未生成时不播放。
+- 复用 `useBattleEventAudio` 统一战斗事件音频链路：语音预加载，音量为“角色音量 × 全局音量”，播放速率跟随 0.5×/1×/1.5×战斗倍速；暂停战斗时暂停、恢复时继续，离开战场或重开关卡时停止并清空 cue 状态。播放权限被拦截时使用叮咚鸡专属提示，不影响游戏运行。
+- 新增音频导入、初始化/卸载、音量、倍速、登场 cue 与重置的回归断言。涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；用户提供的音频已位于规定的 `Sound Materials/` 目录，未复制或移动。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过，构建清单已生成 `叮咚鸡.26hC1Yyf.MP3`资源；`git diff --check`通过（仅报告工作区原有 LF/CRLF 提示）。按约定未调用内置浏览器，实际听感由用户手动启动游戏验收。
+
+### 00:35:05｜新增飞行敌人“揽佬”与四向雪碧图、真实坐标影子
+
+- 将用户新放入 `Art Materials/enemy/lanlao_sprite.png` 的 1280×1280 透明 2×2 四视图接入战场：左上/右上/左下/右下分别用于朝下、朝上、朝左、朝右；方向由敌人当前路径线段实时推导，转弯时自动切换对应帧。资料库缩略图、资料库详情和关卡预览只裁切第一张正面图，不展示整张 sprite。
+- 新增独立 `Enemy data/lanlao.ts`，揽佬数据为 HP 400、DEF 5、ATK 0、攻击间隔 0、移动速度与大狗一致（`baseSpeed: 1.8` + `speedPerMapLevel: 0.039`）、`character_area: "air"`、`blockable: false`、`blockCost: 0`。未使用“阻挡占用99”伪装不可阻挡，而是在 `EnemyStats` 新增强制布尔字段 `blockable`；六种既有地面敌人均显式设为 `true`。揽佬的击杀赏金本次暂定为 20，便于后续直接在该 data 文件调整。
+- 阻挡候选收集直接跳过 `blockable: false` 的敌人，因此揽佬不会占用或参与任何阻挡容量排序；飞行移动分支直接跨过高台，不进入地面敌人的高台碰撞、停止与 0.1 格击退逻辑。其它攻击与技能仍统一通过 `character_area: "air"` 匹配我方 `character_atk_area`；当前三种我方单位都只支持 `ground`，因此不会错误锁定揽佬。
+- 揽佬的根节点始终位于真实世界坐标：以该点为圆心绘制直径 0.8 格（半径 0.4 格，当前 88px）的地面圆影；只将立绘和血条抬高 0.6 格（当前 66px）。这两个像素值都由 `BATTLE_GRID_CELL_PX` 计算，以后改格尺时会一起缩放；小幅悬浮动画纳入战场统一动画时钟，会跟随暂停与倍速。
+- 关卡 FBFQ-01 第一波 1.2 秒处新增一只揽佬，便于直接实战验收飞行、穿越高台和四向显示。关卡预览与资料库从同一 Enemy data 读取“空中”、“不攻击”和“不可阻挡”，攻击间隔为 0 时不再显示 `Infinity/s`。
+- 新增揽佬数据、飞行/阻挡/高台分支、四向帧、影子尺寸、抬高距离、资料库裁切及攻速零值文案的回归断言。涉及：新增 `Enemy data/lanlao.ts`；修改 `Enemy data/types.ts`、`Enemy data/index.ts`、六个既有敌人 data、`map/op-01.ts`、`app/Game.tsx`、`Art Materials/enemy/enemy.css`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。用户提供的新素材保持在符合资源规则的 `Art Materials/enemy/`，未复制或移动；未新增音频。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过，构建清单已生成 `lanlao_sprite` 带哈希资源；`git diff --check`通过（仅报告工作区原有 LF/CRLF 提示）。按约定未调用内置浏览器，四向帧切换、飞行高度与影子观感由用户手动启动游戏验收。
+
+### 00:15:09｜敌人data新增地面/空中标签并接通双方目标区域匹配
+
+- 补齐00:10版本尚未完成的敌人侧数据：`EnemyStats` 新增强制字段 `character_area`，六种现有敌人牛来、叮咚鸡、说的道理、说的道理-石、Viola和大狗均在各自独立 Enemy data 文件中明确标记为 `"ground"`；未来飞行敌人可直接填写 `"air"`。
+- 将敌我共用的 `CharacterAttackArea = "ground" | "air"` 提取到中立的 `combat/types.ts`，我方 `character_atk_area` 与敌方 `character_area` 现在由同一类型源约束，避免两边分别维护字符串集合而产生拼写或枚举漂移。
+- 新增 `canCharacterTargetEnemy()`：读取攻击方 `UNIT_DATA[kind].character_atk_area`，再读取目标 `ENEMY_STATS[enemy.kind].character_area`，只有数组包含目标标签时才允许锁定或伤害，不再向攻击入口固定传入 `"ground"`。
+- 我方普通攻击、Soyo攻击、磁暴线圈主目标、Lv.2溅射候选、主动雷暴首次选敌及雷暴持续5秒内的每次范围伤害均接入敌我标签匹配。糖果属于蓝门环境投射物而非角色攻击，不读取我方角色data，本次不纳入该限制。
+- 精灵治疗仍从自己的 `character_atk_area` 读取当前 `"ground"` 能力；当前所有我方部署单位属于地面目标。未来若新增空中友军，可为友军目标补充同一 `character_area` 标签并复用已有匹配入口。
+- 更新共享目标类型、敌人字段完整性、六种敌人ground标签及各选敌/伤害入口的回归断言。涉及：新增 `combat/types.ts`；修改 `Enemy data/types.ts`、六个敌人数据文件、`Friend Units data/types.ts`、`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`。未新增、移动或修改美术及音频素材。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过；`git diff --check`通过（仅报告工作区原有LF/CRLF提示）。按约定未调用内置浏览器；现有敌人仍全部可被当前地面攻击角色正常选取，由用户手动启动游戏验收。
+
+### 00:10:45｜我方角色数据新增部署区域与攻击/治疗目标区域数组
+
+- 按新的数据约定在每个 `UNIT_DATA` 角色条目中新增 `character_dep_area` 与 `character_atk_area` 两个类型化只读数组，并移除00:04版本临时使用的单值 `deploymentTerrain`，避免单值枚举无法自然表达多种合法地块。
+- 新增可扩展类型 `CharacterDeployArea = "high" | "low"` 与 `CharacterAttackArea = "ground" | "air"`，以及统一结构 `CharacterAreaConfig`；`UNIT_DATA` 通过 `satisfies Record<UnitKind, CharacterAreaConfig ...>` 在构建期强制每个角色都填写两个字段。以后增加特殊地块或空中目标时，可先扩展稳定标识联合类型，再直接在角色数组中追加对应值。
+- 当前配置：磁暴线圈 `character_dep_area: ["high"]`、Soyo为 `["low"]`、精灵奶妈为 `["high", "low"]`；三者当前 `character_atk_area` 都为 `["ground"]`。其中 `high/low` 表示可部署高台/低地，`ground/air` 表示可作用于地面/空中目标，两套概念互不混用，高台上的单位目前仍属于地面目标。
+- 部署合法性与提示改为直接遍历 `UNIT_DATA[kind].character_dep_area`：地图绿格、点击部署、拖拽落位、最终确认及“高台/低地”文字提示不再根据角色种类硬编码，也不再依赖 `both` 这种特殊分支。
+- 新增 `canCharacterTargetArea()` 并接入我方普通攻击、Soyo攻击、磁暴线圈及其溅射链路、精灵治疗候选、主动雷暴选敌和雷暴持续伤害。所有当前敌我目标先按 `ground` 结算；未来加入飞行目标后只需提供目标空间分类并让相同入口传入 `air`，角色是否能作用将继续回读各自data数组。
+- `SkillStrike` 新增 `sourceKind`，持续5秒的雷暴每次伤害结算都根据施法角色种类重新读取 `character_atk_area`，不在技能实例中复制允许目标列表，避免角色data更新后旧技能规则失配。
+- 更新字段完整性、三角色配置、部署入口、普通攻击/治疗及持续技能回读的回归断言。涉及：`Friend Units data/types.ts`、`Friend Units data/index.ts`、`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增、移动或修改美术及音频素材。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过；`git diff --check`通过（仅报告工作区原有LF/CRLF提示）。按约定未调用内置浏览器；当前角色部署与地面目标行为应保持不变，由用户手动启动游戏验收。
+
+### 00:04:46｜修复精灵奶妈高台部署缺少绿色合法格提示
+
+- 根因是实际部署入口与地图绿色预览使用了两套地形判断：`isValidPlacement()` 已允许精灵奶妈部署在高台或低地，但格子渲染仍使用旧的“磁暴线圈上高台、其余单位只能下低地”三元表达式，因此高台不会显示 `tile-valid` 绿色提示，形成看似不可部署的错误反馈。
+- 在统一 `UNIT_DATA` 中新增 `deploymentTerrain` 数据：磁暴线圈为 `high`、Soyo为 `low`、精灵奶妈为 `both`；新增 `isUnitTerrainValid()` 作为唯一地形能力入口，实际点击部署、拖拽落点与最终确认继续通过 `isValidPlacement()` 共用该数据。
+- 地图所有绿色合法格不再自行推断单位类型，而是直接调用完整 `isValidPlacement(level, battle, selectedKind, x, y)`；选择精灵奶妈后，未占用、非红蓝门且DP充足的高台与低地现在都会显示绿色提示，并与真正可落位范围严格一致。
+- 单位选择提示同步读取 `deploymentTerrain`：精灵奶妈显示“拖拽至高台或低地”，不再误报“拖拽至低地”；磁暴线圈与Soyo仍分别提示高台、低地。
+- 更新三种单位地形数据、统一判断与绿色格渲染的回归断言。涉及：`Friend Units data/index.ts`、`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增、移动或修改美术及音频素材。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过；`git diff --check`通过（仅报告工作区原有LF/CRLF提示）。按约定未调用内置浏览器，高低地绿色提示的实际观感由用户手动启动游戏验收。
+
 ## 2026-08-19
+
+### 23:59:45｜高台撞墙击退距离缩短至0.1格
+
+- 将敌人身体首次触碰高台后的沿来路击退距离由0.5格缩短为0.1格，减少撞墙后与墙面之间过大的视觉空隙。
+- 高台仍按完整1×1格、敌人仍按0.25格碰撞半径计算首次接触位置；撞墙后继续写入 `terrainBlocked` 并保持停驻，不能穿过高台，也不参与友方阻挡分配。本次不修改0.4格的敌我中心阻挡触发距离。
+- 同步更新地图开发说明、Enemy状态注释和回归断言。涉及：`app/Game.tsx`、`map/README.md`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增、移动或修改美术及音频素材。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过；`git diff --check`通过（仅报告工作区原有LF/CRLF提示）。按约定未调用内置浏览器，撞墙后的实际视觉间距由用户手动启动游戏验收。
+
+### 23:58:09｜雷暴视觉下移半格并将双层特效纳入Y轴纵深排序
+
+- 将雷暴整组视觉节点相对技能锁定点向画面下方移动半格，即读取统一110px格宽计算为55px；五帧闪电、冲击亮斑和地面蓝紫电光圈同步移动，素材内部原有12px透明留白补偿继续保留。
+- 本次只修改视觉投影：雷暴 `data-lock-x/y`、两位小数锁定坐标、半径数据、伤害圆心、每0.2秒伤害节拍、持续5秒和80% ATK单次伤害均不改变，避免为了对齐画面误改实际攻击范围。
+- 删除“整张后层特效位于所有实体下方、整张前层特效位于所有实体上方”的全局堆叠方式；前后两个 `attack-effect-layer` 容器不再建立固定z-index，每一个特效副本按自身世界Y坐标单独取得层级。
+- 统一同格层级顺序为 `后层特效(-1) < 敌人(0) < 我方单位(+1) < 前层特效(+2)`；画面每向下一格，整个实体/特效纵深带增加100层。因此双层包边仍能包住特效所在格的角色，但下一格单位一定盖住上一格向下溢出的前层火焰，修复上方火焰遮挡下方Soyo头发的问题。
+- 燃烧地块、飞行燃烧瓶、糖果、治疗球、雷暴、磁暴攻击轨迹/溅射轨迹和袋鼠击特效全部接入同一 `battleEffectLayer()`；抛射物按当前视觉Y连续排序，固定地面特效按所在格Y排序，后续新增战场特效继续复用该入口。
+- 保留双副本机制、后层延迟0.3秒出现、两层按前层生命周期统一消失，以及动画随战斗倍速变化的既有逻辑；本次仅重构副本与实体之间的空间遮挡关系。
+- 涉及：`app/Game.tsx`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。未新增、移动或修改美术及音频素材。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过；`git diff --check`通过（仅报告工作区原有LF/CRLF提示）。按约定未调用内置浏览器，雷暴下移幅度、同格包围感和跨行遮挡由用户手动启动游戏验收。
+
+### 23:52:24｜地图四周新增一格宽的纯视觉界外黑块环
+
+- 在每张地图的可玩网格外侧新增一圈严格110×110px（逻辑1×1格）的黑色方块：上、下、左、右及四个角完整闭合，并随关卡独立 `cols/rows` 自动生成，不需要在每张地图配置中手工补坐标。
+- 界外环与地图数据彻底隔离：使用无语义 `span` 渲染，不带 `data-grid-x/y`，父层与方块均设置 `pointer-events: none`；因此黑块没有地块按钮、不能部署、不能行走，不参与高低地、路线、阻挡、攻击范围、碰撞或任何战斗判定，仅承担界外视觉提示。
+- 将平移世界扩展为“可玩地图外壳 + 四边各110px界外环”，地块、敌我单位、特效、HUD和技能面板仍固定在原可玩区域坐标中；界外环自身记录的 `data-boundary-x/y` 仅用于调试，范围为 `x=-1/cols` 或 `y=-1/rows` 的外围坐标，不会进入游戏坐标入口。
+- 镜头初始位置补偿界外环尺寸，进入关卡仍完整对齐原可玩区域左下角，不会让黑边挤占默认7行画面；摇杆可继续向四个边缘移动一格以查看黑块。即使12×7地图本身不超过观察窗，摇杆也会保留，以便查看其四周界外边界。
+- 地图开发说明同步更新为右上角摇杆查看大地图，并注明界外环不属于地图坐标或寻路图；回归测试增加环尺寸、动态行列数、非按钮结构、无指针事件、平移世界扩容及初始镜头补偿断言。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`map/README.md`、`tests/rendered-html.test.mjs`、`Change_Log.md`。未新增、移动或修改美术及音频素材。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过；`git diff --check`通过（仅报告工作区原有LF/CRLF提示）。按约定未调用内置浏览器，黑块视觉密度、边界接缝和摇杆查看范围由用户手动启动游戏验收。
+
+### 23:45:49｜战场平移改为右上角独立虚拟摇杆并恢复战场点击
+
+- 撤销23:31版本中“整张战场作为拖拽热区”的实现：`map-frame` 不再注册地图平移的 `pointerdown/move/up/cancel`，同时删除4px拖动判定、全局指针捕获、拖后点击抑制和抓取光标；格子、场上单位、蓝门、部署及技能交互因此不再被地图拖动层抢占。
+- 在战场观察窗右上角新增92×92px半透明虚拟摇杆，只有摇杆自身接收地图移动事件并捕获指针；摇杆上推查看地图上方、右推查看地图右侧，支持任意斜向输入，操作杆位移限制在28px范围内，松开或失去指针捕获后自动回中。
+- 摇杆使用独立 `requestAnimationFrame` 连续移动镜头，最大速度720逻辑像素/秒，帧间隔上限50ms；镜头速度不读取战斗暂停或倍速，继续复用地图X/Y边界钳制，抵达边缘后不会把地图移出观察窗。
+- 增加键盘备用控制：摇杆获得焦点时可用四个方向键按110px（一格）移动镜头；摇杆固定在观察窗而不进入 `map-pan-layer`，因此地图、实体、HUD和技能栏平移时控制器不会跟随世界移动。
+- 更新回归测试，明确断言战场本体不存在旧平移与点击抑制处理，摇杆包含独立指针捕获、实时帧循环、方向语义、键盘步进与专属 `touch-action`；旧“按住战场拖动”提示和整图抓取样式已移除。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。未新增、移动或修改美术及音频素材。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过；`git diff --check`通过（仅报告工作区原有LF/CRLF提示）。按约定未调用内置浏览器，摇杆位置、手感及战场点击由用户手动启动游戏验收。
+
+### 23:31:30｜新增可拖动战场观察窗并将图1扩展为12×12大地图
+
+- 将地图尺寸从全局固定12×7改为关卡独立配置：`MapConfig/Level`新增 `cols`、`rows`，地图边界校验改为读取当前关卡尺寸；图1 `FBFQ-01`设为12×12，原有坐标与内容继续位于 `y=0～6`，在其正上方新增 `y=7～11` 五行低地；图2 `FBFQ-02`保持12×7不变。
+- 战斗区拆分为固定观察窗与可移动世界：观察窗默认最多显示12×7格，真实地图按关卡尺寸生成；大地图进入时自动左下对齐，因此图1初始画面保持原7行内容，按住战场并向下拖动画布即可查看新增上方区域。横纵方向都使用实际世界尺寸计算边界，未来增加列数后会自动支持水平拖动。
+- 新增统一 `map-pan-layer`，地块、路线预告、前后特效层、敌我实体、独立HUD、血条/等级和技能面板全部放在同一平移容器中，拖动时不会出现地图移动但角色、血条或技能栏留在原位的图层错位。
+- 拖动交互采用Pointer Events和指针捕获：移动超过4px才认定为拖图，短按仍正常触发格子/单位点击；拖动结束会拦截随后的误点击。位移根据1920×1080画布的实际缩放比换算为逻辑像素，并将X/Y限制在地图边界内，禁止把整个地图拖出观察窗。
+- 处理部署交互冲突：待部署单位所在格保留原有按住拖方向功能，不会启动地图平移；技能面板标记为不可拖图交互区；从底部部署卡发起的角色拖拽仍由原部署系统接管。大地图显示“按住战场拖动”提示，拖动时光标切换为抓取状态。
+- 网格CSS全面参数化：地图列/行、世界宽高、观察窗宽高、小地图栅格、路线预览格、技能范围格及燃烧瓶/火焰/糖果特效尺寸全部读取当前关卡CSS变量，不再残留12列或7行的硬编码。实体前景、预部署与HUD层级上限也改为随当前地图行数动态计算。
+- 地图说明补充独立尺寸配置、12×7观察窗与图1新增行坐标；回归测试新增关卡尺寸、动态网格变量、初始左下对齐、边界钳制、4px拖动阈值、指针捕获、统一平移层及动态特效尺寸断言。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`Art Materials/effects/effects.css`、`map/types.ts`、`map/index.ts`、`map/op-01.ts`、`map/op-02.ts`、`map/README.md`、`tests/rendered-html.test.mjs`、`Change_Log.md`。未新增、移动或替换美术及音频素材。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过；`git diff --check`通过。按约定未调用内置浏览器，大地图拖动手感、观察窗裁切及部署交互由用户手动启动游戏验收。
+
+### 23:17:36｜战场统一迁移至左下原点坐标并新增高台实体碰撞
+
+- 重写战场坐标约定：左下角格中心固定为 `(0,0)`，X向右、Y向上，相邻格中心距离固定为1；地图路径、高台、部署点、单位、怪物、攻击/治疗范围、技能锁定坐标和战斗特效现在全部使用同一套 `[x,y]` 语义，不再保留“行偏移/列偏移”或Y向下的逻辑例外。
+- 新增统一世界坐标投影 `worldLeftPercent()` / `worldTopPercent()`：React层只在最终写入CSS时把逻辑Y转换为向下增长的 `top`；普通格心与小数坐标使用同一个投影入口。同步移除糖果、治疗光球、燃烧瓶和攻击轨迹中为旧DOM坐标额外添加的0.5格补偿，怪物插值坐标、技能锁定坐标与特效坐标现在可直接互相比较。
+- 将两张地图按 `y新 = 6 - y旧` 完整迁移，保持原有画面布局和路线走向不变；同时删除 `op-01` 中越出7行战场的无效高台 `(8,8)`。格子DOM与小地图仍按画面从上到下生成，但顶行映射为逻辑Y=6、底行映射为逻辑Y=0，鼠标命中和部署数据因此直接返回新坐标。
+- 技能/治疗范围数据统一改为 `[x偏移,y偏移]`：Soyo基础范围改为 `(0,0)+(-1,0)`，精灵奶妈17格范围完成等价坐标转换，朝向变换按左/右/前/后在新笛卡尔坐标内旋转或镜像；预部署预览、实际攻击判定和治疗选取共用同一份范围结果。
+- 修正坐标迁移涉及的视觉方向：逻辑Y越小的实体在画面越靠下并获得更高层级，替代本日志22:48旧条目中的旧Y轴解释；燃烧瓶/治疗光球的抛物线改为增加逻辑Y以向画面上方拱起；部署朝下拖动现在选择 `front`、朝上选择 `back`；闪电轨迹把逻辑Y差转换为CSS旋转所需的屏幕Y差。
+- 将地图宽高提取为共享 `MAP_COLS=12`、`MAP_ROWS=7`，地图加载时强制检查所有高台/路径坐标必须为战场内整数，并检查每段路线只能在长度1的上下左右相邻格之间行进；因此越界坐标或跳格路线会在构建/加载阶段直接报错。
+- 新增高台碰撞：高台按完整1×1格碰撞，怪物继续沿用0.25格半径；怪物中心距下一高台中心0.75格时视为身体首次接触。移动采用本帧扫掠判定，命中后沿来路额外击退0.5格并写入 `terrainBlocked`，此后保持停止且不再参与友方阻挡分配，避免穿越高台或逐帧前进/弹回抖动；敌人仍可被正常攻击和结算伤害。
+- 增加左下原点投影、格子行反向映射、地图坐标迁移、范围数据、Y轴图层、地图边界/路线步长校验及高台碰撞/击退/停驻状态的回归断言。
+- 涉及：`app/Game.tsx`、`map/types.ts`、`map/index.ts`、`map/README.md`、`map/op-01.ts`、`map/op-02.ts`、`Friend Units data/tower.ts`、`Friend Units data/soyo.ts`、`Friend Units data/elf.ts`、`tests/rendered-html.test.mjs`、`Change_Log.md`。未新增、移动或修改美术及音频素材。
+- 验证：ESLint通过；`node --test tests/rendered-html.test.mjs` 2/2通过；`vinext build`生产构建通过；`git diff --check`通过。按约定未调用内置浏览器，地图坐标、部署方向和高台撞停的实际视觉/手感由用户手动启动游戏验收。
+
+### 22:48:07｜战场实体图层改为按Y轴行深度排序
+
+- 修复上方格Soyo靴子覆盖下方格精灵头部的问题：新增统一 `battleEntityLayer(worldY, side)` 画家顺序函数，实体Y坐标越大（画面越靠下）获得越高层级；因此下方单元格的完整单位立绘必定覆盖上方单元格向下伸出的部分，不再受部署先后或数组顺序控制。
+- 行深度基准与步长写入统一 `BATTLE_LAYERS`：实体基础层100、每1格Y增加100层；同一Y坐标时友方比敌方高1层作为稳定仲裁。敌人使用连续路径Y坐标计算，友方使用部署格Y坐标计算，两类实体遵守同一纵深体系。
+- 移除 `enemy-layer` 与 `friendly-unit-layer` 父层固定 `z-index: 30`，避免两个独立堆叠上下文把子实体的Y轴层级隔离；每个敌人和友方槽位现在写入独立 `zIndex`及可检查的 `data-entity-layer`。
+- 重新明确整体图层顺序：下层特效20；实体按Y轴位于100～约700；上层特效根据地图行数自动置于900；预部署立绘950；HUD界面1000。血条、等级和技能栏仍位于独立HUD世界，不会被实体遮挡。
+- 增加Y轴层级公式、上下行大小关系、敌我实体层级写入、父层堆叠上下文删除，以及前后特效/预部署/HUD边界的回归断言。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`Art Materials/enemy/enemy.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。未新增、移动或修改美术及音频素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；按约定未调用内置浏览器，各相邻行单位的实际遮挡效果由用户手动启动游戏验收。
+
+### 22:42:55｜重构怪物受击体积与0.4格中心阻挡判定
+
+- 将怪物受击碰撞体统一定义为以中心点向外0.25格的圆形半径 `ENEMY_HITBOX_RADIUS = 0.25`；例如中心位于 `(3, 0)` 时，X轴受击区间为 `2.75～3.25`，不再只用中心点判断是否可被攻击。
+- 新增统一的格子范围碰撞函数：把每个可攻击格视为完整单元格矩形，计算怪物圆形碰撞体到矩形的最近距离；怪物身体只要与任一攻击格相交即可成为目标，磁暴线圈和Soyo的形状范围、磁暴技能选取目标均接入该入口。
+- 新增统一的圆形范围碰撞函数：攻击半径与怪物0.25格碰撞半径相加后判断相交；雷击持续范围、磁暴电弧溅射和糖果投射物碰撞均接入怪物体积，范围边缘擦到怪物身体时也会正确命中。
+- 阻挡判定与受击体积彻底解耦：删除旧 `BLOCK_MIN_DISTANCE + ENEMY_BODY_RADIUS` 前缘公式和额外击退距离，新增 `BLOCK_TRIGGER_DISTANCE = 0.4`；怪物中心与路线上的我方单位中心距离达到0.4格时进入候选阻挡，并固定停在沿路线距我方中心0.4格的位置。
+- 保留既有阻挡容量、阻挡占用优先级、同占用按HP/随机仲裁及被阻挡错位显示逻辑；仅替换接敌触发与停止几何规则。
+- 增加0.25格受击半径、圆形与格子相交公式、各攻击入口覆盖、0.4格中心距离触发、固定停止位置及旧混合距离常量彻底删除的回归断言。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`。未新增、移动或修改美术及音频素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；按约定未调用内置浏览器，攻击边界与阻挡距离的实际战场表现由用户手动启动游戏验收。
+
+### 22:34:20｜场上Soyo立绘下移10px
+
+- 将已部署Soyo在单元格内的立绘视觉锚点整体下移10px：顶部定位增加10px、底部定位同步减少10px，保持精灵图容器原高度不变，避免用单边偏移造成再次拉伸或压缩。
+- 仅调整场上Soyo身体立绘；网格坐标、攻击动画位移、攻击范围、阻挡判定、血条/HUD锚点和预部署立绘位置均保持不变。
+- 更新Soyo精灵图定位回归断言。涉及：`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增、移动或替换美术及音频素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；按约定未调用内置浏览器，实际单元格内高度由用户手动启动游戏验收。
+
+### 22:32:24｜下移火焰特效并重排左侧战斗说明
+
+- 将持续燃烧地块的双层火焰特效整体向下偏移 10px；仅调整视觉锚点，燃烧格坐标、十字范围、伤害判定、持续时间与前后双层错峰逻辑均不改变。
+- 删除待部署栏左侧原有 `TACTICAL LINK` 标题和整块 `dock-message`，部署卡片区改为直接居中排列，不再为已迁移说明保留空白栏位。
+- 新增统一的左侧HUD轨道 `battle-left-rail`：原任务模块保持在上方，动态战斗说明迁移到其下方独立 `battle-notice` 文本框；轨道宽250px并在地图左侧余白中居中，文本框自身在轨道内居中。
+- 战斗说明文字保持左对齐并改为15px，保留原 `notice` 状态与实时播报能力；新模块补充 `battle-notice` HUD标签、`status`语义和礼貌级实时朗读。
+- 小尺寸布局继续隐藏整条左侧HUD轨道，避免说明框覆盖地图；新增火焰10px偏移、旧部署栏文案/样式删除、左侧轨道位置和15px文本样式的回归断言。
+- 涉及：`Art Materials/effects/effects.css`、`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。未新增、移动或替换美术及音频素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；按约定未调用内置浏览器，火焰落点与左侧说明框实际视觉效果由用户手动启动游戏验收。
+
+### 22:24:50｜精灵奶妈 Lv.3 解锁双重治疗
+
+- 在友方单位等级数据中新增可选属性 `healTargetCount`：精灵奶妈 Lv.1/Lv.2 为 1，Lv.3 为 2；治疗逻辑直接读取该数据，避免把等级判断散落写死在主循环。
+- 精灵奶妈每次治疗继续按照“当前生命绝对值最低优先、同生命按单位ID稳定排序”选择目标；Lv.3 取排序后的两名不同受伤友军，并在同一治疗周期分别生成两枚治疗光球、各自独立落地结算回复。范围内不足两名受伤单位时只治疗实际存在的目标。
+- Lv.1/Lv.2仍保持单目标治疗；双重治疗不会对同一目标重复占用两个名额，单次治疗量与当前等级 ATK、攻击间隔和既有特效时序均不改变。
+- 新增双重治疗说明数据，并同步到资料库角色特性、预部署详情和场上单位详情；Lv.3场上详情会显示“双重治疗·已启用”。
+- 增加各等级目标数数据、运行时切片、双治疗弹生成、主目标施法朝向及两处详情说明的回归断言。
+- 涉及：`Friend Units data/types.ts`、`Friend Units data/elf.ts`、`Friend Units data/index.ts`、`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`。未新增、移动或修改美术及音频素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；按约定未调用内置浏览器，双治疗光球的实际视觉效果由用户手动启动游戏验收。
+
+### 22:21:33｜DP 自然恢复改为 1/s并取消金币自然恢复
+
+- 将部署点自然恢复明确为一倍速下每秒 1 DP：新增直观常量 `DP_REGEN_PER_SECOND = 1`，直接按统一战场时间 `visualDt` 累加；0.5×/1×/1.5×及单位检视0.1×仍按对应实际倍率同步变化。
+- 同步更新战斗顶部 DP 每秒恢复显示和进入关卡时的初始说明，避免UI显示与实际恢复速率不一致。
+- 删除金币自然恢复常量及主循环中的按时间累加；资金现在只保留击杀敌人的赏金等主动来源，原有升级消费和资金显示逻辑不变。
+- 增加 1 DP/s常量、实际累计公式、顶部速率入口、金币保持当前值及旧自然恢复路径彻底删除的回归断言。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`。未新增、移动或修改美术及音频素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；按约定未调用内置浏览器，实际经济节奏由用户手动启动游戏验收。
+
+### 22:19:30｜受击 HP 扣除提示强制显示整数
+
+- 将敌军受击浮动提示统一改为 `Math.round` 四舍五入后的整数格式，磁暴线圈普攻与溅射、Soyo 普攻、糖果投射物及雷击等共用同一显示入口，不再向玩家显示小数伤害。
+- 仅格式化 HUD 提示，敌军实际 HP 扣除及伤害计算继续保留原始精度，避免显示修正意外改变既有战斗平衡。
+- 增加整数显示入口及旧小数直出路径已删除的回归断言。涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增、移动或修改美术及音频素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；按约定未调用内置浏览器，实际伤害数字观感由用户手动启动游戏验收。
+
+### 21:39:17｜战场顶部新增作战计时记录
+
+- 在地图顶部中央新增独立半透明 `battle-clock` HUD，使用等宽数字显示 `00:00` 格式的作战时间；计时块位于地图交互与普通 HUD 上方、关闭鼠标事件，不遮断战场点击。
+- 作战时间以玩家点击“开始行动”为零点，在 `ready` 阶段保持 `00:00`；战斗暂停、进入设置以及胜负结算时停止累计，继续游戏后从原时间接续。
+- 计时累计直接读取统一实际战场时间 `visualDt`：0.5×/1×/1.5×按对应倍率推进，单位检视或预部署时按绝对 0.1×推进，因此显示时间与敌人移动、技能、DP 恢复及特效保持同一时间轴。
+- 新增战斗时间字段、分钟/秒格式化函数，以及零点初始化、路线预览早返回分支持续累计、HUD 标签、半透明样式与统一时间源的回归断言。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。未新增、移动或修改美术及音频素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；按约定未调用内置浏览器，计时器位置、透明度与实际观感由用户手动启动游戏验收。
+
+### 21:35:09｜将单位检视速度修正为绝对 0.1×
+
+- 修正单位检视/预部署慢动作的速度模型：旧实现把 10%误当作当前全局倍速的乘数，导致 0.5×档位下实际战场速度变成 0.05×；现改为唯一的实际战场倍率 `battlePlaybackRate`，检视或预部署时直接取一倍速基准的固定 0.1×，其余时间取玩家选择的 0.5×/1×/1.5×。
+- 战斗逻辑帧、DP 恢复、敌人移动、攻击与技能计时、路线预览、CSS 动画、CSS 过渡及双层延迟特效全部读取同一个 `battlePlaybackRate`；暂停时动画倍率仍单独归零，实时 UI 动画仍保持固定速度。
+- 退出单位检视或取消预部署后只恢复此前选择的全局倍速，不修改玩家的倍速档位；战斗音频继续只跟随该全局档位，不被检视慢动作拖到 0.1×。
+- 增加绝对 0.1×分支、统一实际倍率、DP 显示和逻辑计时的回归断言，并禁止重新出现 `speed × 10%` 或旧 `battleTimeScale` 乘法路径。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`。未新增、移动或修改美术及音频素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；按约定未调用内置浏览器，实际倍速切换与单位检视观感由用户手动启动游戏验收。
+
+### 21:32:36｜修复 0.5×下点击单位触发非法音频倍率报错
+
+- 定位到报错来自蓝门突破哭声音频的独立倍率公式：0.5×游戏速度下点击磁暴线圈会进入 10%单位检视慢动作，旧公式计算出 `0.5 × 0.1 = 0.05` 的 `HTMLMediaElement.playbackRate`；该值低于浏览器媒体引擎支持下限，React effect 赋值时抛出异常并中断界面。
+- 删除蓝门哭声单独乘 `battleTimeScale` 的异常路径，将其并入其他战斗语音与 BGM 的统一音频倍速队列；所有音频现在只跟随玩家选择的 0.5×/1×/1.5×全局档位，不跟随仅用于战场视觉和逻辑的 10%单位检视/预部署慢动作，因此点击单位不会再生成 0.05×音频倍率。
+- 新增 `setAudioPlaybackRateSafely` 唯一音频倍率赋值入口：媒体引擎拒绝未来可能出现的极端倍率时回退到受支持的 1×，音频对象失效时安全跳过，避免音频兼容异常再次导致整个 React 战斗界面报错。
+- 增加蓝门哭声进入统一队列、安全倍率入口与旧 `cryPlaybackRate = speed × battleTimeScale` 路径彻底删除的回归断言。战场 CSS 动画、特效与数值计时改由下一条记录中的绝对 `battlePlaybackRate` 统一控制。未新增、移动或修改音频素材。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；按约定未调用内置浏览器，实际“0.5× → 点击磁暴线圈 → 关闭详情”由用户手动启动游戏验收。
+
+### 21:18:23｜修复从设置返回暂停战场时黑屏
+
+- 定位到黑屏是战斗页面根节点入场动画与暂停时钟的第二处冲突：从战场打开设置会按设计把战斗保持为 `paused`；返回时 `.battle-screen.screen-enter` 重新挂载并从 `opacity: 0` 开始淡入，但统一动画同步器随暂停状态将根节点自身的动画倍率设为 0，导致整个战斗页面永久停在透明首帧。
+- 将战斗根节点自身的页面切换动画纳入实时 UI 时钟：动画目标恰好等于当前战斗根节点时不应用战斗倍速，`screen-in 420ms` 可以在暂停状态下正常完成；根节点的普通子孙不会因为父级豁免而被一并豁免，战场单位、持续特效和地图 HUD 仍维持暂停冻结。
+- 原有显式 `data-animation-clock="realtime"` 子树规则继续负责暂停菜单、技能栏和单位详情栏；返回战场后仍显示暂停菜单，玩家点击继续才恢复战斗逻辑与音频，不通过擅自把阶段改回 `playing` 来绕过问题。
+- 新增动画目标等于战斗根节点的实时判定及同步调用回归断言，并保留设置返回目标和暂停阶段断言。未新增、移动或修改美术与音频素材。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过、`git diff --check` 通过；按约定不调用内置浏览器，实际“战斗 → 设置 → 返回战场 → 继续”由用户手动启动游戏验收。
+
+### 21:16:03｜技能栏改为以选中单位为中心动态定位
+
+- 将技能栏从“固定贴战斗区左/右边缘并垂直居中”改为读取所选单位的真实网格中心：横坐标使用 `(unit.x + 0.5) / 12`，纵坐标使用 `(unit.y + 0.5) / 7`，因此技能栏会随磁暴线圈或其他技能单位所在的行列移动，而不是只读取左右半场。
+- 保留遮挡规避方向：单位位于左半场时技能栏出现在单位右侧，单位位于右半场时出现在单位左侧；新增唯一常量 `SKILL_PANEL_HORIZONTAL_GAP_PERCENT = 10`，单位中心到技能栏最近边缘的水平空隙固定为整张地图宽度的 10%。
+- 新增与地图网格完全重合的 `map-ui-world / map-ui-grid` 独立交互层，技能栏在该层使用地图百分比坐标，避免以外层战斗区、状态行或屏幕尺寸近似换算造成偏移；该层位于地图 HUD 上方，空白区域穿透点击，只有技能栏自身接收交互。
+- 左侧技能栏以自身右边缘对齐“单位中心 − 10%地图宽度”，右侧技能栏以自身左边缘对齐“单位中心 + 10%地图宽度”；纵向始终以技能栏中心对齐单位中心。原有固定 180ms 实时 UI 动画、技能释放和点击外部关闭逻辑保持不变。
+- 增加网格中心公式、10%间距常量、左右边缘对齐、独立交互层坐标/图层与旧 `left/right: 16px` 固定定位已删除的回归断言。未新增、移动或修改美术与音频素材。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过、`git diff --check` 通过；按约定不调用内置浏览器，实际各行列的技能栏位置由用户手动启动游戏验收。
+
+### 21:10:02｜单位详情与技能 HUD 改用固定实时动画
+
+- 修复点击磁暴线圈等场上单位后，战术慢动作把 HUD 入场速度一并降低 90% 的问题：选中单位会按设计令战场进入 10% 时间流速，但新挂载的技能栏与右侧单位详情栏此前仍使用战斗动画时钟，导致原本 180ms 的淡入被拉长至约 1.8 秒。
+- 为技能栏 `skill-panel` 和单位详情/预部署资料栏 `battle-unit-panel` 增加 `data-animation-clock="realtime"`；统一动画同步器会将其及内部按钮过渡排除在战斗倍速之外，因此无论当前为 0.5×、1×、1.5×或 10% 战术慢动作，两块交互 HUD 都固定按 CSS 基准速度运行。
+- 保留两块面板原有 `skill-panel-in 180ms` 与 `side-inspector-in 180ms` 动画、左右定位、点击外部关闭及战场 10% 慢动作逻辑；地图单位、伤害数字与战斗特效仍继续跟随游戏时间，不扩大实时排除范围。
+- 新增两块 HUD 的实时动画标签及固定 180ms 基准时长回归断言。未新增、移动或修改美术与音频素材。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过、`git diff --check` 通过；按约定不调用内置浏览器，实际 HUD 浮现速度由用户手动启动游戏验收。
+
+### 21:06:44｜修复暂停后界面透明拦截导致的“死机”
+
+- 定位到问题来自统一动画暂停与暂停菜单自身动画的时钟冲突：切换 `paused` 后战斗动画倍率被正确设为 0，但同一帧新挂载的 `.pause-overlay` 淡入动画也被设为 0，导致它永久停在透明第一帧；这个透明的最高图层仍会拦截下方全部点击，因此视觉上像游戏直接死机，也看不到继续按钮。
+- 为需要在战斗暂停期间保持可交互的 UI 新增显式 `data-animation-clock="realtime"` 时钟标签；统一动画同步器会根据动画实际目标元素跳过该标签及其子节点，只冻结战场角色、特效和 HUD 状态动画，不冻结暂停弹层的淡入与继续按钮交互。
+- 暂停弹层补充统一 HUD 标签 `data-battle-hud="pause-dialog"`；战斗逻辑计时、战斗动画 0 倍速、BGM/角色音频暂停与恢复位置等原暂停语义保持不变。
+- 新增回归断言，覆盖动画目标时钟识别、实时 UI 排除逻辑、暂停弹层双标签，以及战斗动画暂停倍率仍为 0。未新增、移动或修改美术与音频素材。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过、`git diff --check` 通过；按约定不调用内置浏览器，实际“暂停 → 显示菜单 → 点击继续”由用户手动启动游戏验收。
+
+### 21:03:31｜音频设置新增全局音量总线
+
+- 在音频设置顶部新增“全局音量”0–100 滑杆，默认值 100，并纳入现有本地持久化配置；旧版本保存的音频配置没有 `master` 字段时自动回退为 100，保持原分类音量不变。
+- 新增统一混音函数，所有最终音量均按 `分类音量 ÷ 100 × 全局音量 ÷ 100 × 专属增益` 计算。例如角色音量 70、全局音量 80 时，最终角色音量为 `0.7 × 0.8 = 0.56`（56%）。
+- BGM、普通角色语音、说的道理独立衰减语音、胜利/失败结算音效和部署错误提示音的初始化与实时设置更新全部接入全局音量；BGM 在此基础上继续保留统一 `-10 dB` 专属衰减，其他分类的既有专属增益不变。
+- 收紧音量设置键类型，避免曲目名称被误当成数值音量写入；新增全局滑杆、旧配置迁移、混音公式、各音频分类入口及无绕过全局总线直赋音量的回归断言。未新增、移动或修改音频素材。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过、`git diff --check` 通过；按约定不调用内置浏览器，实际滑杆交互和听感由用户手动启动游戏验收。
+
+### 21:00:42｜战斗 BGM 延后启动并统一衰减 10 dB
+
+- 战斗 BGM 不再随进入战斗界面自动播放：`ready` 待命阶段现在明确暂停并将播放位置归零，只有玩家点击“开始行动”、战斗阶段切换为 `playing` 后才开始循环播放；暂停游戏仍保留当前位置，继续行动后接续播放，胜利、失败或退出战斗仍停止并归零。
+- 新增 BGM 总线级 `10 dB` 衰减，按音频振幅公式 `10^(-10/20) ≈ 0.316` 换算为统一线性倍率；初始化音量和设置页实时音量调整均经过同一换算，因此包括用户已保存的音量设置与所有可选 BGM 曲目，而不影响角色语音、系统音效和结算音效。
+- 更新回归断言，覆盖 `ready` 阶段静音、点击开始后的既有 `playing` 播放入口、10 dB 换算常量，以及初始化/实时设置两条 BGM 音量路径。未新增、移动或修改音频素材。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过、`git diff --check` 通过；按约定不调用内置浏览器，实际启动时机和响度由用户手动启动游戏验收。
+
+### 20:54:56｜修复点击待部署区触发战斗黑屏
+
+- 定位到黑屏由上一轮新增的统一动画倍速入口触发：开始行动时实际倍率为 1，既有动画因倍率相同不会调用调速 API；点击待部署区后进入 10% 战术慢动作，首次批量执行 `Animation.updatePlaybackRate(0.1)`，其中处于移除、未决或浏览器兼容边界状态的 CSS Animation / Transition 可能直接抛出运行时异常，导致 React 战斗界面被中断并表现为黑屏。
+- 将动画调速改为受保护的 `animation.playbackRate` 属性赋值。每个动画独立捕获异常，单个失效动画只会跳过当次同步，不会再中断待部署状态切换、其余动画调速或整张战斗界面渲染。
+- 为战斗子树动画扫描增加能力检测和异常边界；浏览器不支持 `getAnimations({ subtree: true })` 时安全返回空集，避免兼容性问题升级成全屏崩溃。
+- 新增黑屏回归断言：统一调速必须经过安全扫描与安全赋值函数，同时禁止重新引入未经保护的 `updatePlaybackRate()` 调用。未新增、移动或修改美术与音频素材。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过、`git diff --check` 通过；按约定不调用内置浏览器，实际“开始行动 → 点击待部署区”由用户手动启动游戏验收。
+
+### 20:44:40｜所有战斗动画与特效统一绑定全局倍速
+
+- 新增唯一的 `useBattleAnimationRate` 播放速率入口：从战斗根容器一次性取得全部 CSS Animation 与 CSS Transition，统一将 `playbackRate` 设置为 `speed × battleTimeScale`；暂停时统一设为 0，不再由各动画自行判断倍速或暂停。
+- 通过 `MutationObserver` 自动处理新挂载的投射物、持续场地特效与角色节点，通过根容器捕获 `animationstart` / `transitionrun` 自动处理已有节点因攻击、受击、技能或交互状态变化后新启动的动画。今后新增动画或过渡只需声明自身 1× 基准时长，不需要追加 0.5×、1.5×、10% 慢动作或暂停选择器。
+- 删除原先针对 Viola、牛来、叮咚、说的道理、大狗、磁暴线圈、Soyo、攻击轨迹、燃烧瓶、燃烧地块、袋鼠击、雷击地面电光、伤害数字和升级提示等逐项编写的倍速/慢动作/暂停 CSS 覆盖；避免新增特效时漏写某一档导致视觉动画与伤害结算脱节。
+- JS 驱动的敌人移动、攻击/治疗冷却、投射物位置、持续伤害与技能寿命继续统一读取已乘倍速的 `dt`；CSS 动画和过渡则由新入口统一调速，两套计时共同读取相同的 `speed × battleTimeScale`。`prefers-reduced-motion` 的无障碍强制缩短规则作为用户系统偏好保留，不作为游戏倍速特例。
+- 将原本使用真实时间 `setTimeout(300ms)` 的下层特效错峰改为可暂停、可变速的逻辑倒计时：0.5×/1×/1.5×分别按同一份 300ms 基准时间推进，10% 战术慢动作同步放慢，暂停时剩余延迟冻结，切换倍率后从已消耗的逻辑时间继续而不是重新开始。
+- 路线扫描进度由不受倍速影响的 `realDt` 改为统一视觉时间 `visualDt = realDt × speed × battleTimeScale`；战斗数值继续在此基础上乘 `GAME_SPEED_UNIT` 保持既有平衡，实现视觉倍速统一而不把 1×路线扫描基础时长误改为两倍。
+- 战斗根节点增加当前游戏档位、战术慢动作状态和实际动画播放倍率诊断属性；移除不再承担逻辑的 `battle-speed-*` / `battle-slow-motion` 类名与 `gameSpeedClass` 映射。
+- 更新回归断言：验证统一扫描、动态节点监听、动画/过渡启动监听、暂停倍率 0、诊断属性，以及所有旧逐特效倍速和暂停规则均已删除。未新增、移动或修改美术与音频素材。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过、`git diff --check` 通过；按约定未调用内置浏览器，实际 0.5×/1×/1.5×、10% 战术慢动作和暂停恢复时的全特效同步由用户手动启动游戏验收。
+
+### 20:36:37｜雷击中心新增数据驱动的蓝紫色地面电光
+
+- 在闪电风暴的锁定坐标脚下新增圆形蓝紫色电光：包含半透明径向辉光、蓝紫交错的电弧分段、外圈脉冲、虚线旋转环与内圈电光，可持续标示整个 5 秒雷区的实际伤害区域。
+- 地面电光没有另写死 1 格半径；渲染时直接读取当前 `SkillStrike.radius`，以 `直径 = strike.radius × 2 × --battle-grid-cell` 计算宽高。当前技能数据半径为 1 时显示直径 2 格的圆，今后只修改技能半径数据即可同步伤害判定与视觉范围。
+- 圆心复用雷击已经锁定到小数点后两位的世界坐标，地面圈以雷击柱脚点为中心，不使用格子取整或额外偏移。
+- 地面电光纳入现有统一战斗特效组件，因此和雷击主体一样生成前后两份：前层盖过角色、后层位于角色下方并延迟 0.3 秒出现，两层继续随同一个雷击实例同时消失；暂停战斗时圆环脉冲与内外旋转电弧一并暂停。
+- 增加半径数据到 CSS 直径、圆心锚定、蓝紫配色、前后层透明度、动画及暂停状态的结构回归断言。未新增、移动或修改美术与音频素材。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过、`git diff --check` 通过；按约定未调用内置浏览器，实际地面圈大小、蓝紫亮度和与雷击柱的视觉对齐由用户手动启动游戏验收。
+
+### 20:33:08｜战斗倍速改为 0.5×、1×、1.5× 三档
+
+- 新增 `GameSpeed` 与统一档位表，战斗速度按钮现在按 `0.5× → 1× → 1.5× → 0.5×` 循环；初始档仍为 1×，原有 2× 档彻底删除并替换为 1.5×。
+- 三档均接入同一 `speed` 状态，实际战斗 `dt`、敌人移动、攻击/治疗冷却、持续伤害、技能计时、DP/资金恢复及战斗音频播放速率会同步变化；顶部 DP 每秒恢复值继续实时反映当前档位与战术慢动作倍率。
+- 将 CSS 速度类改为不含小数点的 `battle-speed-half / normal / fast`，避免直接生成 `battle-speed-0.5` 后在选择器中被错误解析为两个类。
+- 为燃烧瓶旋转、燃烧地块和叮咚技能补齐 0.5× 与 1.5× 动画时长，并同步覆盖预部署/单位检视的 10% 慢动作组合；删除所有旧 `battle-speed-2` 规则，保持这些特效和实际战斗计时一致。
+- 增加三档类型、循环入口、无 2× 遗留、语义速度类与关键特效动画时长的结构回归断言。未新增、移动或修改美术与音频素材。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过、`git diff --check` 通过；按约定未调用内置浏览器，实际三档速度体感及特效同步由用户手动启动游戏验收。
+
+### 20:29:59｜奶妈改为优先治疗当前生命绝对值最低者
+
+- 将精灵奶妈的治疗选目标规则改为单一的当前生命绝对值排序：在治疗形状范围内排除阵亡与满血单位后，优先治疗 `HP` 数值最低的友军，不再优先正在阻挡敌人的友军，也不再比较剩余生命百分比。
+- 当前 HP 完全相同时按单位 ID 稳定选择，避免每次治疗时在等血目标之间无意义跳动；治疗范围、光球飞行、治疗量、攻击间隔与满血过滤逻辑保持不变。
+- 同步更新精灵奶妈的 Friend Units data 注释与资料库特性说明，确保玩家看到的规则和实战选目标一致。
+- 更新回归断言：验证绝对 HP 升序、稳定同值仲裁、阵亡/满血过滤，并确认旧 `blockingUnitIds`、阻挡优先级与 `hpRatio` 百分比逻辑已删除。未新增、移动或修改美术与音频素材。
+- 涉及：`app/Game.tsx`、`Friend Units data/index.ts`、`Friend Units data/elf.ts`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过、`git diff --check` 通过；按约定未调用内置浏览器，实际治疗目标切换由用户手动启动游戏验收。
+
+### 20:27:52｜阻挡系统改为按敌人阻挡占用统一分配
+
+- 为 `EnemyStats` 新增唯一数据源字段 `blockCost`（界面名称“阻挡占用”）；牛来、叮咚鸡、说的道理、Viola 与大狗均在各自 `Enemy data` 中明确配置为默认值 1，“说的道理-石”配置为 2。战斗运行时敌人、关卡敌军详情和资料库全部从该字段读取，不在界面或阻挡逻辑中硬编码石头特例。
+- 修复旧阻挡器把每个敌人一律按 `occupied += 1` 计数的问题；友方单位的 `block` 现在表示可用阻挡点数，候选敌人只有在累计 `blockCost` 不超过容量时才能留下，因此阻挡 2 的 Soyo 最多留下两个普通敌人，也无法错误留下三个。
+- 阻挡分配由“按行进进度先到先占”改为同一阻挡者收齐候选后整体排序：优先保留阻挡占用更高的敌人，其次保留当前 HP 更高的敌人；占用与当前 HP 都相同时使用敌人生成时写入的一次性随机仲裁值，随机放走其中一方，同时避免逐帧重新抽签造成阻挡对象来回切换。
+- 容量选择允许跳过当前放不下的高占用敌人后继续用低占用敌人填满剩余点数。例：阻挡 3 同时接触三个牛来（各 1）与一个说的道理-石（2）时，会留下石头与一只牛来，另外两只牛来解除阻挡并继续前进。
+- 被新高优先级敌人顶掉、离开接敌窗口或阻挡单位失效的敌人会立即清空阻挡关系和视觉错位顺序；继续被留下的敌人保持原阻挡关系，原有“受阻时向下 2px 阶梯错开、解除后复位”逻辑不变。
+- 增加 Enemy data 完整配置、运行时数据继承、两处敌军详情展示、容量累加、三层优先级、稳定随机仲裁及旧单纯人数计数已删除的结构回归断言。未新增、移动或修改美术与音频素材。
+- 涉及：`Enemy data/types.ts`、`Enemy data/cowcome.ts`、`Enemy data/dagou.ts`、`Enemy data/dingdong.ts`、`Enemy data/shuodedaoli.ts`、`Enemy data/shuodedaoli-stone.ts`、`Enemy data/viola.ts`、`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过、`git diff --check` 通过；按约定未调用内置浏览器，实际接敌/放行顺序由用户手动启动游戏验收。
+
+### 20:05:16｜建立战斗特效前后双层包围结构
+
+- 新增统一 `BattleEffectLayer` 战斗特效入口，同一套特效数据固定渲染两份：特效 2（`back`）置于敌我单位下方，特效 1（`front`）置于敌我单位上方，形成火焰、雷电等效果从前后共同包围角色的层次。
+- 明确图层顺序：下层特效 `z-index: 20`、敌军与我方单位层 `z-index: 30`、上层特效 `z-index: 40`；独立 HUD 继续位于更高的界面层，血条和操作信息不会被双层特效遮住。待部署立绘提升至 `z-index: 50`，避免战斗中的特效妨碍部署确认。
+- 当前燃烧地块、燃烧瓶投射物、糖果投射物、治疗光球、雷暴、普通/溅射攻击轨迹和叮咚鸡技能特效全部迁入统一入口；代码注释约定今后新增战斗特效不得绕过该入口单独挂载。
+- 为每个特效实例生成稳定 key；上层特效立即出现，下层特效通过 `useDelayedEffectKeys` 在该实例开始 300ms 后才加入渲染，使两份动画错开而不是同步重叠。
+- 两层不拥有独立的持续时间：下层只决定“何时开始可见”，存在与结束始终读取特效 1 使用的同一份 `battle` 状态；特效 1 结束时下层会同帧消失，不会额外拖尾。持续不足 300ms 的瞬时特效会在下层出现前随特效 1 一起结束，符合统一消失时间规则。
+- 增加双层调用数量、全部当前特效类型、300ms 延迟、前后层 DOM 顺序、`20/30/40` 图层关系和共用可见 key 的结构回归断言。未新增、移动或修改美术与音频素材。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`Art Materials/enemy/enemy.css`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过；按约定未调用内置浏览器，实际包围感、上下层透明叠加和 0.3 秒错峰节奏由用户手动启动游戏验收。
+
+### 19:55:34｜统一所有技能范围预览为奶妈绿色
+
+- 将磁暴线圈的蓝色 13 格范围、Soyo 的橙棕色两格范围和精灵奶妈的绿色治疗范围收口到统一的 `skill-range-preview-cell` 视觉类；拖拽、待确认与已部署选中状态现在全部使用奶妈绿色。
+- 统一基础样式为绿色半透明填充 `rgba(159, 232, 112, .3)`、绿色边框 `rgba(159, 232, 112, .9)` 与同色内阴影；已部署选中状态继续使用稍淡填充与亮绿色边框，范围形状和实际攻击/治疗判定不变。
+- 删除磁暴线圈、Soyo 与奶妈各自重复的颜色、边框、阴影和入场动画规则，统一为 `skill-range-preview-selected` 与 `skill-range-preview-in`；原有单位专属类仅保留形状语义，不再负责配色。
+- 约定今后新增的技能范围预览必须复用 `skill-range-preview-cell` / `skill-range-preview-{mode}`，以此作为统一范围预览设计入口，避免新技能重新引入独立颜色。
+- 结构回归测试增加三类范围均挂载统一类、绿色基础/选中配色存在、旧单位专属视觉规则不存在的断言。未新增、移动或修改美术与音频素材。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过；按约定未调用内置浏览器，实际绿色透明度与战场辨识度由用户手动启动游戏验收。
+
+### 19:54:36｜敌人错位改为仅在阻挡期间按固定阶梯生效
+
+- 按最新反馈替换 19:47:46 的同格随机错位方案：彻底删除视觉格坐标、跨格到达顺序、1–33px 随机数及行进途中重算逻辑，正常赶路的敌人始终保持原始锚点，不再发生走路时上下乱扭。
+- 错位触发条件改为敌人 `blockedByUnitId !== null`；仅对正在被同一个我方单位阻挡的敌人分组，并按首次进入该阻挡关系的顺序稳定排序。
+- 固定偏移改为向下 `2px、4px、6px……`：第一名受阻敌人 `+2px`、第二名 `+4px`、第三名 `+6px`，依次递增；第十名及后续敌人统一封顶为 `+20px`，不再使用任何随机函数。
+- 阻挡关系解除、阻挡单位失效或敌人恢复前进时，立即清空阻挡顺序并回到 `0px` 原位；切换到新的阻挡单位时重新记录受阻顺序。敌人本体、血条和受击数字继续共享同一偏移与过渡。
+- 诊断属性同步改为 `data-block-offset` / `data-block-arrival-order`，结构回归测试增加“只处理受阻敌人、2px 步进、20px 封顶、无随机函数、解除后归零”等断言。未新增、移动或修改美术与音频素材。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过；按约定未调用内置浏览器，实际阻挡堆叠间距和解除阻挡后的复位效果由用户手动启动游戏验收。
+
+### 19:51:14｜费用不足时阻止预部署交互并播放错误提示音
+
+- 将部署费用判断提前到单位卡点击入口：当前 DP 低于单位费用时立即返回，不再选中该角色、不打开右侧预部署资料、不进入 10% 战术慢动作，也不生成待部署格、范围提示或其他部署提示框。
+- 拖拽候选入口同步增加前置费用判断；费用不足时不会写入拖拽起点，因此不会出现拖拽幽灵立绘、落点格提示或拖拽范围反馈。单位卡保留可点击能力以触发错误反馈，并通过 `aria-disabled` 标记当前不可负担状态。
+- 费用不足点击会清理旧的预部署、拖拽和单位检视状态，底部信息栏明确显示目标单位所需 DP，并播放用户提供的 `Sound Materials/错误提示.MP3`；重复点击会先停止并归零再播放，保证连续反馈及时。
+- 错误提示音通过资源导入取得 URL，按系统音效音量设置播放，纳入统一预加载、离开战斗时停止及组件卸载清理流程；素材已位于规定的根目录 `Sound Materials/`，未复制或移动。
+- 涉及：`Sound Materials/错误提示.MP3`（新增代码引用）、`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：已确认音频文件存在（8,409 bytes），ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过；按约定未调用内置浏览器，实际点击音量和交互反馈由用户手动启动游戏验收。
+
+### 19:47:46｜同格敌人按到达顺序随机错开本体与 HUD
+
+- 为敌人新增当前视觉格、进格顺序号与随机高度种子；敌人中心跨入新格时记录全局递增顺序，并仅在该时刻生成一次随机正整数，停留在格内期间不重复抽取，避免怪物和血条逐帧抖动。
+- 随机高度上限由当前 110px 单元格边长的 30% 计算，即 `floor(110 × 0.3) = 33px`；生成函数严格返回 `1–33` 的正整数，后续格子尺寸调整时可同步修改统一像素基准。
+- 同一视觉格出现多个敌人时，先按进格顺序、再按敌人 ID 稳定排序；将 1–33px 划成由高到低且互不交叉的随机区间，先到者取得更大的上移量、后到者取得更小的上移量，从而保证顺序而不是让纯随机值反转先后关系。
+- 单独占格的敌人保持原位置；只有发生同格拥挤时才启用错位。敌人本体与独立顶层 HUD 共用同一偏移，因此血条、受击数字会始终跟随对应怪物一起移动；HUD 增加与敌人一致的 80ms 位置过渡，跨格或拥挤数量变化时不会出现短暂脱节。
+- 增加 `data-crowd-lift` 与 `data-cell-arrival-order` 诊断属性及对应结构回归断言。未新增、移动或修改美术与音频素材。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过；按约定未调用内置浏览器，同格上下间距和血条辨识度由用户手动启动游戏验收。
+
+### 19:42:17｜磁暴线圈改为固定 13 格攻击范围并取消方向状态
+
+- 新增 `TOWER_ATTACK_RANGE`，以磁暴线圈所在格为原点，严格采用用户指定的 13 个偏移：`(0,0)`、`(-2,0)`、`(-1,-1)`、`(-1,0)`、`(-1,1)`、`(0,-2)`、`(0,-1)`、`(0,1)`、`(0,2)`、`(1,-1)`、`(1,0)`、`(1,1)`、`(2,0)`。
+- 磁暴线圈三级 `range` 数据由 `2.65 / 2.85 / 3.1` 统一改为 2，升级不再扩大范围；普通攻击选敌由圆形欧氏距离改为敌人中心是否进入上述格子。
+- 闪电风暴释放时的最近目标搜索同步使用同一 13 格形状；只有形状内的可选敌人才可被锁定，避免普通攻击范围、技能可释放范围和画面预览互不一致。
+- 删除旧圆形 `.attack-range` / `.range-tower` 预览，部署拖拽、待确认与已部署选中状态均逐格显示蓝色 13 格范围；右侧详情范围文字改为“13格形状”。
+- 磁暴线圈继续只引用 `magnetic storm coil.png` 主图，`tachie_left/right/back` 保持 `null`；部署方向输入新增能力检查，磁暴线圈不再进入朝向拖拽或保存无意义的方向，Soyo 和 ELF 方向逻辑不变。
+- 资料库特性说明同步注明固定 13 格范围、自动锁定最近敌人且无需部署朝向。未新增、移动或修改美术与音频素材。
+- 涉及：`Friend Units data/tower.ts`、`Friend Units data/index.ts`、`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过；范围边界、拖拽时 13 格显示和技能可释放目标由用户手动启动游戏验收。
+
+### 19:37:52｜重做 Soyo 方向攻击范围与前顶攻击动作
+
+- Soyo 攻击范围由随等级增长的圆形半径 `1.28 / 1.36 / 1.48` 改为固定两格形状：自身脚下格 `[0,0]` 与部署朝向正前方 1 格；三级 `range` 数据统一为 1，升级不再扩大攻击范围。
+- 新增 `SOYO_ATTACK_RANGE` 与 `soyoAttackRangeFor()`，复用部署朝向变换规则；无显式朝向时按正面（向下）处理，与默认正面立绘一致。连续移动中的敌军按其中心是否进入这两个战术格判定，避免退回圆形距离造成对角误伤。
+- 部署拖拽、待确认状态和已部署选中状态均显示与实际判定一致的橙棕色两格范围；右侧详情范围文字改为“自身格 + 前方1格”。磁暴线圈圆形范围和 ELF 治疗形状不受影响。
+- 删除 Soyo 攻击时生成的绿色 `trace-soyo` 射线/飞行光点；Soyo 仍通过 `shotTimer` 触发身体 CSS 动作，但从通用攻击轨迹渲染中排除。
+- 攻击动作改为按正面、背面、左、右四方向分别向前位移 7%，取消原先固定向右 18%、旋转、放大和绿色高亮，因此不会再呈现类似受击侧摆的动作。
+- Soyo 常驻立绘移除淡绿色外光；攻击动作峰值仅增加 4px、透明度较低的橙棕色轮廓 `drop-shadow`，保留原黑色落地阴影。
+- 资料库 Soyo 特性说明同步注明“攻击自身脚下与部署朝向正前方 1 格”。未新增、移动或修改美术与音频素材。
+- 涉及：`Friend Units data/soyo.ts`、`Friend Units data/index.ts`、`app/Game.tsx`、`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过；四方向前顶幅度、橙棕轮廓强度及敌军进入格边界时的实际攻击由用户手动启动游戏验收。
+
+### 19:33:09｜Viola 转阶段由无敌改为不可选中
+
+- 新增统一 `isEnemyTargetable()` 判定：存活敌人通常可选中，但 Viola 处于 `phase === 1` 的五秒转阶段时返回不可选中；进入二阶段后无需额外状态重置即可自动恢复。
+- 我方普通攻击选敌、磁暴线圈 Lv.2 溅射候选、糖果碰撞、持续雷区每次伤害结算和主动释放雷暴时的最近目标搜索全部接入该判定，避免攻击动画、伤害次数或技能充能浪费在正在转阶段的 Viola 身上。
+- 若攻击范围内只有转阶段 Viola，雷暴会沿用“攻击范围内没有敌军”的提示并保留技能充能；若存在其他可选敌军，则自动锁定其中最近者。
+- 保留转阶段的生命上限增加与 0.5 秒回满逻辑；内部最低 1 HP 钳制仅作为阶段状态安全保护，不再作为玩家攻击命中后的主要“无敌”机制。
+- 资料库 Viola 特性说明同步将“无敌 5 秒”改为“不可选中 5 秒”，代码注释统一改称转阶段。
+- 未新增、移动或修改美术与音频素材。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过；不可选中时的实战选敌顺序和技能按钮反馈由用户手动启动游戏验收。
+
+### 19:30:53｜删除重复的左下角部署确认模块
+
+- 删除地图左下角 `DEPLOYMENT PREVIEW` / `pending-deploy-panel` 弹层，不再重复展示待部署单位名称、坐标、属性、取消与确认按钮。
+- 部署确认入口统一收口到右侧单位详情页的“确认部署”按钮；格上正式立绘预览、攻击/治疗范围、朝向拖拽和待确认 HUD 提示均保持不变。
+- 从 `GameMap` 属性中移除只供旧弹层使用的 `onConfirmDeployment` / `onCancelDeployment`，并删除无调用的 `cancelDeployment()` 及整套 `.pending-deploy-panel` 样式，避免保留不可达的重复流程。
+- 待部署状态仍可通过 `Esc` 或重新选择/收起部署卡取消；实际扣除 DP 和创建单位仍只由既有 `confirmDeployment()` 执行。
+- 未新增、移动或修改美术与音频素材。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过；按约定未调用内置浏览器，右侧单入口的部署操作由用户手动启动游戏验收。
+
+### 19:26:25｜继续上移地图并放大单位详情底部操作信息
+
+- 将战斗舞台顶部外边距由 30px 缩至 16px；结合 9px 地图信息行与 10px 行间距后，地图顶边距离顶部战斗 UI 约 35px，110×110 格子与地图整体尺寸保持不变。
+- 删除单位详情面板通过 `.battle-unit-panel::before` 生成的 `UNIT TACTICAL DATA` 装饰标题，预部署和已部署单位详情均不再显示该行。
+- 单位详情底部“升级至 Lv.x”字号由 9px 增加 5px 至 14px；撤退按钮中的“返还 x DP”字号同样由 9px 增加至 14px。
+- 仅将升级按钮内的金币图标由 12×12px 放大 25% 至 15×15px；顶部资金栏、敌方奖励和其他位置的金币图标尺寸不受影响。
+- 未新增、移动或修改美术与音频素材。
+- 涉及：`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过；按约定未调用内置浏览器，详情按钮中文字密度及地图顶部间距由用户手动启动游戏验收。
+
+### 19:24:20｜上移战斗区并精简地图顶部信息
+
+- 将 `.battle-stage` 顶部外边距由响应式约 43px 改为固定 30px；加上保留的 9px 地图信息行和 10px 行间距后，地图外框顶边距离 92px 顶部战斗 UI 约 49px，符合约 50px 的目标，同时不改变刚完成的 110×110 格子和 1320×770 棋盘尺寸。
+- 地图信息由 `AREA / 地图代号 · WAVE x/y` 精简为 `地图名称 · WAVE x/y`，直接读取 `level.name`，移除 `AREA /` 前缀。
+- 完整删除信息行右侧的动态状态节点及关联判断，包括“等待行动开始”“路线扫描”“队伍整备中”“行动已暂停”“单位检视”“预部署”和“战术链路稳定”；对应不再使用的 `activeWave` 局部变量及 `.map-status-line p/i` 样式一并清理。
+- 未新增、移动或修改美术与音频素材。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过；按约定未调用内置浏览器，实际顶部留白由用户手动启动游戏验收。
+
+### 19:21:15｜将战场格子扩为 110×110，并解耦地图与立绘尺寸
+
+- 根据用户截图核对 1920×1080 逻辑画布的剩余空间后，将 12×7 战场棋盘扩为严格的 1320×770px：每列和每行都固定使用 110px，地图含 12px 内边距及 1px 边框的外壳同步扩为 1346×796px。
+- 地图舞台由原 1180px 上限改为 1346px 固定逻辑宽度，地图框高度同步设为 796px；移除原 `.94` 整体缩放并将地图/HUD 中心恢复到 50%，确保最终显示格子确实为 110×110，而不是声明尺寸后又被父层缩小。
+- 避免“格子放大、立绘也按百分比一起放大”导致视觉比例不变：新增独立的 90px 实体尺寸基准，我方单位、敌军、待部署立绘和跟随 HUD 均使用该基准，保持改动前约 90px 的绝对视觉尺寸；相对于 110px 新格子，立绘占比约缩小 18%。
+- 路线预览、攻击/治疗范围、地块与燃烧地面仍按新的 110px 战术格缩放，保证范围格数和地面覆盖一致；角色立绘与地图尺寸不再互相绑死，后续可单独微调而不破坏棋盘布局。
+- 未新增、移动或修改美术与音频素材。
+- 涉及：`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`Art Materials/enemy/enemy.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过；按约定未调用内置浏览器，地图边界、底部部署栏间距以及角色相对格子大小由用户手动启动游戏验收。
+
+### 18:42:19｜撤销战场伪 3D，统一回归俯视 2D 坐标与渲染
+
+- 按用户决定终止伪 3D 路线。本次不是把镜头角度临时调成 0，而是完整移除战场伪 3D 的数据和渲染依赖，避免残留两套坐标系继续造成单位漂移、脚部裁切、雷击偏位与地形遮挡回归。
+- 地图数据回归纯 `x/y`：删除 `WorldPoint.z`、`Level.elevation`、`terrainZAt()`、`worldPointAt()` 及地表高度常量；`highTiles` 只继续负责高台单位部署规则和高台贴图外观，不再生成空间高程。
+- 地图渲染移除 1800px 透视、43° `rotateX`、`preserve-3d`、`translateZ`、地图基座厚度，以及高/低地块通过伪元素生成的前面和侧面；棋盘、路线预览、攻击范围和 ELF 治疗范围现在位于同一俯视 2D 网格。
+- 单位和敌军移除 billboard 包装、镜头逆旋转与世界 z 锚点；落地立绘和待部署立绘都直接以格心 XY 定位。该结构同时消除了上一轮 billboard 导致的角落偏移和精灵腿部落入地面以下的问题，soyo 65% 宽度及四方向帧逻辑继续保留。
+- HUD 仍保持独立顶层合成和既有 `data-battle-hud` / `data-hud-part` 标签，但位置只跟随单位/敌人的 XY；血条、等级、橙色充能豆、升级提示和伤害飘字不会再参与地形深度遮挡。
+- 攻击线改用平面长度与二维旋转；燃烧瓶和治疗球删除 `fromZ/toZ`，使用屏幕 Y 方向的抛物线弧高；糖果、燃烧地块和雷区删除 z。磁暴线圈仍按施法瞬间锁定的两位小数 XY 坐标计算半径 1 格、持续 5 秒并每 0.2 秒造成 80% ATK 伤害，提示坐标同步改为 `(x, y)`。
+- 保留此前完成的玩法与素材更新：部署朝向拖拽、格上直接展示部署立绘、ELF 治疗范围及阻挡优先级、Viola 资料库首帧、soyo 四方向图、`lightening_effect_03.png` 五帧雷击、施法面板保持、橙色充能豆以及 0.4 秒大号受击红字均未回退。
+- 回归测试由“证明 3D 关键字存在”改为“证明战场 2D 结构成立且伪 3D 关键字不存在”，覆盖地图相机、地块侧面、单位/敌军/特效、HUD 锚点与 z 数据字段；历史 17:43:39 的伪 3D 复盘保留为事故记录，本条方案正式取代其中当时实施的 3D 重构方案。
+- 未新增、移动或删除美术与音频素材；继续引用规范目录中的现有资源，工作区内用户提供但尚未接入的素材也未作处理。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`map/types.ts`、`map/index.ts`、`map/README.md`、`Art Materials/environment/environment.css`、`Art Materials/enemy/enemy.css`、`Art Materials/Friend Units/friend-units.css`、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 0 错误、SSR/结构回归测试 2/2 通过、vinext 生产构建通过；按既定协作方式未调用内置浏览器，地图俯视比例、落地立绘脚点、部署拖拽手感及雷击视觉落点由用户手动启动游戏验收。
+
+### 18:28:26｜修复锚点拆层后精灵腿部被地形截断
+
+- 回归原因：上一轮将世界锚点与 billboard 拆层后，内层立绘围绕画框中心执行镜头逆旋转；人物腿部位于画框下半区，因此会被旋转到地图平面以下，并被具备真实 z 深度的地形遮挡，看起来像立绘底部被裁切。
+- 保留“外层世界锚点 + 内层镜头朝向层”的稳定结构，不回退到会在地图角落产生透视漂移的单节点方案；改为让内层围绕素材的实际脚线旋转，并将该脚线精确放在外层格心锚点上。
+- 已部署的 soyo / 精灵人物帧脚线按画框 84.8% 对齐，磁暴线圈基座按 75.5% 对齐；对应 billboard 的上下位置同步反向补偿，使旋转原点仍位于外层中心世界坐标。
+- 待部署预览按其无 `.unit` 外扩层的结构单独校准：人物脚线为 80%，磁暴线圈基座为 72%；预览与正式落地均不会再把可见腿部放入地面以下。
+- 未新增、移动或修改美术与音频素材。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：生产构建通过、ESLint 0 错误、SSR/结构回归测试 2/2 通过；精灵脚部完整性、四角锚点稳定性及预览/落地一致性由用户手动启动游戏验收。
+
+### 18:25:24｜修复雷暴落点偏上与角落部署立绘漂移
+
+- 雷暴偏移根因：`lightening_effect_03.png` 五帧画布底部存在透明留白，而旧样式把整张画布底边对齐锁定点，导致素材内真正的地面爆点视觉上位于目标上方；该问题不是锁定坐标、`+0.5` 格心换算或伤害半径错误。
+- 保持 `.skill-lightning` 世界锚点、地面冲击光圈和技能 `x/y/z` 不变，仅将其内部雪碧图向下补偿 12px，使素材爆点回到锁定地面坐标；伤害范围仍以原精确坐标为圆心计算。
+- 角落部署偏移根因：我方单位与待部署预览此前让同一个有尺寸节点同时承担世界格心定位、z 高程和镜头逆旋转，并混用 `translate(-50%, -50%)` 与底边旋转原点；地图 43° 倾角和 1800px 透视会在边缘区域放大这类锚点误差。
+- 将已部署单位重构为 `.friendly-unit-slot` 外层世界锚点与 `.friendly-unit-billboard` 内层镜头朝向立绘：外层只负责格心及 `translateZ`，内层围绕自身中心执行 `rotateX(var(--map-billboard-tilt))`。
+- 待部署预览同步拆分为 `.pending-unit-marker` 世界锚点与 `.pending-unit-billboard` 镜头朝向层；辉光和呼吸动画移至内层，避免外层 `filter` 使 3D 子树被压平。部署预览与确认落地后因此使用一致的稳定锚点。
+- 未新增、移动或修改美术与音频素材。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：生产构建通过、ESLint 0 错误、SSR/结构回归测试 2/2 通过；雷暴爆点和地图四角的部署预览/落地位置由用户手动启动游戏验收。
+
+### 18:22:38｜施法后保留技能面板，并重排橙色充能豆
+
+- 移除 `activateSkill()` 成功释放技能后立即执行的 `setSkillPanelOpen(false)`；施法后技能面板保持打开并即时刷新剩余充能次数，继续复用既有面板外点击监听和空地取消检视逻辑，由玩家主动点击外部区域后关闭。
+- 技能充能豆由单位右侧竖排改为我方血条正下方横排，左边缘与血条统一使用 `left: 10%` 对齐；使用 `bottom: -8px` 与血条保留可辨识间距，不改变血条、等级和升级提示的位置。
+- 充能豆由绿色改为橙色：空豆采用半透明橙色描边和底色，已充能豆采用浅橙描边、橙黄径向渐变及橙色辉光；充能数量和计时逻辑不变。
+- 未新增、移动或修改美术与音频素材。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：生产构建通过、ESLint 0 错误、SSR/结构回归测试 2/2 通过；面板关闭手感、充能豆与血条间距由用户手动启动游戏验收。
+
+### 18:17:21｜延长并放大敌方受击伤害飘字
+
+- 核对确认旧实现并非 0.2 秒，而是逻辑显示计时 `DAMAGE_NUMBER_DURATION = 0.3` 与 CSS 淡出动画 300ms；现统一延长为 0.4 秒 / 400ms，使飘字的实际存在时间与视觉动画时长继续一致。
+- `.damage-number` 字号由 13px 提升至 16px，保留 900 字重、红色、阴影和上浮淡出轨迹，增强战斗中快速伤害信息的可读性。
+- 将伤害飘字加入战斗暂停动画列表；暂停期间逻辑计时与 CSS 动画都会冻结，恢复后从原进度继续，不会因暂停而提前消失。
+- 未新增、移动或修改美术与音频素材。
+- 涉及：`app/Game.tsx`、`Art Materials/effects/effects.css`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：生产构建通过、ESLint 0 错误、SSR/结构回归测试 2/2 通过；字号与战斗密集场景下的可读性由用户手动启动游戏验收。
+
+### 18:14:53｜修复 soyo 四方向立绘被横向压窄
+
+- 根因确认：`soyo sprite.png` 单帧约为 1:2，但场上与待部署显示盒高度为单位格的 130%、宽度却只有 35%；配合 `background-size: 400% 100%` 强制填充后，单帧被压缩到自然横向比例的约 54%，因此看起来异常高瘦。
+- 场上 `.soyo-sprite` 和待部署 `.pending-soyo .pending-tachie` 的宽度统一由 35% 调整为 65%（左右边距由 32.5% 改为 17.5%），与现有 130% 高度组成正确的 1:2 单帧比例。
+- 保持顶部高度、底部脚点、四方向帧定位和攻击动画不变；没有使用 `scaleX`，避免基础横向缩放被 `soyo-strike` 的 `transform` 关键帧覆盖而在攻击时产生宽度跳变。
+- 未新增、移动或修改美术与音频素材；继续复用 `Art Materials/Friend Units/soyo sprite.png`。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：生产构建通过、ESLint 0 错误、SSR/结构回归测试 2/2 通过；四方向宽度、脚点和攻击时比例稳定性由用户手动启动游戏验收。
+
+### 18:14:52｜雷区更换为 lightening_effect_03 五帧雪碧图
+
+- 将闪电风暴的资源引用由旧 `Art Materials/effects/lightening_effect.png` 更换为用户新增的 `Art Materials/effects/lightening_effect_03.png`（2172×724 RGBA，横向五帧）。新素材已位于规范的 `Art Materials/effects/` 目录，没有复制派生文件；无音频变更。
+- 按五等分帧的原始宽高比将雷击显示区调整为 138×230，背景总尺寸为 690×230，避免新雪碧图被横向压缩。
+- 五帧依次使用 `0 / -138 / -276 / -414 / -552px` 背景位置，每帧保持 0.2 秒、一轮 1 秒；与技能现有每 0.2 秒一次的伤害间隔采用相同节奏。
+- 暂停战斗时同步暂停雷击帧动画，使技能计时停止期间画面不会继续空转；技能 5 秒持续时间、25 次伤害、80% ATK 和精确坐标范围逻辑均未改变。
+- 涉及：`Art Materials/effects/lightening_effect_03.png`、`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：素材资源进入生产构建，生产构建通过、ESLint 0 错误、SSR/结构回归测试 2/2 通过；五帧实际节奏与落点构图由用户手动启动游戏验收。
+
+### 18:08:59｜重构磁暴线圈雷电技能：精确坐标锁定与持续雷区
+
+- 修正旧实现把敌人位置 `Math.floor` 成整格、再按格子中心结算的问题：磁暴线圈现在会在施法瞬间锁定攻击范围内最近敌人的连续世界坐标，并将 `x/y/z` 分别四舍五入到小数点后两位；雷区生成后固定在该地面坐标，不再跟随目标移动。
+- 技能持续时间统一为 5 秒，伤害间隔保持每 0.2 秒一次，共结算 25 次；单次基础伤害由 45% ATK 提升为 80% ATK，再按敌方防御进入既有伤害公式。
+- 雷区范围改为直接以锁定的精确 `x/y` 坐标为圆心、半径 1 格进行距离判定，移除旧逻辑中额外叠加的 `(x + 0.5, y + 0.5)` 格心偏移；`z` 作为地面高程参与雷电特效定位，但水平伤害半径仍按棋盘平面距离计算。
+- 雷电特效在完整 5 秒持续期内常驻显示；复用 `Art Materials/effects/lightening_effect.png` 的横向三帧，将播放速度调整为一轮 1 秒、每帧约 0.33 秒。动画播放与每 0.2 秒伤害结算使用独立时钟，互不绑定。
+- 技能提示会显示形如 `(1.52, 2.31, 0.00)` 的锁定坐标；雷区 DOM 同步暴露两位小数的 `data-lock-x/y/z` 与 `data-radius`，便于后续运行时检查精确落点和范围。
+- 未新增或移动美术、音频素材；继续复用规范目录下的现有雷电精灵图。
+- 涉及：`Friend Units data/index.ts`、`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：生产构建通过、ESLint 0 错误、SSR/结构回归测试 2/2 通过；雷区落点、动画节奏与边界命中效果由用户手动启动游戏验收。
+
+### 17:54:49｜接入 soyo 四方向精灵图，重构部署预览与落地立绘
+
+- 接入用户新增的 `Art Materials/Friend Units/soyo sprite.png`（1774×887 RGBA）；素材为四帧横向排列，顺序经检查确认为正面、背面、朝左、朝右。
+- `Friend Units data/index.ts` 新增 `SOYO_DIRECTION_SPRITE` 资源导出，并将 soyo 的左/右/背方向能力接入现有 `tachie_left`、`tachie_right`、`tachie_back` 结构，使部署确认 HUD 与 ELF 一样启用朝向调整提示。
+- 新增统一的 `directionalTachieStyle()`：soyo 根据方向映射到帧索引 `front=0`、`back=1`、`left=2`、`right=3`，通过 `400% 100%` 背景尺寸和 0/33.333/66.667/100% 位置裁出单帧；其他单位继续使用原 `tachieFor()` 逻辑。
+- 待部署格上立绘与确认落地后的 soyo 均改用该方向样式；默认无方向时显示正面，拖动选择方向后即时切帧，确认部署后 `Unit.direction` 保留并继续显示对应帧。
+- 待部署标记和已落地单位增加 `data-facing`，方便后续按方向扩展攻击动作与回归检查。
+- soyo 格上立绘和待部署立绘按单帧 1:2 宽高比重新设置脚点区域，避免把四帧精灵图压缩成一张或把单帧横向拉伸；旧 `soyo.png` 保留用于资料库、部署卡和拖拽头像。
+- 新素材已位于规范目录 `Art Materials/Friend Units/`，未复制或生成派生图片；无音频变更。
+- 涉及：`Art Materials/Friend Units/soyo sprite.png`、`Art Materials/Friend Units/friend-units.css`、`Friend Units data/index.ts`、`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`。
+- 验证：资源 URL 已进入生产构建，生产构建通过、ESLint 0 错误、SSR/结构回归测试 2/2 通过；四方向帧切换、角色大小和脚点由用户手动启动游戏验收。
+
+### 17:51:30｜更新精灵奶妈治疗优先级：阻挡中友方优先
+
+- 治疗候选仍先限制为 ELF 当前朝向治疗范围内、存活且未满血的我方单位，范围外和满血单位不会参与排序。
+- 每个战斗 tick 根据存活敌人的 `blockedByUnitId` 汇总当前正在阻挡敌人的我方单位 ID。
+- 目标排序调整为：正在阻挡敌人的友方优先；同为阻挡中或同为非阻挡时，再按当前 HP / 最大 HP 的百分比从低到高选择；百分比完全相同时按单位 ID 稳定排序。
+- 更新 `Friend Units data/index.ts` 中精灵奶妈的资料库特性描述，使文字说明与实际治疗逻辑一致。
+- 未新增或移动美术、音频素材。
+- 涉及：`app/Game.tsx`、`Friend Units data/index.ts`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint 0 错误、SSR/结构回归测试 2/2 通过；实际治疗选取顺序由用户手动启动游戏验收。
+
+### 17:49:57｜修复资料库 Viola 立绘显示整张步行精灵图
+
+- 根因：Viola 的 `portrait` 复用了 `Art Materials/enemy/viola-walk.png` 四帧横排精灵图，资料库却沿用普通单图的 `background-size: contain`，因此把四帧整张 sprite sheet 一起缩放显示。
+- 敌方资料库列表项和详情立绘增加按敌人种类生成的 `archive-cell-{kind}` / `archive-portrait-{kind}` 分类。
+- 为 Viola 单独按原图 `1983×793` 和四帧横排结构设置第一帧裁切：容器使用单帧宽高比，背景高度铺满、位置固定在左上，只显示最左侧第一张，不影响战场上的四帧行走动画。
+- 继续复用原始 `Art Materials/enemy/viola-walk.png`，未复制或生成新的裁切素材；无音频变更。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint 0 错误、SSR/结构回归测试 2/2 通过；资料库实际裁切效果由用户手动启动游戏验收。
+
+### 17:46:54｜已部署精灵奶妈被选中时显示治疗范围
+
+- 修复已部署 ELF 点击后不显示范围的问题：原实现的形状范围锚点只处理拖拽格和待确认部署格，没有接入 `selectedUnit` 对应的已部署奶妈。
+- 将原 `elfPreviewAnchor` 重构为统一的 `elfRangeAnchor`，按“待部署 → 拖拽中 → 已选中单位”的优先级决定锚点；已部署状态读取单位真实 `x/y/z` 与锁定的 `direction`。
+- 选中 ELF 后复用战斗治疗判定所使用的 `healRangeFor(direction)` 和 `ELF_HEAL_RANGE`，因此画面显示的格子与实际可治疗格完全一致，并会随部署朝向旋转。
+- 范围格增加 `data-range-mode` 以及 `pending`、`drag`、`selected` 分类；已选中状态使用独立淡绿色描边和辉光，方便与预部署状态区分。
+- 未新增或移动美术、音频素材。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint 0 错误、SSR/结构回归测试 2/2 通过；视觉效果由用户手动启动游戏验收。
+
+### 17:44:46｜明确视觉验收职责：默认由用户手动开游戏检查
+
+- 按用户要求调整后续工作流：开发助手完成实现后直接汇报改动、自动验证结果和建议重点检查的画面，不再为每次改动重复尝试调用 Codex 内置浏览器。
+- 视觉、手感和最终画面由用户手动启动游戏验收；若用户反馈具体视觉问题，再依据反馈继续修改。
+- 只有用户明确要求自动截图、浏览器交互检查或问题必须依赖运行时 DOM 诊断时，才使用内置浏览器能力。
+- 已将该职责边界加入本日志顶部“记录规则”，作为后续任务的默认执行规范。
+- 本条仅修改项目协作与验收记录，不修改游戏代码或素材。
+- 涉及：`Change_Log.md`。
+- 验证：`git diff --check` 通过。
+
+### 17:43:39｜专项复盘：DeepSeek 执行的 2D→伪 3D 地图升级为何失控，以及最终重构方案
+
+> 背景归属：根据用户说明，本轮伪 3D 升级由 DeepSeek 执行。以下结论依据 Git 提交链、旧实现和后续修复记录整理，目的是明确技术责任与改进标准，不以主观观感代替证据。
+>
+> **后续状态：**本节第三、四部分记录的是 17:43 时点为修复伪 3D 而实施的方案，并非当前架构；该路线因持续引发偏移、遮挡、脚部裁切及维护成本，于 18:42:19 按用户决定整体撤销。事故原因分析继续有效，当前方案以当日 18:42:19 的“回归俯视 2D”记录为准。
+
+#### 一、Git 证据与事故过程
+
+- 相关提交形成了明显的反复试错链：`6c9a853`（CSS 3D 俯视）→ `23099b1`（补 `preserve-3d`）→ `77ae5a2`（把反向角改成同号）→ `a702e48`（给单位增加但固定为 0 的 z）→ `7f29e2c`（角度再次改回并加入固定抬升）→ `0bba6ef`（再次调整 `translateZ` 顺序）。
+- 同一问题在相邻提交中被给出互相矛盾的解释：立绘反向角先采用 `-55deg`，随后被判定应为 `+55deg`，之后又改回 `-55deg`；说明当时没有先确定相机、父子坐标系、变换应用顺序和模型法线方向，而是在结果不可见后继续叠加局部补丁。
+- 多次提交均显示“构建、SSR、自动测试通过”，但立绘仍经历躺倒、消失、被地图遮挡等严重视觉回归。这证明原测试只覆盖源码片段和可构建性，没有覆盖三维空间关系；“测试通过”当时不能证明地图升级正确。
+
+#### 二、原方案的核心问题
+
+- **没有真正的世界坐标模型。** 地图数据只有高/低地集合，单位和敌人的 z 最初不存在，后来虽新增 z 却统一写死为 `0`；高台、单位脚点、敌人路线和投射物之间没有共享的 `x/y/z` 语义。
+- **把视觉倾斜误当成三维地图。** 主要实现只是给整个二维棋盘增加 `rotateX` / `perspective`，地块仍是没有厚度的平面；高台没有按高程抬升，也没有前面和侧面，因此视觉上是“倾斜纸片”，不是可参与遮挡的地形。
+- **混用了两套互相冲突的遮挡系统。** 一边启用 CSS 3D 深度，一边继续使用 `ROW_Z_STEP` 和按 y 行计算的巨大 `z-index` 模拟前后关系；同时部分容器存在 `overflow`、`isolation` 或 3D flattening 风险，导致浏览器无法形成稳定、统一的深度排序。
+- **变换链依赖魔法数。** 单位、敌人、血条和特效到处硬编码 `rotateX(±55deg)`、`translateZ(60px)` 与 `TILT_LIFT`。这些值既不来源于地图高程，也不跟随视角参数；父层角度或地图尺寸变化后，所有子层都可能再次失效。
+- **没有统一脚点。** 不同立绘使用不同尺寸和百分比位移，却没有明确“角色脚底落在世界点”的锚定规则；因此修正可见性时容易把整个图片推到镜头方向，而不是把脚点放到地表。
+- **战斗特效仍是二维计算。** 攻击线、燃烧瓶、治疗球、糖果、燃烧地块和雷击只保存或插值 x/y，遇到高低地时会穿地、贴错地面或沿二维平面飞行，无法与所谓 3D 地图一致。
+- **HUD 与场景对象混层。** 血条、等级、伤害数字和升级提示被当成单位或地图的三维子元素；一旦地形深度开始真实生效，高台遮住后排 HUD 就成为必然结果。
+- **部署交互没有随新投影重新设计。** 拖拽反馈在每次 `pointermove` 都触发 React 状态更新，朝向模式又可被全局按下误触发；格上预览继续使用缩小圆框，既卡顿，也没有呈现正式部署后的空间尺度。
+
+#### 三、最终采用的正确重构方案（已实施）
+
+- **数据层先定义空间。** 新增 `WorldPoint { x, y, z }` 和 `Level.elevation`，固定坐标约定为 x 向右、y 向下、z 向上；通过 `terrainZAt()` 取得任意地块表面高度。
+- **建立单一相机与 3D 场景链。** `.map-frame` 只负责透视相机，`.map-world` 与 `.battle-map` 保留 `preserve-3d`；移除行号 `z-index`、`TILT_LIFT`、固定 `translateZ(60px)` 及会破坏深度的中间层设置，让地形和世界对象使用同一个深度系统。
+- **地形成为有高度的对象。** 高台按 `elevation` 使用 `translateZ` 抬升，并用 `Art Materials/environment/iron_front.png` 构造前/右立面；地图基座使用 `stone_front.png` 表现厚度，地形不再只是倾斜贴图。
+- **所有实体以脚点绑定世界 z。** 部署单位从所在格采样 z；敌军沿路径在相邻世界点之间插值 x/y/z；每种立绘只保留自己的脚点锚定比例，朝向镜头的逆变换统一由 `--map-billboard-tilt` 派生，不再散落硬编码角度。
+- **战斗表现使用三维轨迹。** 攻击光束保存起终点 z 并计算水平角、俯仰角和空间长度；燃烧瓶、治疗球保存 `fromZ/toZ` 并沿三维抛物线移动；糖果、雷击、范围和燃烧地块均绑定对应地表 z。
+- **HUD 和世界渲染分域。** 地形、单位、敌人和战斗特效留在真实 3D 世界；血条、等级、技能点、升级提示和伤害数字进入独立 `.map-hud-world`，复用同一 x/y/z 投影但在顶层合成，不参与地形遮挡。屏幕固定 HUD 与世界跟随 HUD 均通过 `data-battle-hud` 分类。
+- **部署输入改成明确状态机。** 使用 `pointerId`、Pointer Capture 和每帧一次的拖拽反馈；只有从待部署角色所在格按下才能调整朝向，回到中心格保留方向；格上预览直接使用正式立绘尺寸与脚点。
+
+#### 四、以后修改 3D 地图的硬性验收标准
+
+- 不得再引入 `ROW_Z_STEP`、`TILT_LIFT`、固定 `translateZ(60px)` 或散落的固定逆角度来“修”遮挡；新对象必须明确写出世界 x/y/z 和脚点来源。
+- 高台必须同时验证顶部、前立面、侧立面、单位脚点和前后遮挡；不能只看棋盘是否倾斜。
+- 至少覆盖四种空间场景：低地单位在高台前/后、高台单位攻击低地敌人、跨高程投射物、HUD 位于高台后方仍可读。
+- 世界对象和 HUD 必须分层；新增血条、文字、等级、提示等信息时，先标注 `data-battle-hud` / `data-hud-part`，不得直接塞进单位立绘或地形层。
+- 构建与字符串回归测试只能证明代码可运行，不能代替视觉验收；涉及视角、遮挡、尺寸、拖拽方向的改动必须列出人工验收重点，并由用户手动开游戏确认。禁止用“测试通过”暗示视觉已经正确。
+- 每次改动必须同步本日志，记录动机、根因、方案、涉及文件和验证结果；禁止连续叠加补丁却不解释坐标系与渲染模型。
+
+#### 五、复盘结论
+
+- 这次失败不是单一的 `rotateX` 正负号或 `translateZ` 顺序错误，而是**在没有世界坐标、场景图、脚点规范和视觉验收的前提下，直接用 CSS 变换把二维地图倾斜，再用魔法数逐层补洞**。后续六个相关提交的来回修正只是这一架构缺陷的外在表现。
+- 正确处理方式不是继续微调角度，而是先统一数据坐标，再统一三维场景链、实体脚点、特效轨迹和 HUD 分层；当前实现已按该顺序完成重构。
+- 本条只新增技术复盘与日志纪律说明，不修改游戏运行代码或素材。
+- 涉及：`Change_Log.md`。
+- 验证：对照 Git 提交 `6c9a853`、`23099b1`、`77ae5a2`、`a702e48`、`7f29e2c`、`0bba6ef` 与现有 15:57:10、16:16:37、17:39:29 修复记录完成交叉核对；`git diff --check` 通过。
+
+### 17:39:29｜统一世界 HUD、修复部署拖拽与朝向选择、还原格上完整立绘
+
+- 将友军血条、等级、技能充能、可升级提示，以及敌军血条、受伤数字统一收拢到 `.map-hud-world`；所有世界 HUD 锚点使用 `battle-hud-*` 与 `data-battle-hud` 分类，具体部件使用 `battle-hud-item` 与 `data-hud-part` 标注，统一复用世界 `x/y/z` 投影且脱离地形深度遮挡。
+- 屏幕空间的战斗页眉、状态条、技能面板、单位资料、任务简报和部署栏也统一添加 `data-battle-hud` 分类；世界跟随 HUD 与屏幕固定 HUD 由标签明确分域，后续调整不会再混入地形/单位层。
+- 等级标识从干员立绘内部移入友军 HUD 锚点，和血条、技能点按同一格子脚点排布；高台和前景单位不会再挡住等级、血条或升级提示。
+- 部署拖拽改为按 `pointerId` 管理，并使用 Pointer Capture 保持拖动连续；拖拽反馈合并到 `requestAnimationFrame`，只有格子或合法性变化时才更新落格状态，起拖阈值由 7px 调整为 4px，减少卡顿和误判。
+- 朝向选择只允许从待部署角色所在格按下；拖回中心格时保留当前朝向，不再反复跳回正面造成抖动，其他按钮与地图空白区域不会误触发朝向调整。
+- 格上部署预览移除缩小圆框，直接按各角色正式部署立绘的实际尺寸和脚点显示；预览动画只改变透明度与亮度，不再缩放角色。
+- 未新增或移动美术、音频素材；现有部署立绘继续引用 `Art Materials/Friend Units/` 中资源。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`Art Materials/enemy/enemy.css`、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint 0 错误、SSR/结构与拖拽状态机回归测试 2/2 通过、Git 差异检查无空白错误；内置浏览器运行上下文未提供 Browser agent，无法执行截图式视觉验收。
+
+### 16:16:37｜修复高台遮挡后排干员血条：血条移入独立 HUD 合成层
+
+- 根因：友军血条仍是 `.battle-map` 三维场景的子对象，因此真实深度排序会让前方高台合理地遮挡后排血条；血条属于界面信息，不应参与地形遮挡。
+- 新增 `.map-hud-world` / `.map-hud-grid`：复用地图完全相同的透视、倾角、缩放和 `x/y/z` 投影来定位血条，但作为地图世界之外的顶层 UI 合成层绘制。
+- 友军血条从 `.battle-map` 移至 HUD 层后仍跟随干员地表 z 和血量变化，高台、单位立绘及场景特效均无法再覆盖血条。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint 0 错误、SSR/结构回归测试 2/2 通过、Git 差异检查无空白错误；内置浏览器仍被 Codex 宿主可信路径配置阻止启动。
+
+### 15:57:10｜重做地图空间系统：地形、单位与战斗特效统一使用真实 XYZ
+
+- 地图数据新增 `Level.elevation` 与 `WorldPoint`，统一采用 **x 向右、y 向下、z 向上**的世界坐标；部署单位从所在格采样脚点 z，敌军沿路线插值采样 z，不再把所有单位硬编码到 `z=0`。
+- 3D 场景拆分为透视相机 `.map-frame`、保留三维上下文的 `.map-world` 和 `.battle-map`；移除中间层 `overflow:hidden`、`isolation:isolate` 及按 y 行号堆叠 `z-index` 的假遮挡方案，交由 CSS 3D 深度排序。
+- 高台地块按 z 高程真实 `translateZ`，使用 `Art Materials/environment/iron_front.png` 生成前/右挤出立面；地图基座使用 `Art Materials/environment/stone_front.png` 增加厚度。两项素材仍位于规范的 `Art Materials/environment/`，代码新增 URL 导入与 CSS 变量引用，无素材迁移或复制。
+- 单位、敌军、血条、待部署标记、伤害数字、升级提示、燃烧地块和落雷统一以地表 z 为脚点，并按地图倾角的动态逆变换正对镜头；不同敌人通过 `--enemy-anchor-y` 保留各自脚点锚定比例。
+- 燃烧瓶和治疗球保存起终点 z 并走三维抛物线；糖果、技能落雷与范围预览使用地表 z；攻击光束新增 `shotZ` / `splashShotZ`，按三维向量计算空间长度、水平角和俯仰角。
+- 地形层高改用方格比例和 `cqw` 容器单位，随地图尺寸等比缩放；部署确认面板移出倾斜世界，保持屏幕空间 UI 清晰且不参与 3D 遮挡。
+- 涉及：`map/`、`app/Game.tsx`、`app/globals.css`、四类 `Art Materials/*/*.css` 与 `tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、ESLint 0 错误、SSR/结构回归测试 2/2 通过、Git 差异检查无空白错误；内置浏览器视觉验收因当前 Codex 浏览器插件可信路径配置错误无法启动，非项目运行错误。
 
 ### 14:59:42｜修复伪 3D 遮挡：translateZ 移到 rotateX 之后，抬升方向朝观察者
 

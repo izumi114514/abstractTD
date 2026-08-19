@@ -3,6 +3,10 @@ import cowcomePortraitUrl from "../Art Materials/enemy/CowCome.png?url";
 
 export const COWCOME_STATS = {
   variant: 0,
+  atk_type: "melee",
+  character_area: "ground",
+  blockable: true,
+  blockCost: 1,
   def: 10,
   baseHp: 100,
   hpPerMapLevel: 16,

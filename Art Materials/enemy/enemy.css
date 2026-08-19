@@ -1,10 +1,10 @@
-.enemy-layer { position: absolute; inset: 0; pointer-events: none; transform-style: preserve-3d; }
+.enemy-layer { position: absolute; inset: 0; pointer-events: none; }
 .enemy {
   position: absolute;
-  width: calc(100% / 12 * .68);
+  width: calc(var(--battle-entity-cell) * .68);
   aspect-ratio: 1;
-  /* 反向变换让立绘在地图上立起正对镜头（地图 rotateX 的逆） */
-  transform: translate(-50%, -56%) rotateX(-55deg) translateZ(60px);
+  --enemy-anchor-y: -56%;
+  transform: translate(-50%, var(--enemy-anchor-y));
   transform-origin: 50% 100%;
   filter: drop-shadow(0 5px 5px rgba(0,0,0,.8));
   transition: left 80ms linear, top 80ms linear;
@@ -17,14 +17,14 @@
 .enemy-body::after { right: 17%; }
 .enemy-body b { position: absolute; left: 29%; right: 29%; bottom: 14%; height: 3px; background: #7f898c; }
 .enemy-1 .enemy-body { border-color: #f0a965; background: #322820; }
-.enemy-2 { width: calc(100% / 12 * .84); }
+.enemy-2 { width: calc(var(--battle-entity-cell) * .84); }
 .enemy-2 .enemy-body { border-width: 3px; border-color: #db7b57; background: #39231f; }
 /* “说的道理” replaces the former heavy robot and advances with a side-to-side twist. */
 .enemy-kind-shuodedaoli {
-  width: calc(100% / 12 * 1.02);
-  height: calc(100% / 7 * 1.22);
+  --enemy-anchor-y: -67%;
+  width: calc(var(--battle-entity-cell) * 1.02);
+  height: calc(var(--battle-entity-cell) * 1.22);
   aspect-ratio: auto;
-  transform: translate(-50%, -67%);
   filter: drop-shadow(0 8px 6px rgba(0,0,0,.84));
 }
 .shuodedaoli-sprite {
@@ -36,7 +36,7 @@
   animation: shuodedaoli-waddle 620ms ease-in-out infinite;
   will-change: transform;
 }
-.enemy-kind-shuodedaoli .enemy-hp { left: 12%; right: 12%; bottom: -2%; }
+.battle-hud-enemy-shuodedaoli .enemy-hp { left: 12%; right: 12%; bottom: 3%; }
 .enemy-kind-shuodedaoli.enemy-attacking .shuodedaoli-sprite {
   animation: shuodedaoli-waddle 620ms ease-in-out infinite, shuodedaoli-strike 300ms cubic-bezier(.2,.8,.2,1);
 }
@@ -51,10 +51,10 @@
 }
 /* 说的道理-石：立绘换用 stone1，动作照抄说的道理 */
 .enemy-kind-shuodedaoli_stone {
-  width: calc(100% / 12 * 1.02);
-  height: calc(100% / 7 * 1.22);
+  --enemy-anchor-y: -67%;
+  width: calc(var(--battle-entity-cell) * 1.02);
+  height: calc(var(--battle-entity-cell) * 1.22);
   aspect-ratio: auto;
-  transform: translate(-50%, -67%);
   filter: drop-shadow(0 8px 6px rgba(0,0,0,.84));
 }
 .shuodedaoli-stone-sprite {
@@ -66,15 +66,15 @@
   animation: shuodedaoli-waddle 620ms ease-in-out infinite;
   will-change: transform;
 }
-.enemy-kind-shuodedaoli_stone .enemy-hp { left: 12%; right: 12%; bottom: -2%; }
+.battle-hud-enemy-shuodedaoli_stone .enemy-hp { left: 12%; right: 12%; bottom: 3%; }
 .enemy-kind-shuodedaoli_stone.enemy-attacking .shuodedaoli-stone-sprite {
   animation: shuodedaoli-waddle 620ms ease-in-out infinite, shuodedaoli-strike 300ms cubic-bezier(.2,.8,.2,1);
 }
 .enemy-kind-cowcome {
-  width: calc(100% / 12 * .92);
-  height: calc(100% / 7 * 1.16);
+  --enemy-anchor-y: -69%;
+  width: calc(var(--battle-entity-cell) * .92);
+  height: calc(var(--battle-entity-cell) * 1.16);
   aspect-ratio: auto;
-  transform: translate(-50%, -69%);
   filter: drop-shadow(0 7px 5px rgba(0,0,0,.78));
 }
 .cowcome-sprite {
@@ -88,7 +88,7 @@
   transform-origin: 50% 88%;
   animation: cowcome-step 520ms ease-in-out infinite;
 }
-.enemy-kind-cowcome .enemy-hp { left: 13%; right: 13%; bottom: -2%; }
+.battle-hud-enemy-cowcome .enemy-hp { left: 13%; right: 13%; bottom: 3%; }
 .enemy-kind-cowcome.enemy-attacking .cowcome-sprite {
   animation: cowcome-step 520ms ease-in-out infinite, cowcome-strike 300ms cubic-bezier(.2,.8,.2,1);
 }
@@ -102,10 +102,10 @@
 }
 /* Dingdong Chicken replaces the former raider art while keeping its combat slot. */
 .enemy-kind-dingdong {
-  width: calc(100% / 12 * 1.02);
-  height: calc(100% / 7 * 1.28);
+  --enemy-anchor-y: -70%;
+  width: calc(var(--battle-entity-cell) * 1.02);
+  height: calc(var(--battle-entity-cell) * 1.28);
   aspect-ratio: auto;
-  transform: translate(-50%, -70%);
   filter: drop-shadow(0 7px 5px rgba(0,0,0,.82));
 }
 .dingdong-chicken-sprite {
@@ -117,7 +117,7 @@
   transform-origin: 50% 88%;
   animation: dingdong-chicken-step 500ms ease-in-out infinite;
 }
-.enemy-kind-dingdong .enemy-hp { left: 13%; right: 13%; bottom: -2%; }
+.battle-hud-enemy-dingdong .enemy-hp { left: 13%; right: 13%; bottom: 3%; }
 .enemy-kind-dingdong.enemy-attacking .dingdong-chicken-sprite {
   animation: dingdong-chicken-step 500ms ease-in-out infinite, dingdong-chicken-strike 300ms cubic-bezier(.2,.8,.2,1);
 }
@@ -140,8 +140,8 @@
 }
 .enemy-skill-effect {
   position: absolute;
-  width: calc(100% / 12 * 1.02);
-  height: calc(100% / 7 * 1.28);
+  width: calc(var(--battle-entity-cell) * 1.02);
+  height: calc(var(--battle-entity-cell) * 1.28);
   transform: translate(-50%, -70%);
   pointer-events: none;
 }
@@ -190,10 +190,10 @@
   100% { opacity: 0; transform: translate(-50%, -20%) scale(1.18); }
 }
 .enemy-kind-viola {
-  width: calc(100% / 12 * 1.18);
-  height: calc(100% / 7 * 1.72);
+  --enemy-anchor-y: -75%;
+  width: calc(var(--battle-entity-cell) * 1.18);
+  height: calc(var(--battle-entity-cell) * 1.72);
   aspect-ratio: auto;
-  transform: translate(-50%, -75%);
   filter: drop-shadow(0 7px 5px rgba(0,0,0,.82));
 }
 .viola-walker {
@@ -207,7 +207,7 @@
   animation: viola-walk 680ms linear infinite;
   will-change: background-position;
 }
-.enemy-kind-viola .enemy-hp { left: 20%; right: 20%; bottom: 3%; }
+.battle-hud-enemy-viola .enemy-hp { left: 20%; right: 20%; bottom: 5%; }
 .enemy-kind-viola.enemy-attacking .viola-walker {
   animation: viola-walk 680ms linear infinite, viola-strike 300ms cubic-bezier(.2,.8,.2,1);
 }
@@ -299,10 +299,10 @@
   75% { transform: translateX(6%) scale(1.04); }
 }
 .enemy-kind-dagou {
-  width: calc(100% / 12 * 1.15);
-  height: calc(100% / 7 * .98);
+  --enemy-anchor-y: -62%;
+  width: calc(var(--battle-entity-cell) * 1.15);
+  height: calc(var(--battle-entity-cell) * .98);
   aspect-ratio: auto;
-  transform: translate(-50%, -62%);
   filter: drop-shadow(0 7px 5px rgba(0,0,0,.85));
 }
 .dagou-sprite {
@@ -317,7 +317,7 @@
   animation: dagou-waddle 560ms ease-in-out infinite;
   will-change: transform;
 }
-.enemy-kind-dagou .enemy-hp { left: 12%; right: 12%; bottom: -3%; }
+.battle-hud-enemy-dagou .enemy-hp { left: 12%; right: 12%; bottom: 2%; }
 .enemy-kind-dagou.enemy-attacking .dagou-sprite {
   background-image: var(--art-enemy-dagou-open);
   animation: dagou-waddle 560ms ease-in-out infinite, dagou-bite 300ms cubic-bezier(.15,.78,.2,1);
@@ -330,8 +330,62 @@
   45% { transform: translateX(14%) scale(1.08); filter: brightness(1.25) drop-shadow(7px 0 5px var(--red)); }
   75% { transform: translateX(5%) scale(1.03); }
 }
+
+/* 揽佬：根节点中心是真实世界坐标，影子留在此处，只抬高飞行立绘。 */
+.enemy-kind-lanlao {
+  --enemy-anchor-y: -50%;
+  width: calc(var(--battle-entity-cell) * 1.2);
+  height: calc(var(--battle-entity-cell) * 1.2);
+  aspect-ratio: auto;
+  filter: none;
+}
+.lanlao-shadow {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 50%;
+  width: var(--enemy-flight-shadow-diameter);
+  height: var(--enemy-flight-shadow-diameter);
+  border: 1px solid rgba(115, 130, 140, .24);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(2, 7, 11, .7) 0 24%, rgba(4, 10, 14, .5) 46%, rgba(5, 11, 15, .18) 68%, transparent 74%);
+  filter: blur(1.5px);
+  transform: translate(-50%, -50%);
+}
+.lanlao-sprite {
+  --lanlao-facing-scale: 1;
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-image: var(--art-enemy-lanlao-front);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  filter: drop-shadow(0 9px 7px rgba(0, 0, 0, .72));
+  animation: lanlao-hover 900ms ease-in-out infinite;
+  will-change: transform;
+}
+.enemy-kind-lanlao[data-facing="front"] .lanlao-sprite {
+  --lanlao-facing-scale: .9;
+  background-image: var(--art-enemy-lanlao-front);
+}
+.enemy-kind-lanlao[data-facing="back"] .lanlao-sprite { background-image: var(--art-enemy-lanlao-back); }
+.enemy-kind-lanlao[data-facing="left"] .lanlao-sprite { background-image: var(--art-enemy-lanlao-left); }
+.enemy-kind-lanlao[data-facing="right"] .lanlao-sprite { background-image: var(--art-enemy-lanlao-right); }
+.battle-hud-anchor.battle-hud-enemy-lanlao {
+  transform: translate(-50%, calc(-50% - var(--enemy-flight-lift)));
+}
+.battle-hud-enemy-lanlao .enemy-hp { left: 10%; right: 10%; bottom: 3%; }
+@keyframes lanlao-hover {
+  0%, 100% { transform: translate(-50%, calc(-50% - var(--enemy-flight-lift))) scale(var(--lanlao-facing-scale)); }
+  50% { transform: translate(-50%, calc(-50% - var(--enemy-flight-lift) - 3px)) scale(var(--lanlao-facing-scale)); }
+}
 .enemy-attacking .enemy-body { animation: enemy-strike 300ms cubic-bezier(.2,.8,.2,1); }
 .enemy-attacking .enemy-antenna::after { background: white; box-shadow: 0 0 13px 5px var(--red); }
 @keyframes enemy-strike { 45% { transform: translateX(-18%) scale(1.08); filter: brightness(1.7) drop-shadow(-8px 0 5px var(--red)); } }
-.enemy-hp { position: absolute; z-index: 5; left: 5%; right: 5%; bottom: calc(-4% - 0.75px); height: 6.5px; background: rgba(0,0,0,.8); border: 1px solid rgba(255,255,255,.34); }
+.enemy-hp { position: absolute; left: 5%; right: 5%; bottom: 3%; height: 6.5px; background: rgba(0,0,0,.8); border: 1px solid rgba(255,255,255,.34); }
 .enemy-hp i { display: block; height: 100%; background: linear-gradient(90deg, var(--red), #ff9a54); transition: width 300ms linear; }

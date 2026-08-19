@@ -3,6 +3,10 @@ import dagouPortraitUrl from "../Art Materials/enemy/dagou-closed.png?url";
 
 export const DAGOU_STATS = {
   variant: 0,
+  atk_type: "melee",
+  character_area: "ground",
+  blockable: true,
+  blockCost: 1,
   def: 10,
   baseHp: 148,
   hpPerMapLevel: 20,

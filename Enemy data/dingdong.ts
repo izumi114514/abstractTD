@@ -3,6 +3,11 @@ import dingdongPortraitUrl from "../Art Materials/enemy/dingdong_Chicken.png?url
 
 export const DINGDONG_STATS = {
   variant: 1,
+  // 袋鼠头槌是普通近战攻击的强化版本，沿用本字段。
+  atk_type: "melee",
+  character_area: "ground",
+  blockable: true,
+  blockCost: 1,
   def: 10,
   baseHp: 250,
   hpPerMapLevel: 25,

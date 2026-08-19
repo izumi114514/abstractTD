@@ -13,6 +13,7 @@
   - `references/`：角色参考图，不直接进入游戏。
 - `environment/`：地图、地块和场景资源。
   - `tile-high-metal.png`：游戏用 512×512 金属高台。
+  - `sea_main.png`：不可部署、地面敌军不可进入但空中敌军可飞越的海面障碍地块。
   - `tile-low-concrete.png`：游戏用 512×512 水泥低地。
   - `environment.css`：高台、低地和路线地块样式。
   - `source/`：高分辨率原始素材，用于以后重新裁切和导出。
@@ -20,7 +21,11 @@
   - `anon_sugar_laugh.png`：蓝门防守员“爱音唐笑”互动头像。
   - `magnetic storm coil.png`：磁暴线圈防御塔透明立绘。
   - `soyo.png`：低地阻挡单位 soyo 的透明立绘。
-  - `friend-units.css`：磁暴线圈、soyo、血条及攻击特效样式。
+  - `ks_front.png` / `ks_back.png` / `ks_left.png` / `ks_right.png`：低地阻挡单位“一空输”的正、背、左、右四方向透明立绘。
+  - `friend-units.css`：磁暴线圈、Soyo、一空输、精灵奶妈、血条及友方攻击/受击特效样式。
+- `skills/`：我方单位技能图标。
+  - `lightening.png`：磁暴线圈“闪电风暴”图标。
+  - `diangun.png`：一空输“电棍过载”图标。
 
 ## 后续约定
 
@@ -32,3 +37,4 @@
 ## Effects
 
 - `effects/`：战斗投射物、命中特效与持续场地特效；样式和对应图片必须保存在同一分类中。
+  - `paocai.png`：一空输远程普通攻击的泡菜投射物。

@@ -3,6 +3,10 @@ import shuodedaoliPortraitUrl from "../Art Materials/enemy/shuodedaoli.png?url";
 
 export const SHUODEDAOLI_STATS = {
   variant: 2,
+  atk_type: "melee",
+  character_area: "ground",
+  blockable: true,
+  blockCost: 1,
   def: 20,
   baseHp: 175,
   hpPerMapLevel: 20,
@@ -11,7 +15,7 @@ export const SHUODEDAOLI_STATS = {
   speedPerMapLevel: 0,
   attackInterval: 1.18,
   attackAnimationDuration: 0.3,
-  reward: 24,
+  reward: 10,
   skillEveryAttacks: 0,
   skillDamageMultiplier: 1,
   skillAnimationDuration: 0,

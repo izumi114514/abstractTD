@@ -1,9 +1,9 @@
 .molotov-projectile {
   position: absolute;
-  z-index: 8;
-  width: calc(100% / 12 * .48);
-  height: calc(100% / 7 * .66);
+  width: calc(100% / var(--battle-grid-cols) * .48);
+  height: calc(100% / var(--battle-grid-rows) * .66);
   transform: translate(-50%, -50%);
+  transform-origin: 50% 50%;
   pointer-events: none;
   filter: drop-shadow(0 0 7px rgba(255,116,40,.88)) drop-shadow(0 5px 4px rgba(0,0,0,.72));
 }
@@ -17,10 +17,11 @@
 
 .burning-tile-effect {
   position: absolute;
-  z-index: 7;
-  width: calc(100% / 12 * .952);
-  height: calc(100% / 7 * 1.12);
+  margin-top: 10px;
+  width: calc(100% / var(--battle-grid-cols) * .952);
+  height: calc(100% / var(--battle-grid-rows) * 1.12);
   transform: translate(-50%, -57%);
+  transform-origin: 50% 100%;
   pointer-events: none;
   background: var(--art-effect-fire-01) center / contain no-repeat;
   filter: drop-shadow(0 0 8px rgba(255,102,25,.92)) drop-shadow(0 5px 4px rgba(0,0,0,.54));
@@ -35,10 +36,10 @@
 
 .candy-projectile {
   position: absolute;
-  z-index: 8;
-  width: calc(100% / 12 * .845);
-  height: calc(100% / 12 * .845);
+  width: calc(100% / var(--battle-grid-cols) * .845);
+  height: calc(100% / var(--battle-grid-rows) * .845);
   transform: translate(-50%, -50%);
+  transform-origin: 50% 50%;
   pointer-events: none;
   background: var(--art-effect-sugar-pix) center / contain no-repeat;
   filter: drop-shadow(0 0 7px rgba(255,122,206,.72)) drop-shadow(0 4px 3px rgba(0,0,0,.55));
@@ -49,18 +50,61 @@
 }
 .battle-phase-paused .candy-projectile { animation-play-state: paused; }
 
+.paocai-projectile {
+  position: absolute;
+  width: calc(100% / var(--battle-grid-cols) * .68);
+  height: calc(100% / var(--battle-grid-rows) * .68);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  background: var(--art-effect-paocai) center / contain no-repeat;
+  filter: drop-shadow(0 0 6px rgba(255,92,36,.82)) drop-shadow(0 4px 3px rgba(0,0,0,.68));
+}
+.attack-effect-layer-back .paocai-projectile { opacity: .72; }
+.attack-effect-layer-front .paocai-projectile { opacity: .96; }
+
 .damage-number {
   position: absolute;
+  left: 50%;
+  top: 5%;
+  z-index: 100;
   color: var(--red);
-  font: 900 13px/1 var(--font-geist-mono), monospace;
+  font: 900 30px/1 var(--font-geist-mono), monospace;
   white-space: nowrap;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, .9);
+  text-shadow:
+    -2px 0 1px rgba(0, 0, 0, .95),
+    2px 0 1px rgba(0, 0, 0, .95),
+    0 -2px 1px rgba(0, 0, 0, .95),
+    0 2px 1px rgba(0, 0, 0, .95);
   pointer-events: none;
-  animation: damage-number-fade 300ms ease-out both;
+  animation: damage-number-fade 1000ms ease-out both;
 }
 @keyframes damage-number-fade {
-  from { opacity: 1; transform: translate(-50%, -20%) rotateX(-55deg) translateZ(60px); }
-  to { opacity: 0; transform: translate(-50%, -90%) rotateX(-55deg) translateZ(60px); }
+  from { opacity: 1; transform: translate(-50%, calc(-20% - var(--hit-stack, 0) * 16px)); }
+  to { opacity: 0; transform: translate(-50%, calc(-90% - var(--hit-stack, 0) * 16px)); }
+}
+
+/* 开启技能时单位头上浮现的技能名：与受击红字同层（HUD 内 z-index 100） */
+.skill-name-label {
+  position: absolute;
+  left: 50%;
+  top: -100px;
+  z-index: 100;
+  color: #d4af37;
+  font: 900 30px/1 var(--font-geist-mono), monospace;
+  white-space: nowrap;
+  text-shadow:
+    -2px 0 1px rgba(0, 0, 0, .95),
+    2px 0 1px rgba(0, 0, 0, .95),
+    0 -2px 1px rgba(0, 0, 0, .95),
+    0 2px 1px rgba(0, 0, 0, .95);
+  pointer-events: none;
+  animation: skill-name-fade 3000ms ease-out both;
+}
+@keyframes skill-name-fade {
+  0% { opacity: 0; transform: translate(-50%, -10px); }
+  12% { opacity: 1; transform: translate(-50%, 0); }
+  85% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, -4px); }
 }
 @keyframes burning-ground-pulse {
   to {
@@ -77,9 +121,10 @@
 
 .unit-upgrade-prompt {
   position: absolute;
-  z-index: 20;
-  width: calc(100% / 12 * .42);
-  height: calc(100% / 7 * .52);
+  left: 72%;
+  top: 16%;
+  width: 42%;
+  height: 52%;
   pointer-events: none;
   background: var(--art-effect-upgrade-prompt) center / contain no-repeat;
   filter:
@@ -90,8 +135,8 @@
 }
 
 @keyframes unit-upgrade-prompt-float {
-  from { transform: translate(-50%, calc(-50% + 3px)) rotateX(-55deg) translateZ(60px); }
-  to { transform: translate(-50%, calc(-50% - 3px)) rotateX(-55deg) translateZ(60px); }
+  from { transform: translate(-50%, calc(-50% + 3px)); }
+  to { transform: translate(-50%, calc(-50% - 3px)); }
 }
 
 .mission-completed-overlay {

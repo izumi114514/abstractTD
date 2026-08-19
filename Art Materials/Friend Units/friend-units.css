@@ -102,16 +102,29 @@
   transform: translateY(8%) scale(1.22);
 }
 
-/* 治疗光球：淡绿色，飞向友方单位 */
+/* 治疗光球：healing ball 贴图，飞行时旋转（1s/圈）并带淡绿色背光 */
 .heal-projectile {
   position: absolute;
-  width: 13px;
-  height: 13px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  background: radial-gradient(circle at 38% 34%, #f2fff6, #9fe870 62%, #4caf50);
-  box-shadow: 0 0 6px 2px rgba(159,232,112,.65), 0 0 14px 6px rgba(120,220,140,.35);
+  background: var(--art-effect-healing-ball) center / contain no-repeat;
   transform: translate(-50%, -50%);
+  box-shadow: 0 0 10px 3px rgba(159, 232, 112, .5), 0 0 26px 10px rgba(120, 220, 140, .28);
+  animation: heal-ball-spin 1s linear infinite;
   pointer-events: none;
+}
+.heal-projectile::after {
+  content: "";
+  position: absolute;
+  inset: -22%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(159, 232, 112, .4), rgba(159, 232, 112, 0) 70%);
+  filter: blur(3px);
+}
+@keyframes heal-ball-spin {
+  to { transform: translate(-50%, -50%) rotate(360deg); }
 }
 
 /* 受到治疗：短暂绿色治愈闪光 */

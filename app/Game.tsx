@@ -28,6 +28,7 @@ import violaMolotovArtUrl from "../Art Materials/effects/viola-molotov.png?url";
 import fire01ArtUrl from "../Art Materials/effects/fire01.png?url";
 import fire02ArtUrl from "../Art Materials/effects/fire02.png?url";
 import fire03ArtUrl from "../Art Materials/effects/fire03.png?url";
+import healingBallArtUrl from "../Art Materials/effects/healing ball.png?url";
 import sugarPixArtUrl from "../Art Materials/effects/sugar_pix.png.png?url";
 import missionCompletedArtUrl from "../Art Materials/effects/mission completed.png?url";
 import upgradePromptArtUrl from "../Art Materials/effects/upgrade-prompt.png?url";
@@ -391,6 +392,7 @@ const BATTLE_ART_STYLE = {
   "--art-effect-fire-01": `url("${fire01ArtUrl}")`,
   "--art-effect-fire-02": `url("${fire02ArtUrl}")`,
   "--art-effect-fire-03": `url("${fire03ArtUrl}")`,
+  "--art-effect-healing-ball": `url("${healingBallArtUrl}")`,
   "--art-effect-sugar-pix": `url("${sugarPixArtUrl}")`,
   "--art-effect-mission-completed": `url("${missionCompletedArtUrl}")`,
   "--art-effect-upgrade-prompt": `url("${upgradePromptArtUrl}")`,

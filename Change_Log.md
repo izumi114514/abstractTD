@@ -12,6 +12,13 @@
 
 ## 2026-08-19
 
+### 13:15:32｜治疗光球更换为 healing ball 贴图（旋转 + 淡绿背光）
+
+- 精灵奶妈治疗光球特效更换：使用 `Art Materials/effects/healing ball.png` 贴图（`--art-effect-healing-ball`），移除原有 radial-gradient 渐变 CSS。
+- 新特效：光球飞行时**旋转**（1s/圈，`heal-ball-spin`），并带**淡绿色背光**（box-shadow 绿光晕 + ::after 模糊绿晕）。
+- 涉及：`app/Game.tsx`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 13:14:16｜磁暴线圈新增主动技能"闪电风暴"
 
 - 技能信息全部写入我方数据（`Friend Units data/index.ts` 的 `UNIT_DATA.tower.skill`）：名称**闪电风暴**、图标 `Art Materials/skills/lightening.png`、描述文案与数值（5 次、间隔 0.2s、45% ATK、半径 1 格）；soyo/elf 的 `skill: null`。以后技能信息一律从数据引用。

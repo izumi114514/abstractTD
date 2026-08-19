@@ -317,6 +317,12 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(friendStyles, /\.elf-sprite \{[^}]*left: -18%;[^}]*right: -18%;[^}]*top: -50%;[^}]*bottom: 20%;/s);
   assert.match(friendStyles, /@keyframes elf-cast/);
   assert.match(friendStyles, /\.heal-projectile/);
+  assert.match(friendStyles, /var\(--art-effect-healing-ball\)/);
+  assert.match(friendStyles, /@keyframes heal-ball-spin/);
+  assert.match(friendStyles, /heal-ball-spin 1s linear infinite/);
+  assert.doesNotMatch(friendStyles, /radial-gradient\(circle at 38% 34%, #f2fff6/);
+  assert.match(game, /healing ball\.png\?url/);
+  assert.match(game, /--art-effect-healing-ball/);
   assert.match(friendStyles, /\.unit-heal > i/);
   assert.match(game, /className="elf-sprite"/);
   assert.match(game, /className="heal-projectile"/);

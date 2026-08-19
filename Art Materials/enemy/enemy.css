@@ -4,7 +4,7 @@
   width: calc(100% / 12 * .68);
   aspect-ratio: 1;
   /* 反向变换保持立绘直立（地图倾斜的逆变换） */
-  transform: translate(-50%, -56%) scale(1, 2) rotate(-45deg);
+  transform: translate(-50%, -56%) skewX(45deg);
   filter: drop-shadow(0 5px 5px rgba(0,0,0,.8));
   transition: left 80ms linear, top 80ms linear;
 }

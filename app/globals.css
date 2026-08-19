@@ -1394,7 +1394,7 @@ i.currency-coin {
 /* 单位技能面板：半透明灰，按单位所在半区浮现在左/右侧 */
 .skill-panel {
   position: absolute;
-  z-index: 25;
+  z-index: 31;
   width: clamp(250px, 15cqw, 300px);
   padding: 13px;
   display: flex;
@@ -1408,7 +1408,8 @@ i.currency-coin {
   animation: skill-panel-in 180ms ease-out both;
 }
 .skill-panel-left { left: clamp(18px, 2cqw, 40px); top: clamp(145px, 18cqh, 190px); }
-.skill-panel-right { right: clamp(18px, 2cqw, 40px); top: clamp(420px, 48cqh, 480px); }
+/* 靠右时置于单位检视面板（右侧 145px 起）下方，避免被遮挡 */
+.skill-panel-right { right: clamp(18px, 2cqw, 40px); top: clamp(640px, 70cqh, 690px); }
 .skill-panel-head { display: flex; align-items: center; gap: 10px; }
 .skill-icon {
   width: 42px;

@@ -1,5 +1,7 @@
 export type UnitKind = "tower" | "soyo" | "elf";
 
+export type UnitDirection = "left" | "right" | "front" | "back";
+
 export type UnitLevel = 1 | 2 | 3;
 
 export type UnitCombatStats = {

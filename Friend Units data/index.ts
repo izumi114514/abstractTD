@@ -1,13 +1,16 @@
-import type { UnitCombatStats, UnitKind, UnitLevel } from "./types";
+import type { UnitCombatStats, UnitDirection, UnitKind, UnitLevel } from "./types";
 import towerPortraitUrl from "../Art Materials/Friend Units/magnetic storm coil.png?url";
 import soyoPortraitUrl from "../Art Materials/Friend Units/soyo.png?url";
 import elfPortraitUrl from "../Art Materials/Friend Units/elf.png?url";
+import elfLeftViewUrl from "../Art Materials/Friend Units/elf_left_view.png?url";
+import elfRightViewUrl from "../Art Materials/Friend Units/elf_right_view.png?url";
+import elfBackViewUrl from "../Art Materials/Friend Units/elf_back_view.png?url";
 import towerSkillIconUrl from "../Art Materials/skills/lightening.png?url";
 import { TOWER_LEVEL_STATS } from "./tower";
 import { SOYO_LEVEL_STATS } from "./soyo";
 import { ELF_LEVEL_STATS } from "./elf";
 
-export type { UnitCombatStats, UnitKind, UnitLevel };
+export type { UnitCombatStats, UnitDirection, UnitKind, UnitLevel };
 export { ELF_HEAL_RANGE } from "./elf";
 
 // 我方防御力：敌方对我方造成伤害时按 ATK - DEF 结算（下限 5）
@@ -22,7 +25,10 @@ export const UNIT_DATA = {
     role: "高台 · 电击",
     cost: 20,
     icon: "⚡",
-    portrait: towerPortraitUrl,
+    main_tachie: towerPortraitUrl,
+    tachie_left: null,
+    tachie_right: null,
+    tachie_back: null,
     trait: "高台电击单位，攻击范围内自动锁定最近敌人。Lv.2 解锁电弧溅射，可同时电击第二名敌人；Lv.3 升级为大雷暴。",
     skill: {
       name: "闪电风暴",
@@ -42,7 +48,10 @@ export const UNIT_DATA = {
     role: "低地 · 阻挡",
     cost: 15,
     icon: "S",
-    portrait: soyoPortraitUrl,
+    main_tachie: soyoPortraitUrl,
+    tachie_left: null,
+    tachie_right: null,
+    tachie_back: null,
     trait: "低地阻挡单位，可以拦住多名敌人并持续反击，是防线上最坚实的盾牌；拥有自然回血，适合长期站场。",
     skill: null,
   },
@@ -51,7 +60,10 @@ export const UNIT_DATA = {
     role: "高台/低地 · 治疗",
     cost: 18,
     icon: "奶",
-    portrait: elfPortraitUrl,
+    main_tachie: elfPortraitUrl,
+    tachie_left: elfLeftViewUrl,
+    tachie_right: elfRightViewUrl,
+    tachie_back: elfBackViewUrl,
     trait: "治疗单位，不攻击敌人。按形状范围治疗我方单位：发射淡绿色光球，回复等同于 ATK 的生命值；优先治疗血量比例最低的友方。可部署在高台或低地，并阻挡 1 名敌人。",
     skill: null,
   },

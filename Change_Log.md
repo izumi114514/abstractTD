@@ -12,6 +12,15 @@
 
 ## 2026-08-19
 
+### 14:01:24｜单位部署朝向选择（四视图立绘 + 范围朝向变换）
+
+- 立绘数据重构：`UNIT_DATA` 原 `portrait` 改为 **`main_tachie`**（主立绘），新增方向视图变量 **`tachie_left` / `tachie_right` / `tachie_back`**（精灵四视图：`elf.png`、`elf_left_view.png`、`elf_right_view.png`、`elf_back_view.png`；塔/soyo 无方向视图置 null）。
+- **部署流程**：拖放落位后不立即落地 → 在待部署阶段**左右（及上下）移动鼠标调整朝向**，待部署标记实时展示对应方向立绘（`pending-tachie`）→ 点击"确认部署"后按该朝向落地。
+- 战斗中单位立绘按 `unit.direction` 显示对应视图（`tachieFor`，无方向视图回退主立绘）。
+- **技能/治疗范围随朝向变化**：精灵治疗形状以"朝左"为基准（`ELF_HEAL_RANGE`），`transformRange` 按方向镜像/旋转（右=水平镜像，前/后=旋转）；实际治疗判定与预部署淡绿形状预览均按朝向变换。
+- 涉及：`Friend Units data/`（types/index）、`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 13:48:22｜技能面板改贴战斗区域左右侧 + 释放/点击外部关闭
 
 - 技能面板不再出现在屏幕边缘检视区，改为**贴合战斗地图区域左右侧、垂直居中**的半透明面板（盖在地图上，`battle-stage` 内定位，左/右由单位所在半区决定）。

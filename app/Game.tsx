@@ -52,6 +52,7 @@ import {
   FRIENDLY_HP_REGEN,
   UNIT_DATA,
   UNIT_LEVEL_STATS,
+  type UnitDirection,
   type UnitKind,
   type UnitLevel,
 } from "../Friend Units data";
@@ -83,7 +84,7 @@ const DIFFICULTY_LABEL: Record<Difficulty, string> = {
 type AudioSettings = { bgm: number; character: number; system: number; bgmTrack: string };
 type DisplayResolution = "1280x720" | "1920x1080" | "2560x1440";
 type EnemyArchetype = "scout" | "raider" | "shuodedaoli" | "shuodedaoli_stone" | "viola" | "dagou";
-type PendingDeployment = { kind: UnitKind; x: number; y: number };
+type PendingDeployment = { kind: UnitKind; x: number; y: number; direction: UnitDirection };
 type DragCell = { x: number; y: number; valid: boolean };
 type MolotovProjectile = {
   id: number;
@@ -208,6 +209,8 @@ type Unit = {
   /** 技能可用次数与充能剩余时间 */
   skillCharges: number;
   skillChargeTimer: number;
+  /** 部署朝向（决定使用哪张立绘与范围朝向） */
+  direction: UnitDirection;
   cooldown: number;
   shotTimer: number;
   hitTimer: number;
@@ -595,6 +598,42 @@ function unitStats(kind: UnitKind, level: UnitLevel = 1) {
   return UNIT_LEVEL_STATS[kind][level - 1];
 }
 
+// 按朝向取立绘：有对应方向视图则用该视图，否则回退主立绘（front）
+function tachieFor(kind: UnitKind, direction: UnitDirection): string {
+  const data = UNIT_DATA[kind];
+  const view =
+    direction === "left"
+      ? data.tachie_left
+      : direction === "right"
+        ? data.tachie_right
+        : direction === "back"
+          ? data.tachie_back
+          : null;
+  return view ?? data.main_tachie;
+}
+
+// 按朝向变换技能/治疗范围形状（基础形状以"朝左"定义：长边朝左）
+function transformRange(
+  offset: readonly [number, number],
+  direction: UnitDirection,
+): readonly [number, number] {
+  const [rr, cc] = offset;
+  switch (direction) {
+    case "right":
+      return [rr, -cc];
+    case "front":
+      return [-cc, rr];
+    case "back":
+      return [cc, rr];
+    default:
+      return [rr, cc];
+  }
+}
+
+function healRangeFor(direction: UnitDirection): ReadonlyArray<readonly [number, number]> {
+  return ELF_HEAL_RANGE.map((offset) => transformRange(offset, direction));
+}
+
 function freshBattle(level: Level): Battle {
   return {
     phase: "ready",
@@ -872,7 +911,7 @@ function ArchiveScreen({ onBack }: { onBack: () => void }) {
                   aria-pressed={selectedId === entry.kind}
                   aria-label={entry.data.name}
                 >
-                  <i style={{ backgroundImage: `url("${entry.data.portrait}")` }} aria-hidden="true" />
+                  <i style={{ backgroundImage: `url("${entry.data.main_tachie}")` }} aria-hidden="true" />
                 </button>
               ))
             : ALL_ENEMY_PROFILES.map((enemy) => (
@@ -892,7 +931,7 @@ function ArchiveScreen({ onBack }: { onBack: () => void }) {
           {faction === "friendly" && selectedFriendly ? (
             <>
               <figure className="archive-portrait">
-                <i style={{ backgroundImage: `url("${selectedFriendly.data.portrait}")` }} aria-hidden="true" />
+                <i style={{ backgroundImage: `url("${selectedFriendly.data.main_tachie}")` }} aria-hidden="true" />
               </figure>
               <h3>{selectedFriendly.data.name}</h3>
               <span className="archive-role">{selectedFriendly.data.role}</span>
@@ -1371,9 +1410,13 @@ function GameMap({
   // 精灵奶妈预部署：形状范围预览锚点（拖拽时跟随拖拽格，放下后跟随待部署格）
   const elfPreviewAnchor =
     pendingDeployment?.kind === "elf"
-      ? pendingDeployment
+      ? {
+          x: pendingDeployment.x,
+          y: pendingDeployment.y,
+          direction: pendingDeployment.direction,
+        }
       : dragCell && selectedKind === "elf"
-        ? dragCell
+        ? { x: dragCell.x, y: dragCell.y, direction: "left" as const }
         : null;
 
   return (
@@ -1471,13 +1514,13 @@ function GameMap({
         )}
 
         {elfPreviewAnchor &&
-          ELF_HEAL_RANGE.map(([rr, cc]) => {
+          healRangeFor(elfPreviewAnchor.direction).map(([rr, cc], index) => {
             const x = elfPreviewAnchor.x + cc;
             const y = elfPreviewAnchor.y + rr;
             if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return null;
             return (
               <span
-                key={`elf-heal-shape-${rr}-${cc}`}
+                key={`elf-heal-shape-${index}`}
                 className="elf-heal-shape-cell"
                 style={{
                   left: `${((x + 0.5) / COLS) * 100}%`,
@@ -1499,7 +1542,17 @@ function GameMap({
               }}
               aria-hidden="true"
             >
-              <small>待确认</small>
+              <i
+                className="pending-tachie"
+                style={{
+                  backgroundImage: `url("${tachieFor(pendingDeployment.kind, pendingDeployment.direction)}")`,
+                }}
+              />
+              <small>
+                {UNIT_DATA[pendingDeployment.kind].tachie_left !== null
+                  ? "待确认 · 左右拖动调整朝向"
+                  : "待确认"}
+              </small>
             </div>
             <div className="pending-deploy-panel" role="dialog" aria-label="确认部署">
               <span>DEPLOYMENT PREVIEW</span>
@@ -1788,20 +1841,20 @@ function GameMap({
                     <>
                       <i
                         className="magnetic-storm-coil"
-                        style={{ backgroundImage: `url("${UNIT_DATA[unit.kind].portrait}")` }}
+                        style={{ backgroundImage: `url("${tachieFor(unit.kind, unit.direction)}")` }}
                       />
                       <i className="coil-charge" />
                     </>
                   ) : unit.kind === "elf" ? (
                     <i
                       className="elf-sprite"
-                      style={{ backgroundImage: `url("${UNIT_DATA[unit.kind].portrait}")` }}
+                      style={{ backgroundImage: `url("${tachieFor(unit.kind, unit.direction)}")` }}
                     />
                   ) : (
                     <>
                       <i
                         className="soyo-sprite"
-                        style={{ backgroundImage: `url("${UNIT_DATA[unit.kind].portrait}")` }}
+                        style={{ backgroundImage: `url("${tachieFor(unit.kind, unit.direction)}")` }}
                       />
                     </>
                   )}
@@ -1888,6 +1941,7 @@ export function Game() {
   const levelRef = useRef(level);
   const dragOriginRef = useRef<{ kind: UnitKind; x: number; y: number } | null>(null);
   const draggingKindRef = useRef<UnitKind | null>(null);
+  const pendingDeploymentRef = useRef<PendingDeployment | null>(null);
   const suppressCardClickRef = useRef(false);
 
   const stopBattleAudio = useCallback(() => {
@@ -2553,7 +2607,8 @@ export function Game() {
           const stats = unitStats(unit.kind, unit.level);
 
           if (unit.kind === "elf") {
-            // 精灵奶妈：不攻击敌人，仅治疗形状范围内的我方单位（优先血量比例最低）
+            // 精灵奶妈：不攻击敌人，仅治疗朝向对应的形状范围内的我方单位（优先血量比例最低）
+            const range = healRangeFor(unit.direction);
             const healTarget = units
               .filter((other) => other.hp > 0 && other.hp < other.maxHp)
               .map((other) => ({
@@ -2562,7 +2617,7 @@ export function Game() {
                 colOffset: other.x - unit.x,
               }))
               .filter(({ rowOffset, colOffset }) =>
-                ELF_HEAL_RANGE.some(([rr, cc]) => rr === rowOffset && cc === colOffset),
+                range.some(([rr, cc]) => rr === rowOffset && cc === colOffset),
               )
               .sort(
                 (a, b) => a.other.hp / a.other.maxHp - b.other.hp / b.other.maxHp,
@@ -2978,7 +3033,7 @@ export function Game() {
 
   const confirmDeployment = () => {
     if (!pendingDeployment) return;
-    const { kind, x, y } = pendingDeployment;
+    const { kind, x, y, direction } = pendingDeployment;
     const baseStats = unitStats(kind);
     if (!isValidPlacement(level, battle, kind, x, y)) {
       setPendingDeployment(null);
@@ -2997,6 +3052,7 @@ export function Game() {
           level: 1,
           x,
           y,
+          direction,
           hp: baseStats.maxHp,
           maxHp: baseStats.maxHp,
           block: baseStats.block,
@@ -3062,6 +3118,32 @@ export function Game() {
 
     const onPointerMove = (event: PointerEvent) => {
       const origin = dragOriginRef.current;
+      const pending = pendingDeploymentRef.current;
+
+      // 待部署阶段：不拖卡片时，用指针相对落点格子的位置调整朝向
+      if (!origin && pending) {
+        const element = document
+          .elementFromPoint(event.clientX, event.clientY)
+          ?.closest<HTMLElement>("[data-grid-x]");
+        if (element) {
+          const rect = element.getBoundingClientRect();
+          const relX = (event.clientX - rect.left) / rect.width;
+          const relY = (event.clientY - rect.top) / rect.height;
+          const next: UnitDirection =
+            Math.abs(relX - 0.5) > Math.abs(relY - 0.5)
+              ? relX > 0.5
+                ? "right"
+                : "left"
+              : relY > 0.5
+                ? "front"
+                : "back";
+          if (next !== pending.direction) {
+            setPendingDeployment({ ...pending, direction: next });
+          }
+        }
+        return;
+      }
+
       if (!origin) return;
 
       if (!draggingKindRef.current) {
@@ -3115,7 +3197,7 @@ export function Game() {
       const cell = tileAt(event.clientX, event.clientY);
       const snapshot = battleRef.current;
       if (cell && isValidPlacement(levelRef.current, snapshot, kind, cell.x, cell.y)) {
-        setPendingDeployment({ kind, x: cell.x, y: cell.y });
+        setPendingDeployment({ kind, x: cell.x, y: cell.y, direction: "left" });
         setNotice("落位成功；查看攻击范围并点击确认部署");
       } else {
         setNotice("未落在合法地形，未进行部署");
@@ -3132,6 +3214,11 @@ export function Game() {
       window.removeEventListener("pointercancel", clearDrag);
     };
   }, []);
+
+  // 同步待部署状态到 ref（供拖拽 pointermove 读取朝向选择）
+  useEffect(() => {
+    pendingDeploymentRef.current = pendingDeployment;
+  });
 
   const retreatUnit = () => {
     const unit = battle.units.find((item) => item.id === selectedUnit);
@@ -3374,7 +3461,7 @@ export function Game() {
           style={{ left: dragPointer.x, top: dragPointer.y }}
           aria-hidden="true"
         >
-          <i style={{ backgroundImage: `url("${UNIT_DATA[draggingKind].portrait}")` }} />
+          <i style={{ backgroundImage: `url("${UNIT_DATA[draggingKind].main_tachie}")` }} />
           <span>{UNIT_DATA[draggingKind].name}</span>
         </div>
       )}
@@ -3640,7 +3727,7 @@ export function Game() {
               <span className={`unit-portrait portrait-${kind}`}>
                 <i
                   className="unit-card-art"
-                  style={{ backgroundImage: `url("${UNIT_DATA[kind].portrait}")` }}
+                  style={{ backgroundImage: `url("${UNIT_DATA[kind].main_tachie}")` }}
                 />
               </span>
               <span className="unit-card-copy">

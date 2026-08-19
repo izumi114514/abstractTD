@@ -44,3 +44,4 @@ yarn-error.log*
 # local tooling caches / intermediate files
 /.pnpm-store/
 /tmp/
+tsconfig.tsbuildinfo

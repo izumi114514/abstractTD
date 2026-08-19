@@ -139,7 +139,7 @@ test("contains two maps and both deployable unit classes", async () => {
   assert.match(elfData, /ELF_HEAL_RANGE/);
   assert.match(elfData, /\[0, 0\]/);
   assert.match(elfData, /\[2, -1\]/);
-  assert.match(friendlyIndex, /GPT pix精灵01\.png\?url/);
+  assert.match(friendlyIndex, /精灵\.png\?url/);
   assert.match(game, /ENEMY_DEF = 10/);
   assert.match(friendlyIndex, /FRIENDLY_DEF = 5/);
   assert.match(friendlyIndex, /FRIENDLY_HP_REGEN = 5/);

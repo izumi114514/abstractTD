@@ -1,7 +1,7 @@
 import type { UnitCombatStats, UnitKind, UnitLevel } from "./types";
 import towerPortraitUrl from "../Art Materials/Friend Units/magnetic storm coil.png?url";
 import soyoPortraitUrl from "../Art Materials/Friend Units/soyo.png?url";
-import elfPortraitUrl from "../Art Materials/Friend Units/GPT pix精灵01.png?url";
+import elfPortraitUrl from "../Art Materials/Friend Units/精灵.png?url";
 import { TOWER_LEVEL_STATS } from "./tower";
 import { SOYO_LEVEL_STATS } from "./soyo";
 import { ELF_LEVEL_STATS } from "./elf";

@@ -12,6 +12,14 @@
 
 ## 2026-08-19
 
+### 12:52:24｜精灵奶妈立绘更换为精灵.png
+
+- 精灵奶妈立绘地址由 `Art Materials/Friend Units/GPT pix精灵01.png` 改为 **`Art Materials/Friend Units/精灵.png`**（`Friend Units data/index.ts` 中 `elfPortraitUrl` 一处修改）。
+- 因立绘已全部数据驱动（拖拽预览/部署卡/战斗立绘/资料库统一读 `UNIT_DATA.elf.portrait`），换图只改数据一行即全局生效。
+- 旧图 `GPT pix精灵01.png` 保留在素材目录中不再引用。
+- 涉及：`Friend Units data/index.ts`、`tests/rendered-html.test.mjs`。
+- 验证：生产构建通过、SSR 渲染 200、ESLint（0 错误）、自动测试 2/2 通过。
+
 ### 12:51:01｜治疗光球发射/落点位置抬高到身体视觉中心
 
 - 此前治疗光球从 `fromY: unit.y + 0.5`（格子正中心）发出、落到目标格子中心，视觉上偏下（单位立绘身体主要占据格子上半部）。

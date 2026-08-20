@@ -1,6 +1,6 @@
 {
   "name": "abstract-tower-defence-demo",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "private": true,
   "main": "desktop/electron-main.cjs",
   "engines": {
@@ -50,9 +50,9 @@
   "type": "module",
   "build": {
     "appId": "com.abstracttowerdefence.demo",
-    "productName": "抽象塔防demo v1.1",
+    "productName": "抽象塔防demo v1.2",
     "asar": true,
-    "artifactName": "抽象塔防demo v1.1.${ext}",
+    "artifactName": "抽象塔防demo v1.2.${ext}",
     "electronDist": "node_modules/electron/dist",
     "directories": {
       "output": "release"
@@ -64,6 +64,7 @@
       "package.json"
     ],
     "win": {
+      "icon": "ICONs/Anon_MilkDragon_pix.png",
       "target": [
         {
           "target": "portable",

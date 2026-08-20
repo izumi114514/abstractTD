@@ -33,3 +33,17 @@ export type EnemyStats = {
   skillAnimationDuration: number;
   portrait: string;
 };
+
+/** 敌军档案（图鉴/情报展示用文字）：与数值分离，定义在各怪物数据文件中。 */
+export type EnemyBlueprint = {
+  /** 档案分类 id（图鉴/情报面板使用） */
+  id: string;
+  /** 对应 EnemyKind，供索引与筛选 */
+  kind: EnemyKind;
+  name: string;
+  role: string;
+  icon: string;
+  skillName: string | null;
+  skillDescription: string | null;
+  trait: string;
+};

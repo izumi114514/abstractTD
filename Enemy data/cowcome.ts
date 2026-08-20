@@ -1,4 +1,4 @@
-import type { EnemyStats } from "./types";
+import type { EnemyBlueprint, EnemyStats } from "./types";
 import cowcomePortraitUrl from "../Art Materials/enemy/CowCome.png?url";
 
 export const COWCOME_STATS = {
@@ -11,7 +11,7 @@ export const COWCOME_STATS = {
   baseHp: 100,
   hpPerMapLevel: 16,
   attack: 22,
-  baseSpeed: 0.82,
+  baseSpeed: 1,
   speedPerMapLevel: 0.04,
   attackInterval: 0.92,
   attackAnimationDuration: 0.3,
@@ -21,3 +21,14 @@ export const COWCOME_STATS = {
   skillAnimationDuration: 0,
   portrait: cowcomePortraitUrl,
 } satisfies EnemyStats;
+
+export const COWCOME_BLUEPRINT: EnemyBlueprint = {
+  id: "scout",
+  kind: "cowcome",
+  name: "牛来",
+  role: "基础单位",
+  icon: "牛",
+  skillName: null,
+  skillDescription: null,
+  trait: "基础敌军，移动轻快，生命与攻击较低。",
+};

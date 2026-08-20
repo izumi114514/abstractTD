@@ -13,6 +13,104 @@
 
 ## 2026-08-20
 
+### 16:50:21｜死亡特效时长调整为0.5s
+
+- 死亡闪烁特效时长 0.3s → 0.5s：`UNIT_DEATH_FLASH_DURATION` 与 `unit-death-flash` 动画（500ms）同步；占格时长随之延长。
+- 涉及：`app/Game.tsx`、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，特效观感由用户手动启动游戏验收。
+
+### 16:49:31｜我方单位费用下调与一空输攻击调整
+
+- soyo 部署费用 15 → 10 DP；精灵奶妈 18 → 16 DP；一空输 30 → 28 DP（`UNIT_DATA[].cost`）。
+- 一空输各等级攻击力 -5：35/55/75 → 30/50/70（每级差值仍 +20），其他属性不变。
+- 涉及：`Friend Units data/index.ts`、`Friend Units data/korea_army.ts`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，经济节奏由用户手动启动游戏验收。
+
+### 16:46:40｜死亡动画期间单位暂占格子
+
+- 按死亡语义补全：死亡瞬间即判定死亡（不可选中、不参与攻击/阻挡/互动，奖励与击杀计数立即结算），`dying` 仅为 0.3s 死亡动画的视觉数据；补充例外——死亡动画期间该单位仍**暂时占用原格子**：`isValidPlacement` 增加 `battle.dying` 占用判定，点击/拖拽部署与部署预览均不可落在死亡动画中的格子上（动画结束即释放）。
+- 涉及：`app/Game.tsx`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，部署占格行为由用户手动启动游戏验收。
+
+### 16:45:10｜敌我单位新增死亡闪烁特效
+
+- 新增死亡特效：敌我单位死亡时立绘不立即消失，在死亡位置保留 0.3s，快速闪两道白光后淡出消失（`UNIT_DEATH_FLASH_DURATION = 0.3`，keyframes `unit-death-flash`：12%/36% 亮度拉到 4.5 且去饱和成白光，随后淡出）。
+- 实现：Battle 新增 `dying: DyingEntity[]`（记录死亡瞬间位置/朝向/variant/viola 阶段），战斗 tick 中敌人死亡（发奖/计数后）与我方单位死亡时入列并计时递减；GameMap 新增 `.dying-layer` 渲染，复用各单位立绘节点（`enemyDyingSprite`/`friendlyDyingSprite` 辅助函数，viola 按死亡阶段选图、我方含四视图朝向），层级与原单位一致（battleEntityLayer）。
+- 死亡奖励/击杀计数/死亡语音仍在死亡瞬间结算，仅视觉延迟 0.3s；漏怪（走到终点）不触发特效。
+- 涉及：`app/Game.tsx`、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，死亡特效观感由用户手动启动游戏验收。
+
+### 16:40:47｜我方单位技能说明独立板块
+
+- 单位检视面板（预部署与已部署两处）新增技能说明板块 `.unit-skill-note`：样式与敌军档案的 `enemy-skill-note` 同构（左侧 3px 竖条 + 顶部小标签 + 技能名 + 说明），配色改为我方荧光绿（acid）；仅在有技能的单位（磁暴线圈·闪电风暴、一空输·电棍过载）显示，内容读取 `UNIT_DATA[kind].skill.name/description`，说明文字支持换行（pre-line）。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，视觉效果由用户手动启动游戏验收。
+
+### 16:39:20｜加强满充能呼吸灯效果
+
+- 一空输满充能呼吸灯加强：呼吸周期 1.6s → 1.2s；辉光由单层 3~11px 改为三重 drop-shadow（6px + 18px + 34px 橙色光晕）明暗呼吸；充满时未填充格也点亮为半透明橙（整条通亮），带 300ms 过渡。
+- 涉及：`app/globals.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，视觉效果由用户手动启动游戏验收。
+
+### 16:37:00｜一空输技能充能格子改方形、深边框、满充呼吸灯
+
+- 一空输技能充能格子（skill-charge-segments）：由 4×7 竖条改为 5×5 正方形；边框保留 1px 但颜色加深（`rgba(255,124,26,.8)`）；格子间距 1px → 2px。
+- 新增满充能呼吸灯：充能满（10/10）时加 `skill-charge-full` 类，触发 1.6s 橙色背光呼吸动画（drop-shadow 3px→11px 明暗交替）；仅作用于攻击充能型（一空输），time 型充能豆不受影响。
+- 涉及：`app/globals.css`、`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，视觉效果由用户手动启动游戏验收。
+
+### 05:20:32｜exe 更换应用图标并重新打包
+
+- electron-builder `build.win.icon` 指向 `ICONs/Anon_MilkDragon_pix.png`（1254×1254，构建时自动转换嵌入）；重新打包生成 `release\抽象塔防demo v1.2.exe`（145.7MB，已确认 exe 图标可提取，非默认 Electron 图标）。
+- 涉及：`package.json`、`Change_Log.md`；素材为已存在文件，未新增或移动。
+- 验证：`npm run pack:win` 成功；图标嵌入以资源文件方式确认（ExtractAssociatedIcon 32×32 图标存在），视觉效果由用户查看 exe 图标验收。
+
+### 05:12:05｜版本号升级至1.2并打包
+
+- package.json 版本号 1.0.0 → 1.2.0；electron-builder 的 productName 与 artifactName 同步更新为"抽象塔防demo v1.2"，产物为 `release\抽象塔防demo v1.2.exe`（便携版 x64）。
+- 涉及：`package.json`、`Change_Log.md`；未新增或移动素材。
+- 验证：`npm run pack:win`（Vite 桌面构建 + electron-builder）成功产出 exe；ESLint 与测试不受版本号改动影响（此前已验证 2/2 通过）。桌面 exe 由用户启动验收。
+
+### 05:07:07｜敌军档案文案支持换行
+
+- 敌军档案文案（trait / skillDescription）展示处支持 `\n` 换行：新增 `.blueprint-text { white-space: pre-line }`，应用到资料库技能说明与特性、关卡预览敌军情报的技能说明与特性共 4 处 `<p>`；pre-line 同时保留手动换行与长文本自动折行。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，换行效果由用户手动启动游戏验收。
+
+### 05:04:08｜敌军档案文字迁入 Enemy data 各数据文件
+
+- 敌军档案（图鉴/情报文字：id、name、role、icon、skillName、skillDescription、trait）从 `app/Game.tsx` 的 `ENEMY_BLUEPRINTS` 数组迁入各怪物数据文件：每个 `Enemy data/*.ts` 新增 `XXX_BLUEPRINT` 导出（新增 `EnemyBlueprint` 类型，含 `kind` 字段），`Enemy data/index.ts` 汇总导出 `ENEMY_BLUEPRINTS`。
+- 数值引用保持数据驱动：叮咚鸡袋鼠击描述引用本文件 `DINGDONG_STATS`，viola 燃烧瓶/转阶段描述引用本文件 `VIOLA_MOLOTOV`/`VIOLA_PHASE2`，数值改动自动同步文案。
+- `app/Game.tsx` 改为从 `../Enemy data` 导入 `ENEMY_BLUEPRINTS` 并删除本地定义；`enemyProfileFromBlueprint`、`enemyRosterForLevel`、`ALL_ENEMY_PROFILES` 逻辑不变（数组元素类型变为 `EnemyBlueprint`）。
+- 涉及：`Enemy data/types.ts`、`Enemy data/cowcome.ts`、`Enemy data/dingdong.ts`、`Enemy data/shuodedaoli.ts`、`Enemy data/shuodedaoli-stone.ts`、`Enemy data/viola.ts`、`Enemy data/dagou.ts`、`Enemy data/lanlao.ts`、`Enemy data/index.ts`、`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，图鉴/情报展示由用户手动启动游戏验收。
+
+### 04:57:36｜viola 阻挡占用调整为2
+
+- viola 阻挡占用 `blockCost` 1 → 2（与说的道理·石同级，作为 BOSS 单位占用 2 个阻挡位）。
+- 涉及：`Enemy data/viola.ts`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，实际手感由用户手动启动游戏验收。
+
+### 04:56:03｜调整四类敌人移速
+
+- 说的道理与说的道理·石移速 0.58 → 0.7；牛来移速 0.82 → 1；叮咚鸡移速 0.82 → 1（各 `baseSpeed`，地图等级成长不变）。
+- 涉及：`Enemy data/shuodedaoli.ts`、`Enemy data/shuodedaoli-stone.ts`、`Enemy data/cowcome.ts`、`Enemy data/dingdong.ts`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，实际节奏由用户手动启动游戏验收。
+
+### 04:54:38｜叮咚鸡强化平A三倍伤害、攻速上调至1.6/s
+
+- 叮咚鸡袋鼠击（强化普通攻击，每 3 击一次）伤害倍率 2 → 3；普通攻击间隔 `0.82/1.2`（≈0.683s）调整为 0.625s（攻速 1.6/s）。
+- 涉及：`Enemy data/dingdong.ts`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，实际强度由用户手动启动游戏验收。
+
+### 04:50:14｜单位信息改生命恢复、默认音量30、叮咚鸡语音降为80%
+
+- 我方单位信息列表（预部署与已部署详情）去掉"范围"项，改为"生命恢复"（显示 `FRIENDLY_HP_REGEN`=5/s，全体单位自然回血数值）；删除不再使用的 `unitRangeLabel` 辅助函数。
+- 全局默认音量（无存档时的 `DEFAULT_AUDIO_SETTINGS.master`）由 100 调整为 30。
+- 叮咚鸡语音单独音量倍率新增 `DINGDONG_VOLUME_SCALE = 0.8`：初始音频初始化与设置界面改音量两处均从统一角色音量中剔除，单独按 80% 应用（参照说到的理 0.6 的先例）。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，界面与音量由用户手动启动游戏验收。
+
 ### 04:45:48｜修复点部署黑屏（maxDeployments 作用域错误）
 
 - 修复"进入战斗后点击部署按钮黑屏"：上一轮把地图格子部署合法性判断改为 `isValidPlacement(..., maxDeployments)` 时，该处位于独立子组件 `GameMap` 内，而 `maxDeployments` 只定义在 `Game` 主组件作用域，`selectedKind` 置为有效值后渲染即抛 `maxDeployments is not defined` 导致 React 崩溃黑屏。

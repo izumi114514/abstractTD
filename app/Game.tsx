@@ -56,7 +56,7 @@ import victoryJingleAudioUrl from "../Sound Materials/胜利结算音效.MP3?url
 import defeatAudioUrl from "../Sound Materials/失败音效.MP3?url";
 import deploymentErrorAudioUrl from "../Sound Materials/错误提示.MP3?url";
 import koreaArmyOverdriveAudioUrl from "../Sound Materials/一秒6棍.MP3?url";
-import { ENEMY_STATS, VIOLA_MOLOTOV, VIOLA_PHASE2, type EnemyKind } from "../Enemy data";
+import { ENEMY_BLUEPRINTS, ENEMY_STATS, VIOLA_MOLOTOV, VIOLA_PHASE2, type EnemyKind } from "../Enemy data";
 import {
   ELF_DUAL_HEAL_DESCRIPTION,
   ELF_HEAL_RANGE,
@@ -321,6 +321,26 @@ type Battle = {
   heals: HealProjectile[];
   kimchiProjectiles: KimchiProjectile[];
   skillStrikes: SkillStrike[];
+  /** 死亡特效中的单位：立绘保留 0.3s，快速闪两道白光后消失 */
+  dying: DyingEntity[];
+};
+
+/** 死亡闪烁占位：记录死亡瞬间的位置/朝向/立绘形态，供 0.3s 死亡特效渲染。 */
+type DyingEntity = {
+  id: number;
+  side: "enemy" | "friendly";
+  kind: UnitKind | EnemyKind;
+  x: number;
+  y: number;
+  /** 友方部署朝向（敌方为 null，用 facing） */
+  direction: UnitDirection | null;
+  /** 敌方当前朝向（四视图） */
+  facing: UnitDirection;
+  variant: number;
+  /** viola 死亡时的阶段（决定用哪张立绘） */
+  phase: number;
+  /** 剩余特效时间 */
+  timer: number;
 };
 
 const BATTLE_GRID_CELL_PX = 110;
@@ -363,6 +383,8 @@ const ENEMY_DEF = 10;
 const DAMAGE_NUMBER_DURATION = 1;
 // 开启技能时单位头上浮现技能名的持续时长
 const SKILL_NAME_LABEL_DURATION = 3;
+// 单位死亡特效时长：立绘闪烁两道白光后消失
+const UNIT_DEATH_FLASH_DURATION = 0.5;
 const applyEnemyDamage = (atk: number, def: number = ENEMY_DEF) =>
   Math.max(8, atk - (Number.isFinite(def) ? def : ENEMY_DEF));
 // 我方防御力：敌方对我方造成伤害时同样按 ATK - DEF 结算（下限 8）；数值见 Friend Units data/
@@ -371,7 +393,7 @@ const applyFriendlyDamage = (atk: number, def: number = FRIENDLY_DEF) =>
 const AUDIO_SETTINGS_STORAGE_KEY = "border-protocol-audio-settings";
 const DISPLAY_SETTINGS_STORAGE_KEY = "abstract-tower-defence-display-resolution";
 const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
-  master: 100,
+  master: 30,
   bgm: 36,
   character: 100,
   system: 100,
@@ -400,6 +422,8 @@ function setAudioPlaybackRateSafely(audio: HTMLAudioElement, playbackRate: numbe
 }
 // 说的道理语音单独音量系数（角色音效基础上再缩小，因为原素材偏大）
 const SHUODEDAOLI_VOLUME_SCALE = 0.6;
+// 叮咚鸡语音单独音量倍率：降为角色音量的 80%
+const DINGDONG_VOLUME_SCALE = 0.8;
 const DEFAULT_DISPLAY_RESOLUTION: DisplayResolution = "1920x1080";
 const DISPLAY_RESOLUTIONS: Array<{
   id: DisplayResolution;
@@ -781,81 +805,6 @@ function useBattleEventAudio(
   }, [audioRef, battleActive, cueStateRef, onFailure, phase, resumeFailureMessage]);
 }
 
-const ENEMY_BLUEPRINTS = [
-  {
-    id: "scout",
-    kind: "cowcome",
-    name: "牛来",
-    role: "基础单位",
-    icon: "牛",
-    skillName: null,
-    skillDescription: null,
-    trait: "基础敌军，移动轻快，生命与攻击较低。",
-  },
-  {
-    id: "raider",
-    kind: "dingdong",
-    name: "叮咚鸡",
-    role: "强化单位",
-    icon: "鸡",
-    skillName: "袋鼠击",
-    skillDescription: `每第 ${ENEMY_STATS.dingdong.skillEveryAttacks} 次攻击召唤袋鼠虚影发动头槌，造成普通攻击 ${ENEMY_STATS.dingdong.skillDamageMultiplier} 倍伤害（${Math.round(
-      ENEMY_STATS.dingdong.attack * ENEMY_STATS.dingdong.skillDamageMultiplier
-    )} ATK）。`,
-    trait: "普通攻击较轻但出手更快；通过连续攻击积蓄强化头槌。",
-  },
-  {
-    id: "shuodedaoli",
-    kind: "shuodedaoli",
-    name: "说的道理",
-    role: "重型扭行单位",
-    icon: "理",
-    skillName: null,
-    skillDescription: null,
-    trait: "体型沉重，以左右扭动的姿态推进，拥有更高生命和单次攻击力。",
-  },
-  {
-    id: "shuodedaoli_stone",
-    kind: "shuodedaoli_stone",
-    name: "说的道理-石",
-    role: "重型单位",
-    icon: "石",
-    skillName: null,
-    skillDescription: null,
-    trait: "石化形态的说的道理，行动沉重，生命更高且更加坚硬。",
-  },
-  {
-    id: "viola",
-    kind: "viola",
-    name: "Viola",
-    role: "BOSS单位",
-    icon: "V",
-    skillName: VIOLA_MOLOTOV.name,
-    skillDescription: `向 ${VIOLA_MOLOTOV.range} 格内的我方单位投掷燃烧瓶，可锁定高台。落地时对落点格造成 ${VIOLA_MOLOTOV.impactDamage} 点冲击伤害，并使落点及上下左右共 5 格燃烧 ${VIOLA_MOLOTOV.burnDuration} 秒，每秒造成 ${VIOLA_MOLOTOV.burnDamagePerSecond} HP 伤害。`,
-    trait: `每波最后登场的 BOSS，生命与赏金更高，并会优先威胁高台单位。濒死后进入转阶段：生命上限 +${VIOLA_PHASE2.hpBonus} 并回满、不可选中 ${VIOLA_PHASE2.transformingDuration} 秒；随后进入二阶段：攻击 ×${VIOLA_PHASE2.attackMultiplier}、攻速 ${(1 / VIOLA_PHASE2.attackInterval).toFixed(2)}/s（${VIOLA_PHASE2.attackInterval} 秒一次），继续投掷燃烧瓶。`,
-  },
-  {
-    id: "dagou",
-    kind: "dagou",
-    name: "大狗",
-    role: "高速猛攻",
-    icon: "犬",
-    skillName: null,
-    skillDescription: null,
-    trait: "高速接近阻挡单位，张嘴后发动连续咬击。",
-  },
-  {
-    id: "lanlao",
-    kind: "lanlao",
-    name: "揽佬",
-    role: "飞行单位",
-    icon: "揽",
-    skillName: null,
-    skillDescription: null,
-    trait: "飞行单位，不攻击且不可被阻挡；真实坐标由地面影子的圆心标示，立绘与状态条抬高 0.6 格。",
-  },
-] as const;
-
 // 敌人中文名拼音排序键：首字母即拼音首字母，同首字母按完整拼音排（Viola 直接用英文）
 const ENEMY_PINYIN_KEY: Record<EnemyKind, string> = {
   cowcome: "niu lai",
@@ -951,14 +900,6 @@ function attackTypeLabel(attackType: AttackType | null) {
 
 function enemyProjectileTargetY(enemy: Enemy, worldY: number) {
   return worldY + (ENEMY_STATS[enemy.kind].character_area === "air" ? 0.6 : 0.16);
-}
-
-function unitRangeLabel(kind: UnitKind, level: UnitLevel = 1) {
-  if (kind === "elf") return `${ELF_HEAL_RANGE.length}格形状`;
-  if (kind === "soyo") return "自身格 + 前方1格";
-  if (kind === "korea_army") return "自身格 + 前方3格";
-  if (kind === "tower") return `${TOWER_ATTACK_RANGE.length}格形状`;
-  return unitStats(kind, level).range.toFixed(1);
 }
 
 // 按朝向取立绘：有对应方向视图则用该视图，否则回退主立绘（无朝向/正视图）
@@ -1086,6 +1027,7 @@ function freshBattle(level: Level): Battle {
     heals: [],
     kimchiProjectiles: [],
     skillStrikes: [],
+    dying: [],
   };
 }
 
@@ -1155,6 +1097,62 @@ function enemyFacing(level: Level, enemy: Enemy): UnitDirection {
 
 function isEnemyTargetable(enemy: Enemy) {
   return enemy.hp > 0 && !(enemy.kind === "viola" && enemy.phase === 1);
+}
+
+/** 死亡特效：按敌方种类渲染对应立绘节点（viola 按死亡阶段选图）。 */
+function enemyDyingSprite(kind: EnemyKind, phase: number): ReactNode {
+  if (kind === "cowcome") return <i className="cowcome-sprite" />;
+  if (kind === "dingdong") return <i className="dingdong-chicken-sprite" />;
+  if (kind === "viola") {
+    if (phase === 1) {
+      return (
+        <>
+          <i className="viola-angry-sprite" />
+          <i className="viola-shadow-aura" />
+        </>
+      );
+    }
+    if (phase === 2) return <i className="viola-laugh-sprite" />;
+    return <i className="viola-walker" />;
+  }
+  if (kind === "dagou") return <i className="dagou-sprite" />;
+  if (kind === "shuodedaoli") return <i className="shuodedaoli-sprite" />;
+  if (kind === "shuodedaoli_stone") return <i className="shuodedaoli-stone-sprite" />;
+  if (kind === "lanlao") {
+    return (
+      <>
+        <i className="lanlao-shadow" />
+        <i className="lanlao-sprite" />
+      </>
+    );
+  }
+  return (
+    <>
+      <i className="enemy-antenna" />
+      <i className="enemy-body"><b /></i>
+    </>
+  );
+}
+
+/** 死亡特效：按友方种类渲染对应立绘节点（含朝向视图）。 */
+function friendlyDyingSprite(kind: UnitKind, direction: UnitDirection | null): ReactNode {
+  if (kind === "tower") {
+    return (
+      <>
+        <i className="magnetic-storm-coil" style={directionalTachieStyle(kind, direction)} />
+        <i className="coil-charge" />
+      </>
+    );
+  }
+  if (kind === "elf") {
+    return <i className="elf-sprite" style={directionalTachieStyle(kind, direction)} />;
+  }
+  return (
+    <i
+      className={`friendly-melee-sprite ${kind === "soyo" ? "soyo-sprite" : "korea-army-sprite"}`}
+      style={directionalTachieStyle(kind, direction)}
+    />
+  );
 }
 
 function canDeployDuring(phase: Phase) {
@@ -1238,6 +1236,8 @@ function isValidPlacement(
   if (battle.units.length >= maxDeployments) return false;
   if (x < 0 || x >= level.cols || y < 0 || y >= level.rows) return false;
   if (battle.units.some((unit) => unit.x === x && unit.y === y)) return false;
+  // 死亡动画中的单位仍暂时占用格子：动画期间不可部署重叠（单位已判定死亡，不参与战斗）
+  if (battle.dying.some((d) => d.x === x && d.y === y)) return false;
 
   if (level.sea.has(keyOf(x, y))) return false;
   const isHigh = level.high.has(keyOf(x, y));
@@ -1495,6 +1495,13 @@ function ArchiveScreen({ onBack }: { onBack: () => void }) {
                   </span>
                 ))}
               </div>
+              {selectedFriendly.data.skill && (
+                <section className="unit-skill-note">
+                  <span>UNIT SKILL</span>
+                  <strong>【{selectedFriendly.data.skill.name}】</strong>
+                  <p>{selectedFriendly.data.skill.description}</p>
+                </section>
+              )}
               <p className="archive-trait">{selectedFriendly.data.trait}</p>
             </>
           ) : selectedEnemy ? (
@@ -1519,10 +1526,10 @@ function ArchiveScreen({ onBack }: { onBack: () => void }) {
                 <section className="archive-skill">
                   <span>ENEMY SKILL</span>
                   <strong>【{selectedEnemy.skillName}】</strong>
-                  <p>{selectedEnemy.skillDescription}</p>
+                  <p className="blueprint-text">{selectedEnemy.skillDescription}</p>
                 </section>
               )}
-              <p className="archive-trait">{selectedEnemy.trait}</p>
+              <p className="archive-trait blueprint-text">{selectedEnemy.trait}</p>
             </>
           ) : null}
         </aside>
@@ -1900,10 +1907,10 @@ function LevelSelect({
                       <section className="enemy-skill-note">
                         <span>ENEMY SKILL</span>
                         <strong>【{selectedEnemyProfile.skillName}】</strong>
-                        <p>{selectedEnemyProfile.skillDescription}</p>
+                        <p className="blueprint-text">{selectedEnemyProfile.skillDescription}</p>
                       </section>
                     )}
-                    <p>{selectedEnemyProfile.trait}</p>
+                    <p className="blueprint-text">{selectedEnemyProfile.trait}</p>
                   </article>
                 </div>
               ) : (
@@ -2863,6 +2870,45 @@ function GameMap({
 
         <BattleEffectLayer battle={battle} level={level} position="front" />
 
+        <div className="dying-layer" aria-hidden="true">
+          {battle.dying.map((d) => {
+            const entityLayer = battleEntityLayer(d.y, level.rows, d.side);
+            return d.side === "enemy" ? (
+              <span
+                key={`dying-enemy-${d.id}`}
+                className={`enemy enemy-${d.variant} enemy-kind-${d.kind} enemy-dying`}
+                data-facing={d.facing}
+                data-entity-layer={entityLayer}
+                style={{
+                  left: `${worldLeftPercent(d.x, level.cols)}%`,
+                  top: `${worldTopPercent(d.y, level.rows)}%`,
+                  zIndex: entityLayer,
+                }}
+              >
+                {enemyDyingSprite(d.kind as EnemyKind, d.phase)}
+              </span>
+            ) : (
+              <span
+                key={`dying-unit-${d.id}`}
+                className="friendly-unit-slot dying-slot"
+                data-entity-layer={entityLayer}
+                style={{
+                  left: `${worldLeftPercent(d.x, level.cols)}%`,
+                  top: `${worldTopPercent(d.y, level.rows)}%`,
+                  zIndex: entityLayer,
+                }}
+              >
+                <span
+                  className={`unit unit-${d.kind} unit-dying`}
+                  data-facing={d.direction ?? "front"}
+                >
+                  {friendlyDyingSprite(d.kind as UnitKind, d.direction)}
+                </span>
+              </span>
+            );
+          })}
+        </div>
+
       </div>
       </div>
       <div className="map-hud-world battle-hud-layer" data-battle-hud="world-overlay" aria-hidden="true">
@@ -2904,7 +2950,7 @@ function GameMap({
                 </b>
                 {unitSkill && (
                   <span
-                    className={`skill-charge-dots battle-hud-item battle-hud-charges ${attackChargeSkill ? "skill-charge-segments" : ""} ${unit.skillActiveTimer > 0 ? "skill-charge-active" : ""}`}
+                    className={`skill-charge-dots battle-hud-item battle-hud-charges ${attackChargeSkill ? "skill-charge-segments" : ""} ${unit.skillActiveTimer > 0 ? "skill-charge-active" : ""} ${attackChargeSkill && filledChargeSegments >= chargeSegmentCount ? "skill-charge-full" : ""}`}
                     data-hud-part="skill-charges"
                     data-charge-mode={unitSkill.chargeMode}
                   >
@@ -3158,10 +3204,14 @@ export function Game() {
       violaPhase2Audio,
       cowComeSpawnAudio,
       cowComeDeathAudio,
-      dingdongSpawnAudio,
     ].forEach((audio) => {
       audio.volume = mixedAudioVolume(DEFAULT_AUDIO_SETTINGS.character, DEFAULT_AUDIO_SETTINGS.master);
     });
+    dingdongSpawnAudio.volume = mixedAudioVolume(
+      DEFAULT_AUDIO_SETTINGS.character,
+      DEFAULT_AUDIO_SETTINGS.master,
+      DINGDONG_VOLUME_SCALE,
+    );
     shuodedaoliSpawnAudio.volume = mixedAudioVolume(
       DEFAULT_AUDIO_SETTINGS.character,
       DEFAULT_AUDIO_SETTINGS.master,
@@ -3236,10 +3286,16 @@ export function Game() {
       violaPhase2AudioRef.current,
       cowComeSpawnAudioRef.current,
       cowComeDeathAudioRef.current,
-      dingdongSpawnAudioRef.current,
     ].forEach((audio) => {
       if (audio) audio.volume = mixedAudioVolume(audioSettings.character, audioSettings.master);
     });
+    if (dingdongSpawnAudioRef.current) {
+      dingdongSpawnAudioRef.current.volume = mixedAudioVolume(
+        audioSettings.character,
+        audioSettings.master,
+        DINGDONG_VOLUME_SCALE,
+      );
+    }
     if (shuodedaoliSpawnAudioRef.current) {
       shuodedaoliSpawnAudioRef.current.volume = mixedAudioVolume(
         audioSettings.character,
@@ -3686,6 +3742,10 @@ export function Game() {
         let dingdongSpawnCue = current.dingdongSpawnCue;
         let shuodedaoliSpawnCue = current.shuodedaoliSpawnCue;
         let gateBreachCue = current.gateBreachCue;
+        // 死亡特效：上一帧的 dying 计时递减，到期的移除
+        const dying = current.dying
+          .map((d) => ({ ...d, timer: d.timer - dt }))
+          .filter((d) => d.timer > 0);
         const enemies = current.enemies.map((enemy) => ({
           ...enemy,
           attackCooldown: Math.max(0, enemy.attackCooldown - dt),
@@ -4107,6 +4167,20 @@ export function Game() {
             defeated += 1;
             money += enemy.reward;
             if (enemy.kind === "cowcome") cowComeDeathCue += 1;
+            // 死亡特效：立绘在死亡位置保留 0.3s 闪烁
+            const deathPos = pointAt(enemyPath(level, enemy), enemy.progress);
+            dying.push({
+              id: enemy.id,
+              side: "enemy",
+              kind: enemy.kind,
+              x: deathPos.x,
+              y: deathPos.y,
+              direction: null,
+              facing: enemyFacing(level, enemy),
+              variant: enemy.variant,
+              phase: enemy.phase,
+              timer: UNIT_DEATH_FLASH_DURATION,
+            });
             return false;
           }
           return true;
@@ -4329,7 +4403,23 @@ export function Game() {
           })
           .filter((strike) => strike.remainingDuration > 0);
 
-        const survivingUnits = units.filter((unit) => unit.hp > 0);
+        const survivingUnits = units.filter((unit) => {
+          if (unit.hp > 0) return true;
+          // 死亡特效：立绘在死亡位置保留 0.3s 闪烁
+          dying.push({
+            id: unit.id,
+            side: "friendly",
+            kind: unit.kind,
+            x: unit.x,
+            y: unit.y,
+            direction: unit.direction,
+            facing: "front",
+            variant: 0,
+            phase: 0,
+            timer: UNIT_DEATH_FLASH_DURATION,
+          });
+          return false;
+        });
 
         const lives = Math.max(0, current.lives - leaked);
         if (leaked > 0) gateBreachCue += 1;
@@ -4380,6 +4470,7 @@ export function Game() {
           heals,
           kimchiProjectiles,
           skillStrikes,
+          dying,
         };
       });
     }, tickMs);
@@ -5237,7 +5328,7 @@ export function Game() {
                 <span><i>ATK</i>{unitStats(selectedKind).damage}</span>
                 <span><i>DEF</i>{unitStats(selectedKind).def}</span>
                 <span><i>攻击类型</i>{attackTypeLabel(UNIT_DATA[selectedKind].atk_type)}</span>
-                <span><i>范围</i>{unitRangeLabel(selectedKind)}</span>
+                <span><i>生命恢复</i>{FRIENDLY_HP_REGEN}/s</span>
                 <span><i>阻挡</i>{unitStats(selectedKind).block}</span>
               </div>
               {selectedKind === "tower" && (
@@ -5288,7 +5379,7 @@ export function Game() {
                 <span><i>ATK</i>{selectedUnitStats.damage}</span>
                 <span><i>DEF</i>{selectedUnitData.def}</span>
                 <span><i>攻击类型</i>{attackTypeLabel(UNIT_DATA[selectedUnitData.kind].atk_type)}</span>
-                <span><i>范围</i>{unitRangeLabel(selectedUnitData.kind, selectedUnitData.level)}</span>
+                <span><i>生命恢复</i>{FRIENDLY_HP_REGEN}/s</span>
                 <span><i>阻挡</i>{selectedUnitData.block}</span>
                 <span><i>攻速</i>{(1 / selectedUnitStats.interval).toFixed(2)}/s</span>
               </div>

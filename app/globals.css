@@ -944,6 +944,13 @@ button:focus-visible {
 .enemy-skill-note > strong { display: block; margin-top: 5px; color: #ffd77a; font-size: 14px; }
 .enemy-skill-note > p { padding: 0; margin-top: 6px; color: #c7b99b; font-size: 15px; }
 
+/* 我方单位技能说明板块：与敌方 UNIT/ENEMY SKILL 同构，使用我方荧光绿配色 */
+.unit-skill-note { position: relative; padding: 11px 13px 12px; border-bottom: 1px solid rgba(215,255,63,.3); background: linear-gradient(90deg, rgba(215,255,63,.12), rgba(77,166,255,.05)); }
+.unit-skill-note::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--acid); box-shadow: 0 0 9px rgba(215,255,63,.5); }
+.unit-skill-note > span { display: block; color: #a8c24a; font: 800 7px/1 var(--font-geist-mono), monospace; letter-spacing: .14em; }
+.unit-skill-note > strong { display: block; margin-top: 5px; color: var(--acid); font-size: 14px; }
+.unit-skill-note > p { padding: 0; margin-top: 6px; color: #c4cfb0; font-size: 13px; line-height: 1.55; white-space: pre-line; }
+
 .preview-enter-battle {
   position: relative;
   z-index: 2;
@@ -1716,11 +1723,12 @@ i.currency-coin {
   background: radial-gradient(circle at 35% 32%, #fff2c7, #ffad42 58%, #e36a1f);
   box-shadow: 0 0 6px 1px rgba(255, 137, 42, .88);
 }
-.skill-charge-segments { gap: 1px; }
+.skill-charge-segments { gap: 2px; }
 .skill-charge-segments i {
-  width: 4px;
-  height: 7px;
+  width: 5px;
+  height: 5px;
   border-width: 1px;
+  border-color: rgba(255, 124, 26, .8);
   border-radius: 1px;
 }
 .skill-charge-segments i.charge-filled {
@@ -1730,6 +1738,31 @@ i.currency-coin {
 .skill-charge-segments.skill-charge-active {
   opacity: .7;
   filter: drop-shadow(0 0 3px rgba(255, 137, 42, .76));
+}
+/* 充能满：橙色背光呼吸灯（三重辉光 + 整条点亮） */
+.skill-charge-segments.skill-charge-full {
+  border-radius: 2px;
+  animation: skill-charge-breathe 1.2s ease-in-out infinite;
+}
+.skill-charge-segments.skill-charge-full i {
+  transition: background 300ms ease, box-shadow 300ms ease;
+}
+.skill-charge-segments.skill-charge-full i.charge-empty {
+  background: rgba(255, 137, 42, .28);
+  border-color: rgba(255, 154, 62, .9);
+}
+@keyframes skill-charge-breathe {
+  0%, 100% {
+    filter: drop-shadow(0 0 5px rgba(255, 137, 42, .6));
+    opacity: .9;
+  }
+  50% {
+    filter:
+      drop-shadow(0 0 6px rgba(255, 137, 42, 1))
+      drop-shadow(0 0 18px rgba(255, 116, 24, .95))
+      drop-shadow(0 0 34px rgba(255, 96, 10, .65));
+    opacity: 1;
+  }
 }
 
 /* 技能雷区：lightening_effect_03 横向 5 帧，每帧 0.2s，一轮 1s，与伤害间隔一致。 */
@@ -2242,6 +2275,11 @@ i.currency-coin {
   color: #9da7aa;
   font-size: 15px;
   line-height: 1.55;
+}
+
+/* 敌军档案文案：保留数据中的 \n 换行（pre-line 同时允许长文本自动换行） */
+.blueprint-text {
+  white-space: pre-line;
 }
 
 @container game (min-width: 761px) and (max-height: 700px) {

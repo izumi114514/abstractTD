@@ -1,4 +1,4 @@
-import type { EnemyStats } from "./types";
+import type { EnemyBlueprint, EnemyStats } from "./types";
 import violaPortraitUrl from "../Art Materials/enemy/viola-walk.png?url";
 
 export const VIOLA_STATS = {
@@ -6,7 +6,7 @@ export const VIOLA_STATS = {
   atk_type: "melee",
   character_area: "ground",
   blockable: true,
-  blockCost: 1,
+  blockCost: 2,
   def: 10,
   baseHp: 800,
   hpPerMapLevel: 32,
@@ -44,3 +44,14 @@ export const VIOLA_PHASE2 = {
   attackInterval: 2,
   defBonus: 10,
 } as const;
+
+export const VIOLA_BLUEPRINT: EnemyBlueprint = {
+  id: "viola",
+  kind: "viola",
+  name: "Viola",
+  role: "BOSS单位",
+  icon: "V",
+  skillName: VIOLA_MOLOTOV.name,
+  skillDescription: `向 ${VIOLA_MOLOTOV.range} 格内的我方单位投掷燃烧瓶，可锁定高台。落地时对落点格造成 ${VIOLA_MOLOTOV.impactDamage} 点冲击伤害，并使落点及上下左右共 5 格燃烧 ${VIOLA_MOLOTOV.burnDuration} 秒，每秒造成 ${VIOLA_MOLOTOV.burnDamagePerSecond} HP 伤害。`,
+  trait: `一个平平无奇的坏女孩罢了。\n生命与赏金更高，并会优先威胁高台单位濒死后进入转阶段：生命上限 +${VIOLA_PHASE2.hpBonus} 并回满、不可选中 ${VIOLA_PHASE2.transformingDuration} 秒；随后进入二阶段：攻击 ×${VIOLA_PHASE2.attackMultiplier}、攻速 ${(1 / VIOLA_PHASE2.attackInterval).toFixed(2)}/s（${VIOLA_PHASE2.attackInterval} 秒一次），继续投掷燃烧瓶。`,
+};

@@ -106,6 +106,23 @@
   85% { opacity: 1; transform: translate(-50%, 0); }
   100% { opacity: 0; transform: translate(-50%, -4px); }
 }
+
+/* 死亡特效：立绘不消失，0.5s 内快速闪两道白光后淡出消失 */
+.unit-dying,
+.enemy-dying,
+.dying-slot {
+  animation: unit-death-flash 500ms linear forwards;
+  pointer-events: none;
+}
+@keyframes unit-death-flash {
+  0% { filter: brightness(1); opacity: 1; }
+  12% { filter: brightness(4.5) saturate(0); opacity: 1; }
+  24% { filter: brightness(1); opacity: 1; }
+  36% { filter: brightness(4.5) saturate(0); opacity: 1; }
+  50% { filter: brightness(1); opacity: 1; }
+  72% { filter: brightness(1.6); opacity: .5; }
+  100% { filter: brightness(2); opacity: 0; }
+}
 @keyframes burning-ground-pulse {
   to {
     filter: brightness(1.13) drop-shadow(0 0 11px rgba(255,126,31,.98)) drop-shadow(0 5px 4px rgba(0,0,0,.54));

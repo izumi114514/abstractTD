@@ -1,4 +1,4 @@
-import type { EnemyStats } from "./types";
+import type { EnemyBlueprint, EnemyStats } from "./types";
 import dagouPortraitUrl from "../Art Materials/enemy/dagou-closed.png?url";
 
 export const DAGOU_STATS = {
@@ -21,3 +21,14 @@ export const DAGOU_STATS = {
   skillAnimationDuration: 0,
   portrait: dagouPortraitUrl,
 } satisfies EnemyStats;
+
+export const DAGOU_BLUEPRINT: EnemyBlueprint = {
+  id: "dagou",
+  kind: "dagou",
+  name: "大狗",
+  role: "高速猛攻",
+  icon: "犬",
+  skillName: null,
+  skillDescription: null,
+  trait: "高速接近阻挡单位，张嘴后发动连续咬击。\n“——不叫！”",
+};

@@ -1,4 +1,4 @@
-import type { EnemyStats } from "./types";
+import type { EnemyBlueprint, EnemyStats } from "./types";
 import shuodedaoliPortraitUrl from "../Art Materials/enemy/shuodedaoli.png?url";
 
 export const SHUODEDAOLI_STATS = {
@@ -11,7 +11,7 @@ export const SHUODEDAOLI_STATS = {
   baseHp: 175,
   hpPerMapLevel: 20,
   attack: 38,
-  baseSpeed: 0.58,
+  baseSpeed: 0.7,
   speedPerMapLevel: 0,
   attackInterval: 1.18,
   attackAnimationDuration: 0.3,
@@ -21,3 +21,14 @@ export const SHUODEDAOLI_STATS = {
   skillAnimationDuration: 0,
   portrait: shuodedaoliPortraitUrl,
 } satisfies EnemyStats;
+
+export const SHUODEDAOLI_BLUEPRINT: EnemyBlueprint = {
+  id: "shuodedaoli",
+  kind: "shuodedaoli",
+  name: "说的道理",
+  role: "重型扭行单位",
+  icon: "理",
+  skillName: null,
+  skillDescription: null,
+  trait: "体型沉重，以左右扭动的姿态推进，拥有更高生命和单次攻击力。",
+};

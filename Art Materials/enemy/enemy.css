@@ -36,7 +36,6 @@
   animation: shuodedaoli-waddle 620ms ease-in-out infinite;
   will-change: transform;
 }
-.battle-hud-enemy-shuodedaoli .enemy-hp { left: 12%; right: 12%; bottom: 3%; }
 .enemy-kind-shuodedaoli.enemy-attacking .shuodedaoli-sprite {
   animation: shuodedaoli-waddle 620ms ease-in-out infinite, shuodedaoli-strike 300ms cubic-bezier(.2,.8,.2,1);
 }
@@ -66,7 +65,6 @@
   animation: shuodedaoli-waddle 620ms ease-in-out infinite;
   will-change: transform;
 }
-.battle-hud-enemy-shuodedaoli_stone .enemy-hp { left: 12%; right: 12%; bottom: 3%; }
 .enemy-kind-shuodedaoli_stone.enemy-attacking .shuodedaoli-stone-sprite {
   animation: shuodedaoli-waddle 620ms ease-in-out infinite, shuodedaoli-strike 300ms cubic-bezier(.2,.8,.2,1);
 }
@@ -88,7 +86,6 @@
   transform-origin: 50% 88%;
   animation: cowcome-step 520ms ease-in-out infinite;
 }
-.battle-hud-enemy-cowcome .enemy-hp { left: 13%; right: 13%; bottom: 3%; }
 .enemy-kind-cowcome.enemy-attacking .cowcome-sprite {
   animation: cowcome-step 520ms ease-in-out infinite, cowcome-strike 300ms cubic-bezier(.2,.8,.2,1);
 }
@@ -117,7 +114,6 @@
   transform-origin: 50% 88%;
   animation: dingdong-chicken-step 500ms ease-in-out infinite;
 }
-.battle-hud-enemy-dingdong .enemy-hp { left: 13%; right: 13%; bottom: 3%; }
 .enemy-kind-dingdong.enemy-attacking .dingdong-chicken-sprite {
   animation: dingdong-chicken-step 500ms ease-in-out infinite, dingdong-chicken-strike 300ms cubic-bezier(.2,.8,.2,1);
 }
@@ -207,7 +203,6 @@
   animation: viola-walk 680ms linear infinite;
   will-change: background-position;
 }
-.battle-hud-enemy-viola .enemy-hp { left: 20%; right: 20%; bottom: 5%; }
 .enemy-kind-viola.enemy-attacking .viola-walker {
   animation: viola-walk 680ms linear infinite, viola-strike 300ms cubic-bezier(.2,.8,.2,1);
 }
@@ -300,7 +295,7 @@
 }
 .enemy-kind-dagou {
   --enemy-anchor-y: -62%;
-  width: calc(var(--battle-entity-cell) * 1.15);
+  width: var(--battle-entity-cell);
   height: calc(var(--battle-entity-cell) * .98);
   aspect-ratio: auto;
   filter: drop-shadow(0 7px 5px rgba(0,0,0,.85));
@@ -317,7 +312,6 @@
   animation: dagou-waddle 560ms ease-in-out infinite;
   will-change: transform;
 }
-.battle-hud-enemy-dagou .enemy-hp { left: 12%; right: 12%; bottom: 2%; }
 .enemy-kind-dagou.enemy-attacking .dagou-sprite {
   background-image: var(--art-enemy-dagou-open);
   animation: dagou-waddle 560ms ease-in-out infinite, dagou-bite 300ms cubic-bezier(.15,.78,.2,1);
@@ -379,7 +373,6 @@
 .battle-hud-anchor.battle-hud-enemy-lanlao {
   transform: translate(-50%, calc(-50% - var(--enemy-flight-lift)));
 }
-.battle-hud-enemy-lanlao .enemy-hp { left: 10%; right: 10%; bottom: 3%; }
 @keyframes lanlao-hover {
   0%, 100% { transform: translate(-50%, calc(-50% - var(--enemy-flight-lift))) scale(var(--lanlao-facing-scale)); }
   50% { transform: translate(-50%, calc(-50% - var(--enemy-flight-lift) - 3px)) scale(var(--lanlao-facing-scale)); }
@@ -387,5 +380,5 @@
 .enemy-attacking .enemy-body { animation: enemy-strike 300ms cubic-bezier(.2,.8,.2,1); }
 .enemy-attacking .enemy-antenna::after { background: white; box-shadow: 0 0 13px 5px var(--red); }
 @keyframes enemy-strike { 45% { transform: translateX(-18%) scale(1.08); filter: brightness(1.7) drop-shadow(-8px 0 5px var(--red)); } }
-.enemy-hp { position: absolute; left: 5%; right: 5%; bottom: 3%; height: 6.5px; background: rgba(0,0,0,.8); border: 1px solid rgba(255,255,255,.34); }
-.enemy-hp i { display: block; height: 100%; background: linear-gradient(90deg, var(--red), #ff9a54); transition: width 300ms linear; }
+.enemy-hp { position: absolute; left: calc(50% - 40px); width: 80px; right: auto; bottom: 2px; height: 7.8px; box-sizing: border-box; padding: 1px; background: rgba(5,8,9,.92); border: 1px solid rgba(255,255,255,.72); box-shadow: 0 2px 5px rgba(0,0,0,.78), 0 0 5px rgba(240,68,68,.18); }
+.enemy-hp i { display: block; height: 100%; background: linear-gradient(90deg, var(--red), #ff9a54); box-shadow: 0 0 5px rgba(240,68,68,.45); transition: width 300ms linear; }

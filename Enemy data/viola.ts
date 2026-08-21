@@ -6,7 +6,7 @@ export const VIOLA_STATS = {
   atk_type: "melee",
   character_area: "ground",
   blockable: true,
-  blockCost: 2,
+  blockCost: 1,
   def: 10,
   baseHp: 800,
   hpPerMapLevel: 32,

@@ -11,7 +11,515 @@
 - 默认由开发助手完成源码检查、自动测试、Lint、生产构建和差异检查；**游戏视觉效果由用户手动启动游戏验收**。除非用户明确要求，不再把调用内置浏览器或自动截图作为每次改动的必做步骤。
 - 本日志创建前没有逐次记录，因此旧改动只能依据现有项目、Git 初始提交和会话顺序整理，无法还原每项改动的准确时刻。
 
+## 2026-08-21
+
+### 06:38:00｜BGM/音效不再参与倍速播放
+
+- BGM 与音效类音频不再跟随游戏速度（0.5×/1×/1.5×）或战术检视慢动作调整播放速率，始终以 1× 播放：删除统一音频倍速 effect（原 `playbackRate = screen === "battle" ? speed : 1`），一空输技能音效改为 `setAudioPlaybackRateSafely(audio, 1)` 并从依赖中移除 `battlePlaybackRate`。战斗动画与逻辑倍速不受影响。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`（音频倍速断言同步）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 06:30:00｜修复空出兵地图无法打开关卡预览
+
+- FBFQ-03 出兵表（spawns）为空，导致关卡预览的敌军情报列表为空、`selectedEnemyProfile` 为 undefined，而预览弹窗渲染条件为 `previewLevel && selectedEnemyProfile`，于是预览页（含选难度按钮）整体不渲染，表现为"点不进去"。
+- 修复：预览弹窗条件改为仅 `previewLevel`；敌军情报为空时显示"本关尚未配置任何敌军"提示，选难度（一般/突袭/绝境）按钮始终可用。
+- 涉及：`app/Game.tsx`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 06:22:00｜地图编辑器新增「生成文件」按钮
+
+- 导出区新增「生成文件」按钮：生成完整 TS 内容并保存为 txt，文件名规则 `地图名_年月日_时分`（如 `FBFQ-03_20260821_1637.txt`）。浏览器安全限制下无法自动写入固定磁盘路径，故优先用 File System Access API（`showSaveFilePicker`）弹保存框（默认文件名已按规则），不支持时回退为下载并提示移动到 `便利小工具/Map_Edit_Draw`（目录已存在）。
+- 涉及：`便利小工具/地图编辑器.html`、`Change_Log.md`；不参与 app 构建、未新增或移动游戏素材。
+- 验证：内嵌脚本 `new Function` 语法检查通过；按约定未调用浏览器，保存交互由用户浏览器直接打开验收。
+
+### 06:15:00｜新增地图 FBFQ-03（图3）
+
+- 新增 `map/op-03.ts`（FBFQ-03，12×7，生命 5、部署上限 9）：15 高地、15 海面、红门 `[3,0]/[1,3]`、蓝门 `[9,1]/[9,5]`，第一波含 5 条路线（route1~route5），出兵表暂为空。
+- `map/index.ts` 导入 `OP_03_CONFIG` 并加入 `LEVELS`。
+- 涉及：新增 `map/op-03.ts`、修改 `map/index.ts`、`tests/rendered-html.test.mjs`（新增 map03 读取与 FBFQ-03/红蓝门/route5 断言）、`map/README.md`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 06:08:00｜地图编辑器新增「导入地图文件」
+
+- 地图编辑器地块容器下新增同宽「导入地图文件」容器：粘贴现有 `map/op-XX.ts` 内容，点「导入」解析 `export const … satisfies MapConfig` 对象字面量，自动还原 id/code/name/尺寸/生命/部署上限、highTiles/seaTiles/redGates/blueGates 地块颜色，以及 waves 的路线与出兵，便于继续修改。
+- 涉及：`便利小工具/地图编辑器.html`、`Change_Log.md`；不参与 app 构建、未新增或移动游戏素材。
+- 验证：内嵌脚本 `new Function` 语法检查通过；解析逻辑用真实 `map/op-01.ts` 校验成功（12×12、high 24、sea 4、red 2、blue 1、4 波、8 条路线）。按约定未调用浏览器，交互由用户浏览器直接打开验收。
+
+### 05:58:00｜地图编辑器导出按钮拆分
+
+- 「生成代码」改名「生成全部」（导出完整 MapConfig，含波次/路线/出兵）；新增「仅生成地图块」按钮（只导出地形 + 红蓝门字段，waves 需自行补充）。生成逻辑抽成 `terrainBlock`/`wavesBlock` 复用，删除未使用的 `fmtPointsInline`。
+- 涉及：`便利小工具/地图编辑器.html`、`Change_Log.md`；不参与 app 构建、未新增或移动游戏素材。
+- 验证：内嵌脚本 `new Function` 语法检查通过；按约定未调用浏览器，交互由用户浏览器直接打开验收。
+
+### 05:50:00｜路线 id 统一为 route1、route2、route3…
+
+- 路线 id 由语义命名（main / upper-ground / upper-air / upper-b）统一改为纯序号：op-01 全局 route1~route8、op-02 全局 route1~route3，spawn 引用同步更正。
+- 地图编辑器默认路线 id 改为 route1，新增/自动新建路线按 route2、route3… 递增（去掉连字符），spawn 默认路由 fallback 同步。
+- 涉及：`map/op-01.ts`、`map/op-02.ts`、`便利小工具/地图编辑器.html`、`tests/rendered-html.test.mjs`（upper-* 断言改 route3/route4）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 05:40:00｜地图编辑器：画第二条路线自动新建
+
+- 修复地图编辑器路线绘制：画完一条线后，点击与当前路线末点不相邻的格子会弹"正交相邻"错误。改为自动新建一条路线（id 自动去重 `route-N`）并以该点为起点，切到新路线继续绘制，不再需要手动点「添加路线」。
+- 涉及：`便利小工具/地图编辑器.html`、`Change_Log.md`；不参与 app 构建、未新增或移动游戏素材。
+- 验证：内嵌脚本 `new Function` 语法检查通过；按约定未调用浏览器，交互由用户浏览器直接打开验收。
+
+### 05:30:00｜红门/蓝门改为地块属性
+
+- 红门/蓝门由"从路线起终点推导"改为**地块数据**：`MapConfig` 新增 `redGates`/`blueGates`（MapPoint[]），`Level` 新增 `red`/`blue`（Set）；`map/index.ts` 校验坐标与"不得放在高台/海面"并生成 Set；`op-01` 配 redGates `[0,3]/[0,9]`、blueGates `[11,3]`，`op-02` 配 `[0,5]`/`[11,4]`。
+- `app/Game.tsx` 主地图与小地图渲染红蓝门改用 `level.red`/`level.blue`，删除从路线汇总的 `startSet`/`endSet`；路线起点/终点由玩家手动画红→蓝路径决定，红蓝门不再随路线自动出现。
+- 地图编辑器导出 `redGates`/`blueGates` 字段（替换原注释提示）。
+- 涉及：`map/types.ts`、`map/index.ts`、`map/op-01.ts`、`map/op-02.ts`、`app/Game.tsx`、`便利小工具/地图编辑器.html`、`map/README.md`、`tests/rendered-html.test.mjs`（新增 redGates/blueGates/red/blue 断言）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 05:18:00｜地图编辑器地块绘制改按钮笔刷 + 红门/蓝门标记
+
+- 地图编辑器地块交互由"点击循环切换"改为按钮笔刷：下方单独按钮 低地/高地/海/红门/蓝门（+ 路线绘制），选工具后点击格子批量标记（虚线高亮未提交），再按「✓ 确认绘制」提交到地块展示，「取消绘制」清除未提交标记；一格同一时间只保留一种地块/门标记。
+- 新增红门（敌人入口/路线起点，红色）与蓝门（终点，蓝色）可视化标记，导出时以注释形式标注坐标（MapConfig 无独立门字段，门由路线起终点决定）。
+- 涉及：`便利小工具/地图编辑器.html`、`Change_Log.md`；不参与 app 构建、未新增或移动游戏素材。
+- 验证：内嵌脚本 `new Function` 语法检查通过；按约定未调用浏览器，交互由用户浏览器直接打开验收。
+
+### 05:05:00｜地图编辑器：路线红线显示 + 界面右移
+
+- 地图编辑器（`便利小工具/地图编辑器.html`）新增：地块视图下用红色折线（SVG overlay）连接所有已绘制路线，路线绘制视图下只显示当前编辑路线的红线；界面整体右移 500px（body 左 padding 加到 516px）。
+- 涉及：`便利小工具/地图编辑器.html`、`Change_Log.md`；不参与 app 构建、未新增或移动游戏素材。
+- 验证：内嵌脚本 `new Function` 语法检查通过；按约定未调用浏览器，交互由用户浏览器直接打开验收。
+
+### 04:56:00｜新增便利小工具：塔防地图编辑器
+
+- 在 `便利小工具/` 下新增单文件 HTML 工具 `地图编辑器.html`，可视化编辑地图配置并导出 TypeScript。
+- 功能：地图尺寸/名称/难度/生命/部署上限设置；网格点选切换 空地→高台→海面（含清空按钮）；逐波编辑路线（多条具名路线，网格上逐格绘制、校验正交相邻、末点撤销、起点红门/终点蓝门高亮）与出兵表（时间/敌军/路线，敌军下拉含 7 类）；一键生成 `satisfies MapConfig` 的 TS 代码并复制到剪贴板，可直接粘贴进 `map/op-XX.ts`。
+- 涉及：新增 `便利小工具/地图编辑器.html`（内嵌 JS 语法检查通过）、`Change_Log.md`；不参与 app 构建、未新增或移动游戏素材。
+- 验证：内嵌脚本 `new Function` 语法检查通过；按约定未调用浏览器，可视化交互由用户在浏览器直接打开该 HTML 验收。
+
+### 04:48:00｜揽佬出场音效
+
+- 揽佬（lanlao）出场时播放 `Sound Materials/中国人能飞.MP3`：新增 import、`lanlaoSpawnAudioRef`/`lanlaoSpawnAudioCueStateRef`、初始化（character 通道音量、preload）、`Battle.lanlaoSpawnCue` 字段、敌人生成时 cue 递增、`useBattleEventAudio` 播放钩子，以及 cleanup/音量联动/播放速率/暂停重置全部同步接入。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`（新增断言、useBattleEventAudio 计数 8→9）、`Sound Materials/README.md`、`Change_Log.md`；音频 `中国人能飞.MP3` 已存于 `Sound Materials/`（voice 类）。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 04:40:00｜技能条三层颜色改蓝色系
+
+- 技能充能条三层颜色由（橙/绿/紫）改为蓝色系：第 1 层浅蓝 `#e3f4ff → #8fcbff`、第 2 层中蓝 `#9ecaff → #4a90e2`、第 3 层深蓝 `#4a90e2 → #16327f`；对应辉光同步改为蓝色调。
+- 涉及：`app/globals.css`、`tests/rendered-html.test.mjs`（三层渐变色断言同步）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 04:35:00｜奶妈自动技能「坚毅祝福」+ viola 阻挡改 1 + 等级标去描边
+
+- 等级标去掉 `-webkit-text-stroke`/`paint-order` 描边（恢复纯深蓝灰底 + 浅灰白字）。
+- Viola 阻挡占用 `blockCost` 由 2 改为 1。
+- 精灵奶妈新增自动技能【坚毅祝福】（图标 `Art Materials/skills/healing_defence.png`）：time 型 15 秒充能、充能满自动释放（无需点击）、持续 10 秒；开启期间治疗量翻倍（ATK +100%，`ELF_SKILL_HEAL_MULTIPLIER=2`）；被治疗单位获得【坚毅】buff，5 秒内防御力 +5（`TENACITY_DEF_BONUS=5`/`TENACITY_BUFF_DURATION=5`）。
+- 实现：`Unit` 新增 `defBuffTimer` 字段并随帧递减；tick 内 elf 充能满且未生效时自动激活；治疗光球落地时给目标上 buff；我方受击结算改用 `unitEffectiveDef`（含坚毅加成）；技能面板按钮对 elf 显示"自动释放"并禁用，`activateSkill` 对 elf 提示自动释放。
+- 涉及：`Friend Units data/index.ts`、`app/Game.tsx`、`Enemy data/viola.ts`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`（断言同步）、`Art Materials/README.md`、`Change_Log.md`；素材 `healing_defence.png` 已存于 `Art Materials/skills/`。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 04:18:00｜等级标配色改深蓝灰底 + 浅灰白字
+
+- 等级标底色由酸绿 `var(--acid)` 改为深蓝灰 `#3a4652`，字体颜色由黑 `#111` 改为浅灰近白 `#e8e8e8`；描边 1px `#ccc` 与白边框保持。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`（color/background 断言同步）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 04:13:00｜修复等级数字描边盖住黑字
+
+- 等级标描边改为浅灰后，因 `-webkit-text-stroke` 默认绘制在填充之上，小字被描边盖住显灰；加 `paint-order: stroke fill` 让描边垫底、黑色填充字在上，恢复黑字 + 浅灰外圈。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 04:10:00｜等级数字描边改浅灰色
+
+- 等级标数字描边颜色由 `#111` 改为浅灰 `#ccc`（1px 不变），深色字 + 浅灰描边在酸绿背景上更清晰。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 04:08:00｜等级数字描边 2px 降为 1px
+
+- 等级标数字描边 `-webkit-text-stroke` 由 2px 降为 1px（仍与字体同色 #111），避免描边过粗糊字。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 04:06:00｜等级数字加同色 2px 描边
+
+- 等级标数字加 `-webkit-text-stroke: 2px #111`（与字体颜色同色），让 12px 数字边缘外扩加粗、更清晰可辨。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`（新增描边断言）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 04:02:00｜等级标移至 HP 图标上方、边框对齐血条、字体加粗
+
+- 等级标由技能条右端（`left: calc(50% + 48px)`）挪到 HP 红十字图标正上方、间隔 5px（`left: calc(50% - 65.5px)` 居中于图标、`bottom: calc(7% + 16.4px)`），消除与相邻单位技能标的水平重叠。
+- 边框改为与血条一致的 `1px solid rgba(255,255,255,.72)`（原深色 `rgba(10,14,16,.72)`），仍 20×20 正方形。
+- 等级字号由 10px 加粗至 12px（font-weight 保持 900）。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`（定位/字号断言同步）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 03:56:00｜敌人血条样式对齐我方（保留长度与颜色）
+
+- 敌人血条边框/背景/高度/投影对齐我方：`border: 1px solid rgba(255,255,255,.72)`（原 .34 半透明显细）、背景 `rgba(5,8,9,.92)`、高度 6.5px→7.8px、新增 `box-sizing: border-box` + `padding: 1px` + 深色投影；光晕用红色调对应我方绿色光晕的位置（外框 `rgba(240,68,68,.18)`、填充 `rgba(240,68,68,.45)`）。
+- 保留差异：长度 80px（`left: calc(50% - 40px)`）、垂直 `bottom: 2px`、填充红橙渐变（`var(--red) → #ff9a54`）。
+- 涉及：`Art Materials/enemy/enemy.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 03:50:00｜升级单位时播放金币掉落音效
+
+- 升级单位成功（花费金币）时播放 `Sound Materials/金币掉落.MP3`：新增 import、`coinDropAudioRef`、初始化（preload/音量走 system 通道）、音量随设置联动、cleanup 释放，以及 `playCoinDrop` 播放函数（pause + currentTime=0 + play）；在 `upgradeSelectedUnit` 扣费成功路径调用。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`（新增断言）、`Sound Materials/README.md`、`Change_Log.md`；音频 `金币掉落.MP3` 已存于 `Sound Materials/`（sfx 类）。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 03:42:00｜敌人血条统一：居中、80px、垂直2px
+
+- 敌人血条由各体型百分比（left/right 5%~20%、bottom 2%~5%）统一为：水平居中、固定 80px 长（`left: calc(50% - 40px); width: 80px`）、垂直固定 `bottom: 2px`，高度 6.5px 与红橙填充不变。
+- 删除 7 处 `.battle-hud-enemy-* .enemy-hp` 的 left/right/bottom 覆盖，全部回落统一基础规则。
+- 涉及：`Art Materials/enemy/enemy.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 03:34:00｜投掷物旋转减半：全程半圈
+
+- 一空输三种投掷物（泡菜/部队锅/钱包）飞行全程旋转由 360°（1 圈）减半为 180°（半圈），`rotate(${progress * 180}deg)`；飞行时长 0.42s、抛物线不变。
+- 涉及：`app/Game.tsx`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 03:30:00｜缩窄大狗渲染盒至 90px
+
+- 大狗立绘渲染盒宽度由 `1.15 × var(--battle-entity-cell)`（约 103.5px）缩窄为 `var(--battle-entity-cell)`（90px），左右各收约 6.75px；高度保持 0.98×（88.2px）不变。
+- 涉及：`Art Materials/enemy/enemy.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 03:20:00｜放大 soyo 技能呼吸绿辉光
+
+- soyo 技能【RiNG红茶】开启期间的呼吸绿辉光放大：峰值由 `brightness(1.12)` + 14px 辉光提升为 `brightness(1.25)` + 三层 drop-shadow（10/26/46px，透明度 .9/.75/.5），低谷由 3px 提升为 6/16px 双层；呼吸节奏（1.4s）不变。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 03:16:00｜前置图标与条间距 8px 改为 4px
+
+- 血条/技能条前置图标（法杖/红十字）右缘距条左缘由 8px 改为 4px（`left: calc(50% - 63px)`），15px 尺寸与垂直居中不变。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 03:12:00｜图标放大至15px、血条/技能条缩至40%+40%
+
+- 前置图标（法杖/红十字）由 10px 放大到 15px（`left: calc(50% - 67px)`，右缘距条左缘 8px 不变，垂直居中调整：血条图标 `bottom: calc(7% - 3.6px)`、技能条图标 `bottom: -11.6px`）。
+- 血条与技能条由 45%+45%（99px）缩到 40%+40%（88px，`left: calc(50% - 44px)`）；等级标随技能条右端同步左移（`left: calc(50% + 48px)`，间距 4px 不变）。
+- 涉及：`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`（尺寸/定位断言同步）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 03:06:00｜血条/技能条前置图标（法杖+红十字）
+
+- 接入用户放入 `Art Materials/ui/` 的 `wand.png`（法杖）、`Red_Crossing.png`（红十字）两张素材，缩为 10px 正方形。
+- 红十字图标显示在血条前方、法杖图标显示在技能条前方，图标右缘距条左缘 8px（`left: calc(50% - 67.5px)`），并垂直居中于各自条（血条图标 `bottom: calc(7% - 1.1px)`、技能条图标 `bottom: -9.1px`）。
+- 涉及：`app/Game.tsx`（import、`--art-ui-wand`/`--art-ui-red-cross` 变量、HUD 渲染）、`Art Materials/Friend Units/friend-units.css`（`.unit-hp-icon`/`.unit-skill-icon`）、`tests/rendered-html.test.mjs`（新增断言）、`Art Materials/README.md`、`Change_Log.md`；新增素材 `wand.png`、`Red_Crossing.png` 存于 `Art Materials/ui/`。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 02:58:00｜移除技能开启时技能条的不透明度削减
+
+- 删除血条式技能条开启期间（`.skill-charge-active`）的 `opacity: .75` 削减（该效果为豆子版 `.skill-charge-segments.skill-charge-active { opacity: .7 }` 迁移遗留），开技能时技能条不再"边掉边变淡"，仅保留宽度平滑回落。
+- 一并移除 Game.tsx 里无其他用途的 `skill-charge-active` class 生成。
+- 涉及：`app/globals.css`、`app/Game.tsx`、`tests/rendered-html.test.mjs`（active 断言改 doesNotMatch、容器 className 断言改普通字符串）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 02:50:00｜一空输投掷物循环更替：泡菜→部队锅→钱包
+
+- 接入用户放入 `Art Materials/effects/` 的 `buduiguo.png`（部队锅）、`wallet.png`（钱包）两张素材。
+- 一空输远程普通攻击的投掷物按【泡菜→部队锅→钱包】顺序循环更替：新增 `KimchiProjectile.variant`（0/1/2）与 `kimchiVariantRef` 计数器，每次投掷取 `%3` 后自增；渲染时按 variant 追加 `paocai-projectile-buduiguo` / `paocai-projectile-wallet` 类。
+- 变体类仅替换 `background-image`（`--art-effect-buduiguo` / `--art-effect-wallet`），尺寸、抛物线、旋转（progress*360°）、前后层透明度与光影完全继承泡菜参数。
+- 涉及：`app/Game.tsx`（import、CSS 变量、类型、ref、创建、渲染）、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`（新增变体断言）、`Art Materials/effects/README.md`、`Art Materials/README.md`、`Change_Log.md`；新增素材 `buduiguo.png`、`wallet.png` 存于 `Art Materials/effects/`。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 02:38:00｜技能条由圆豆改为血条式进度条
+
+- 圆豆方案反复出问题，改为与血条同构造的连续进度条：深色底 + 白描边 + 内填充条，宽 99px（中点居中、左右各 45%）、高 7.8px、bottom -8px，充能/开启时宽度平滑过渡（300ms linear）。
+- 三层颜色设定保留：第 1 层橙色（`linear-gradient(90deg, #ffd18a, #ff8c2a)`）、第 2 层绿色（覆盖在橙上，`#b8ff8a → #4f9e35`）、第 3 层紫色预留（`#d8b4ff → #7a3fb8`）；time 型多段储存的 tier1/tier2 填充百分比逻辑沿用原豆子段数计算（×10 转百分比）。
+- 移除废弃的 fullTier/isSkillFull 计算与 skill-charge-full 类、圆豆的 charge-filled/charge-tier 系列类。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`（技能条断言全部重写为血条式）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 02:27:00｜彻底修复橙色豆子边框被旧规则污染（绿本体显小根因）
+
+- 定位到真正根因：旧 11px 时代的 `.skill-charge-dots i.charge-filled` 规则残留 `border-color: #ffd18a`（亮橙黄），且无后续同/高特异性规则覆盖，导致橙色填充豆边框是亮橙黄、整个 6px 都发亮；绿/紫豆边框因 `.charge-tier2/tier3` 覆盖为深色，仅 4px 内芯亮——故绿色本体视觉上比橙小一圈。
+- 清理双尺寸冗余：删除 `.skill-charge-dots i` 与 `.skill-charge-dots i.charge-filled` 两条旧规则，把 `box-sizing: border-box`、`border: 1px solid #b85012`、空豆淡橙背景并入 `.skill-charge-segments i`；橙填充豆显式 `border-color: #b85012`。三色现为完全对称的"深色描边 + 亮内芯"结构（橙 #b85012、绿 #36721f、紫 #5a2d8a，边框均比暗部深一档）。
+- 涉及：`app/globals.css`、`tests/rendered-html.test.mjs`（两条断言从 `.skill-charge-dots i` 改为 `.skill-charge-segments i`）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 02:20:00｜统一技能条橙/绿/紫豆子视觉系统
+
+- 修复绿色豆子比橙色豆子"视觉更小、像另一套"的问题：根因是 6px 豆子配 2px 边框（border-box，内芯仅 2px），且绿色边框 #4f9e35 与填充暗部 #57a83a 同色相明度、糊成一团，而橙色边框 #b85012 与暗部 #e36a1f 有明显对比。
+- 边框 2px→1px，内芯增到 4px 显示径向渐变；三色统一为"深色边框描边 + 近白高光 + 主色 + 较亮暗部、边框比暗部深一档"的对称结构：绿边框 #36721f、暗部 #5db83c；紫边框 #5a2d8a、暗部 #8a56d8（橙不变）。
+- 涉及：`app/globals.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 02:13:00｜移除技能充能满的呼吸灯辉光提示
+
+- 删除充能满时的呼吸灯辉光（`.skill-charge-full` 及 tier2/tier3 的 `--charge-glow*` 变量、`skill-charge-breathe` keyframes、空格淡染 `.charge-empty` 背景/边框）；橙、绿、紫三层辉光全部移除。
+- 满充状态改为仅靠 10 格圆豆全亮表示（填充橙/绿本态保留）；`skill-charge-full` class 仍在 Game.tsx 输出但无样式效果。
+- 涉及：`app/globals.css`、`tests/rendered-html.test.mjs`（呼吸灯断言改 doesNotMatch）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 02:06:00｜技能条防拉伸、豆子半径4改3px、血条改中点居中
+
+- 技能条"被往上拉伸"排查：744 行 `transform: perspective(700px) rotateX(14deg)` 属于 `.mini-map`（选地图页小地图），与战场 HUD 无关；战场 HUD 无 scale/perspective。保险修复：圆豆加 `flex: 0 0 auto`，杜绝 flex 容器对其宽度/高度的任何压缩或拉伸，保持正圆。
+- 圆豆半径由 4px 改为 3px（直径 8px→6px）；等级标与技能条右端间距保持 4px 不变（`.unit-level` left 维持 `calc(50% + 53.5px)`）。
+- 血条（`.friendly-hp`）由旧的左对齐（left:10%/right:28%）改为与技能条同构造：以格子中点为起点左右各延伸 45% 单格长度（`left: calc(50% - 49.5px); width: 99px; right: auto`），并加 `box-sizing: border-box` 保证总宽精确 99px。
+- 涉及：`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`（豆子尺寸/等级标断言同步）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。按约定未调用浏览器，圆豆是否仍"拉伸"及整体布局由用户手动启动游戏验收；若仍非正圆请截图描述。
+
+### 01:58:16｜技能条布局规范：中点居中、限长、等级标右移、豆子缩至8px
+
+- 技能条以该格子中点为起点，左右各延伸 45% 单格长度（容器 99px，`left: 50% + translateX(-50%)` 居中于格子中点）。
+- 圆豆由 10px 缩小为 8px（半径 4px），10 个豆 + 2px 间距恰好贴合限长。
+- 等级标（`.unit-level`）由格子右下角移至技能条右端外侧 4px 处（`left: calc(50% + 53.5px)`），垂直与条中心对齐（bottom -14px）。
+- 涉及：`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`（两处断言同步）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，布局由用户手动启动游戏验收。
+
+### 01:43:01｜技能条由方块改为圆豆
+
+- 技能条格子由 6×6 圆角方块改为 10px 圆形豆（border-radius 50%），填充由线性渐变改为径向渐变（立体圆豆感），边框 2px 深色保留；10 个圆豆一排（gap 2px）。
+- 层色逻辑不变：第 1 层橙、第 2 层绿覆盖、第 3 层紫预留；充能/回落/满充呼吸灯（按层变色）均保留。
+- 涉及：`app/globals.css`、`tests/rendered-html.test.mjs`（尺寸断言同步）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，技能豆观感由用户手动启动游戏验收。
+
+### 01:28:02｜soyo攻击动画叠加技能绿色辉光
+
+- 攻击帧动画（soyo-left-strike）优先级高于辉光动画，导致技能开启期间攻击时辉光被覆盖。修复：攻击 keyframes 每帧加 `filter: var(--attack-glow, none)`；左/右向攻击规则在 `unit-skill-active` 时注入 `--attack-glow`（淡绿辉光 + 轻微提亮），纯攻击（未开技能）保持无辉光。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，攻击+技能辉光叠加由用户手动启动游戏验收。
+
+### 01:24:29｜技能条绿层条件修复、边框加深、满充辉光按层变色
+
+- 修复 soyo 显示绿格：tier2（绿层）只在 `maxCharges >= 2` 时出现（`hasTier2` 判断），soyo（1 层）永远只显示橙层。
+- 充能格子边框加深：橙 `#b85012`、绿 `#4f9e35`、紫（预留）`#7a3fb8`（原为半透明浅色看不清）。
+- 满充呼吸灯辉光按满层数变色：1 层橙、2 层绿、3 层紫——`skill-charge-full-tierN` class + CSS 变量（`--charge-glow*`）驱动辉光与空格点亮色。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，技能条观感由用户手动启动游戏验收。
+
+### 01:21:04｜技能条第二层改绿色、格子外框加粗
+
+- 技能条第 2 层由黄色改为绿色（绿色渐变 `#eaffcf→#9fe870→#57a83a` + 绿光，与橙色第 1 层区分明显）；预留第 3 层紫色样式（`charge-tier3`，暂未有单位使用）。
+- 充能格子 5×5 → 6×6，边框 1px → 2px（外圈框加粗 1px，内部保留 2px 填充）。
+- 涉及：`app/globals.css`、`tests/rendered-html.test.mjs`（格子尺寸断言同步）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，技能条观感由用户手动启动游戏验收。
+
+### 01:16:58｜受击动画去除染红（全单位）
+
+- `.unit-hit` 的受击 keyframes 移除父级 filter 染红（brightness 2.6 + 红色 drop-shadow），仅保留左右抖动（translateX ±4%）；白红冲击波（`::before` + `friendly-hit-impact`）保留。
+- 目的：父级 filter 会把整层立绘（含技能辉光等子元素效果）染红 220ms，去掉后受击不再覆盖辉光，所有单位通用。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，受击反馈由用户手动启动游戏验收。
+
+### 01:13:39｜技能条改10格单条、第二层黄色覆盖（DNF血条式）
+
+- 修正上一版"20 格"方案：技能条固定 10 格一条，time 型多层充能改为**叠加覆盖**（类似 DNF BOSS 血条）——tier1 橙色（第 1 次充能进度），tier2 黄色（第 2 次充能进度）从头部覆盖在橙色上；满 2 次时整条为黄。
+- 开启时消耗最新充好的一层（黄优先）：磁暴满 2 次开启 → 黄条 10 格自然回落到 0、露出下层橙色（剩余 1 次）；只剩 1 次时开启 → 橙条 10→0 回落。
+- 满充呼吸灯判定：time 型按 `skillCharges >= maxCharges`（soyo 1 次、磁暴 2 次），attack 型按原进度。
+- 涉及：`app/Game.tsx`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，技能条展示由用户手动启动游戏验收。
+
+### 01:11:38｜技能槽改为一空输式10格条（多段储存黄色展示）
+
+- soyo 与磁暴线圈的技能槽由"充能豆"改为一空输式 10 格/次技能条：soyo 每储存一次 10 格（maxCharges 由 2 调整为 1），磁暴每次 10 格、可存 2 次共 20 格（`segmentsPerCharge = 10`）。
+- 充能随时间逐格增加（chargeTimer 进度 ×10，已储存次数满格）；开启时本次按剩余时间回落（10 格→0），已储存的额外次数保持满格（磁暴剩 1 次时后 10 格保持）。
+- 多段储存用颜色区分：第 2 次充能以黄色展示（`.charge-tier2`：黄色渐变填充 + 黄边框），第 1 次保持橙色；满充呼吸灯（skill-charge-full）对 10/10 与 20/20 均生效。
+- 涉及：`app/Game.tsx`、`Friend Units data/index.ts`（soyo maxCharges 1）、`app/globals.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，技能条展示由用户手动启动游戏验收。
+
+### 00:59:05｜soyo新增主动技能"RiNG红茶"
+
+- soyo 新增技能【RiNG红茶】（图标 `Art Materials/skills/soyo_blacktea.png`）：time 充能型，20s 充能/次，最多 2 豆（初始满 2，充能豆样式复用磁暴线圈）；开启后消耗 1 豆，每 0.5 秒回复自身 20 HP、持续 8 秒（共约 320 HP），开启时身体泛淡绿色呼吸辉光（`soyo-skill-breathe` 1.4s 循环，攻击动画优先覆盖）。
+- 实现：`UNIT_DATA.soyo.skill` 新增数据（duration/healInterval/healAmount/maxCharges/chargeInterval）；Unit 新增 `skillHealClock` 字段，tick 中开启期间按间隔结算回复（与自然回血叠加、上限 maxHp）；activateSkill time 分支对 soyo 特判（无需选敌直接开启，设置倒计时与技能名浮现）；trait 文案补充技能说明。
+- 涉及：`Friend Units data/index.ts`、`app/Game.tsx`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；素材为已存在文件（soyo_blacktea.png）。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，技能效果由用户手动启动游戏验收。
+
+### 00:29:34｜soyo右视图攻击动画（镜像左攻击）
+
+- 新增 `.unit-melee[data-facing="right"].unit-melee-firing .soyo-sprite` 规则：复用 `soyo-left-strike` 帧动画（同样拉大渲染盒、固定 187px 尺寸、脚踩格底），通过 `transform: scaleX(-1)` 水平镜像实现右向攻击立绘。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，右向攻击动画由用户手动启动游戏验收。
+
+### 00:25:06｜soyo攻击立绘完整显示（拉大渲染盒+固定尺寸）
+
+- 按用户要求不迁就框：攻击时 `.soyo-sprite` 渲染盒拉大（left/right -5%、top -70px、bottom -20px，约 99×180px）容纳完整立绘；背景改用固定像素 `auto 187px`（不受盒大小影响），人物与平时立绘等高（约 116px）、脚踩格底（position center 5px），溢出格子不裁剪正常显示。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，攻击立绘观感由用户手动启动游戏验收。
+
+### 00:23:17｜soyo攻击立绘宽度对齐（消除左右超框）
+
+- 根因：auto 160% 时整图宽约 93.5px，超过平时立绘宽度 58.5px（帧图人物占宽 69%，与平时精灵帧占满 100% 比例不同），人物横向变宽造成左右超框。
+- 修复：background-size 调为 `auto 145%`（人物宽约 59px 对齐平时、高约 105px 略矮 10%），position 按新高度重算为 `center -15px`（脚踩格底）。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，攻击立绘观感由用户手动启动游戏验收。
+
+### 00:21:46｜soyo攻击立绘站位对齐（不超框）
+
+- 说明：渲染盒不裁剪背景图，拉大盒子不影响立绘显示；超框来自人物位置偏移（center 55% 使头部顶出格子）。
+- 修复：攻击 keyframes 中 `background-position` 改为 `center -37px`（按帧图人物占比 19.2%~82.6% 反推），使人物脚踩格底、头部与平时立绘对齐，`auto 160%` 保持人物等大。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，攻击立绘站位由用户手动启动游戏验收。
+
+### 00:19:25｜soyo攻击立绘放大至与平时等大
+
+- 根因：攻击帧图人物内容仅占画布约 62% 高度（上下 38% 透明留白），按 `auto 100%` 缩放后人物主体约 72px，明显小于平时立绘（约 117px）。
+- 修复：keyframes 中 `background-size` 调为 `auto 160%`（整图高约 187px，人物主体约 116px，与平时立绘等大）；position 保持 `center 55%`。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，攻击立绘观感由用户手动启动游戏验收。
+
+### 00:17:22｜修复soyo攻击立绘被横向拉伸（keyframes覆盖inline尺寸）
+
+- 根因：soyo 立绘的 `directionalTachieStyle` 返回 inline `backgroundSize: 400% 100%`（4 帧精灵图专用），inline 优先级高于 CSS 类规则，导致攻击帧图（单张）被横向放大 4 倍拉伸并溢出渲染盒。
+- 修复：`background-size: auto 100%` 与 `background-position: center 55%` 移入 `soyo-left-strike` 的每个关键帧（CSS 动画属性优先级高于 inline 样式），攻击期间立绘高度对齐盒子、宽度按图比例、不再拉伸溢出。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，攻击立绘观感由用户手动启动游戏验收。
+
+### 00:14:22｜修复soyo左视图攻击立绘超框
+
+- 攻击帧图（887×1774 瘦高全身图）原用 `background-size: contain`，在单位立绘盒子（一地图格大小，不裁剪内容）内完整缩放后立绘过小且视觉偏位，像超出格子；改为 `auto 100%`（高度对齐盒子 100%，宽度按图比例 1:2 居中，不横向溢出）+ `background-position: center 55%`（主体略偏上，贴合站位）。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，攻击立绘观感由用户手动启动游戏验收。
+
+### 00:10:12｜新增帧图拼GIF工具并生成soyo攻击GIF素材
+
+- 新增无依赖 Node 工具 `便利小工具/帧图拼GIF.mjs`：PNG 解码（8bit RGB/RGBA/调色板/灰度）+ GIF89a 编码（256 色全局调色板、透明索引、每帧独立延迟、LZW 压缩、循环播放）。
+- 用 soyo_fight_fixed_01~04.png（887×1774）生成 `Art Materials/Friend Units/soyo/Soyo_fight_attack.gif`：4 帧循环，帧延迟 0.2/0.2/0.1/0.1s（已解析验证），供后续 soyo 攻击动画调用（当前 CSS 帧动画实现暂不替换）。
+- 涉及：`便利小工具/帧图拼GIF.mjs`、`Art Materials/Friend Units/soyo/Soyo_fight_attack.gif`（新素材）、`Change_Log.md`。
+- 验证：工具运行并成功解析验证 GIF 帧结构与延迟；新增独立工具与素材，不影响构建与测试。
+
+### 00:07:48｜soyo 左视图攻击帧动画
+
+- soyo 左视图（data-facing="left"）攻击动画改用 `soyo_fight_fixed_01~04.png` 四帧立绘切换（替代原通用 melee 突进动画）：`soyo-left-strike` 600ms 硬切帧——帧1/帧2 各停留 0.2s（0~33.3%、33.3~66.7%），帧3→帧4 各停留 0.1s（66.7~83.3%、83.3~100%），结束后回正常立绘；期间背景图 contain 居中覆盖。
+- 实现：4 帧图 `?url` import 注入战斗容器 CSS 变量 `--soyo-fight-1~4`；`friend-units.css` 新增 `.unit-melee[data-facing="left"].unit-melee-firing .soyo-sprite` 规则（更具体选择器覆盖通用突进动画），冲击特效（::after）保留。
+- 涉及：`app/Game.tsx`、`Art Materials/Friend Units/friend-units.css`、`Change_Log.md`；素材为已存在文件（soyo_fight_fixed 系列），未新增或移动。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，攻击动画由用户手动启动游戏验收。
+
 ## 2026-08-20
+
+### 23:52:05｜新增素材路径追踪工具
+
+- 新增自包含 Node 工具 `便利小工具/素材路径追踪.mjs`，实现素材引用自动追踪：
+  - `scan`：扫描 app / Friend Units data / Enemy data / map / desktop / Art Materials / Sound Materials / tests 下代码对 Art/Sound Materials 的引用，按素材列出引用位置（文件:行 + 原文）。
+  - `check`：校验所有引用路径对应素材是否存在，报告失效引用（可用于"挪完素材自查断引用"）。
+  - `move 旧路径 新路径`：移动素材文件并自动更新项目内全部引用（保留 ../ 前缀与 ?url 后缀），报告改动文件与处数。
+  - 支持相对前缀解析、双扩展名（如 sugar_pix.png.png）、自动跳过 node_modules/dist/release/.git 等。
+- 验证：工具 `check` 对当前项目 45 个被引用素材全部有效（顺带验证了上一步素材收纳后的引用完整性）；`scan` 输出正常。新增独立工具文件，不影响构建与测试。
+- 涉及：`便利小工具/素材路径追踪.mjs`、`Change_Log.md`。
+
+### 23:50:18｜Friend Units 素材按角色收纳分类
+
+- `Art Materials/Friend Units/` 按角色建立子文件夹收纳素材：
+  - `soyo/`：soyo.png、soyo sprite.png、Soyo_fight_sprite_sample.png、Soyo_fight01~04.png、soyo_fight_fixed_01~04.png
+  - `tower/`：magnetic storm coil.png（磁暴线圈）
+  - `elf/`：elf.png、elf_left/right/back_view.png（精灵奶妈四视图）
+  - `korea_army/`：ks_front/back/right/left.png（一空输四视图）
+  - `anon/`：anon_sugar_laugh.png（爱音糖笑）
+  - 样式文件 friend-units.css 保留在根目录。
+- 引用修正：`Friend Units data/index.ts` 10 处 `?url` import 路径、`app/Game.tsx` 1 处（anon_sugar_laugh）同步改为子目录路径；friend-units.css 无直接图片路径（走 CSS 变量），测试断言 2 处路径同步更新。
+- 涉及：`Art Materials/Friend Units/`（移动素材，无新增删除）、`Friend Units data/index.ts`、`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过（校验全部资源路径有效）；`git diff --check` 通过。按约定未调用浏览器，游戏内立绘由用户手动启动验收。
+
+### 23:32:35｜切分Soyo战斗精灵图为4帧素材
+
+- 将 `Art Materials/Friend Units/Soyo_fight_sprite_sample.png`（2050×767）按 4 等分（每帧 512×767）切分为 `Soyo_fight01.png` ~ `Soyo_fight04.png`（同目录），其中第一帧做了水平左右翻转后保存。
+- 素材：新增 `Art Materials/Friend Units/Soyo_fight01~04.png`（已确认 4 帧均有内容）；当前无代码引用，供后续战斗动画使用。
+- 涉及：`Change_Log.md`；素材操作（系统绘图生成），无代码改动，未跑构建验证。
+
+### 21:30:07｜商店娘头顶新增对话框气泡
+
+- 商店娘立绘外包一层 `.shop-hime-wrap`（承接原绝对定位），立绘上方新增 `.shop-bubble` 对话框：圆角本体（12px 圆角、深色底、边框、投影），`::after` 绘制下方尖角（三角形）指向商店娘头顶，预设文本"要买点什么嘛？"。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，气泡外观由用户手动启动游戏验收。
+
+### 21:19:44｜摇杆标签改"拖拽移图"、单位详情新增信息描述框
+
+- 右上角地图摇杆标签由"MAP"改为"拖拽移图"。
+- 战场单位详情面板（已部署）在升级/撤退按钮上方新增 `.inspector-info` 单位信息描述框：显示 `UNIT_DATA[kind].trait` 特性文案（含换行支持），面板 grid 由 4 行扩展为 5 行（info 占第 4 行、actions 移至第 5 行）。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，界面由用户手动启动游戏验收。
+
+### 21:13:57｜商店金币图标改用专用类
+
+- 金币图标不再复用 `i.currency-coin`（其 `background` 简写含 `var(--art-ui-coin)`，商店页无该变量时声明失效），改为专用类 `.shop-item-coin`：独立 background 长属性 + 内联背景图，15×15 带金色光晕。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，图标显示由用户手动启动游戏验收。
+
+### 21:12:42｜修复商店金币图标不显示
+
+- 商店商品价格的金币 icon 原依赖 CSS 变量 `--art-ui-coin`，该变量只注入在战斗界面容器，商店页取不到导致图标缺失；改为 icon 上直接 inline `backgroundImage: url(coinArtUrl)`，不再依赖战斗容器变量。
+- 涉及：`app/Game.tsx`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，图标显示由用户手动启动游戏验收。
+
+### 21:11:22｜商品价格改为金币显示
+
+- 商店商品"猿石"价格由"道具 · 未定价"改为"100 金币"：左侧复用现有金币 icon（`i.currency-coin`，素材 `Art Materials/ui/coin.png`，`--art-ui-coin` 已注入），`.shop-item-cost` 改为 flex 排列（icon + 文字 5px 间距）。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，视觉效果由用户手动启动游戏验收。
+
+### 21:07:53｜商店商品网格与首个商品"猿石"
+
+- 商店主框内容由占位按钮改为商品网格 `.shop-grid`（一行 5 列，内容宽约 860px，每格约 157px 正方形）：商品框 `.shop-item` 为 `aspect-ratio: 1/1` 正方形，内含素材图（62% 区域）+ 名称 + 价格标签，虚线边框悬停荧光绿高亮；`.shop-frame` 覆盖为 block 布局容纳网格。
+- 首个商品"猿石"（素材 `Art Materials/ui/monkey_stone.png`），标注"道具 · 未定价"。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；素材为已存在文件，未新增或移动。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，商品框观感由用户手动启动游戏验收。
+
+### 21:03:28｜去掉商店娘框的背景与边框
+
+- `.shop-hime` 移除边框、圆角、暗色背景底与投影，背景改为 `transparent center / contain no-repeat`（仅保留立绘本身，动画不变）。
+- 涉及：`app/globals.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，视觉效果由用户手动启动游戏验收。
+
+### 21:00:50｜商店主框与分割线对齐、商店娘独立成框
+
+- 商店主框 `.shop-layout` 宽度收窄为 min(980px, 100%) 并居中，左右端点与上方 header 分割线对齐；容器 `.hub-placeholder-wide` 加宽至 min(1360px, 100%) 为右侧留位。
+- 商店娘移出主框：`.shop-hime` 独立成框（保留边框/阴影），绝对定位在主框右侧 24px 外、垂直居中（left: calc(100% + 24px) / top 50% / translateY(-50%)）；主框不再为看板娘预留 padding。
+- 涉及：`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，布局由用户手动启动游戏验收。
+
+### 20:59:20｜商店看板娘改为SH-03/04两帧循环
+
+- 看板娘动画由 5 帧双向循环改为两帧规则循环：`@keyframes shop-hime-frames` 以 4s 为一轮，0–75% 播放 SH-03（3s），75–100% 播放 SH-04（1s），循环往复；动画时长 1.8s → 4s（steps(1, end)）。
+- 涉及：`app/globals.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，看板娘动画由用户手动启动游戏验收。
+
+### 20:56:55｜商店页布局细化：内容下移、高度缩减、看板娘独立定位
+
+- 内容板块上移量 -100px 调整为 -50px（下调 50px）；主框高度 840px → 790px（底部减少 50px）。
+- 看板娘改为独立容器：`.shop-hime` 绝对定位（right: 0 / top: 50% / translateY(-50%)）在商店区域右侧垂直居中，不再参与主框宽度计算；主框 `.shop-frame` 恢复满宽（width 100%），右侧 padding-right: 330px 为看板娘留位。
+- 涉及：`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，布局由用户手动启动游戏验收。
+
+### 20:54:25｜商店页调整：看板娘缩小、主框恢复原宽
+
+- 看板娘 `.shop-hime` 由 480×480 缩小为 300×300（原尺寸过大）。
+- 商店容器新增 `.hub-placeholder-wide`（min(1200px, 100%)）：主框宽度从被看板娘挤占后的约 376px 恢复为约 876px（内容约 816px，与角色页原宽基本一致），高度 840px 保持。
+- 涉及：`app/globals.css`、`app/Game.tsx`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，布局由用户手动启动游戏验收。
+
+### 20:50:58｜商店看板娘素材更换为SH01~SH05
+
+- 看板娘 5 帧素材由 `shop hime01~05.png` 更换为 `Art Materials/Other Units/SH01~SH05.png`（import 与 CSS 变量注入同步，动画帧序不变）。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；素材为已存在文件，未新增或移动。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，看板娘外观由用户手动启动游戏验收。
+
+### 20:49:53｜修复商店大框横向滚动（改为仅上下滚动）
+
+- 商店大框 `.shop-frame` 因 flex 子项默认 `min-width: auto` 被 grid 内容撑宽，配合 overflow-y 触发横向滚动条；修复：增加 `min-width: 0` 允许收缩、显式 `overflow-x: hidden`，仅保留上下滚动。
+- 涉及：`app/globals.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，滚动方向由用户手动启动游戏验收。
+
+### 20:48:03｜商店页内容板块上移100px并支持下拉滚动
+
+- 商店页 `.shop-layout` 整体上移 100px（margin-top: -100px）；主板块 `.shop-frame` 由 min-height 改为固定 height 840px + `overflow-y: auto`，内容超出时可下拉滚动（含细滚动条样式：8px 半透明滑块）。
+- 涉及：`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，布局与滚动由用户手动启动游戏验收。
+
+### 20:43:16｜商店占位页：主板块加高2倍并加入看板娘动态立绘
+
+- 商店占位页布局改为左右分栏（`.shop-layout`）：主板块 `.shop-frame` 高度约为角色页大框的 2 倍（min-height 840px，含 3 个空按钮）；右侧新增看板娘动态立绘 `.shop-hime`（480×480 面板，读取 `Art Materials/Other Units/shop hime01~05.png`）。
+- 看板娘动画：1→2→3→4→5→4→3→2→1 双向循环（`@keyframes shop-hime-frames`，steps 硬切），每秒 5 帧（每帧 0.2s，一轮 1.8s）；5 帧背景通过 `--shop-hime-1~5` CSS 变量注入。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；素材为已存在文件（Art Materials/Other Units），未新增或移动。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，看板娘动画与布局由用户手动启动游戏验收。
+
+### 18:57:04｜新增行动中心（新游戏入口：战斗/商店/角色）
+
+- 主菜单"新游戏"不再直达选地图，改为进入"行动中心"（`hub` 界面，新增 `Screen` 值）：三个板块【战斗】【商店】【角色】，数据驱动于 `HUB_SECTIONS`（后续追加板块只需加一项）。
+- 点【战斗】→ 跳转现有选地图页（levels）；【商店】【角色】→ 各自占位页：大框（`.hub-placeholder-frame`，类似战场面板的深色底+边框）内含 3 个空按钮（`hub-empty-slot`，disabled，编号+待定功能标签），占位页可返回行动中心。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过；`git diff --check` 通过。按约定未调用浏览器，界面流转由用户手动启动游戏验收。
 
 ### 16:50:21｜死亡特效时长调整为0.5s
 

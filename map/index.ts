@@ -1,5 +1,6 @@
 import { OP_01_CONFIG } from "./op-01";
 import { OP_02_CONFIG } from "./op-02";
+import { OP_03_CONFIG } from "./op-03";
 import type { Level, MapConfig, MapPoint } from "./types";
 
 const tileKey = ([x, y]: readonly [number, number]) => `${x},${y}`;
@@ -27,11 +28,26 @@ function validateMap(config: MapConfig) {
   config.seaTiles.forEach((point, index) =>
     assertMapPoint(point, `${config.code}.seaTiles[${index}]`, config.cols, config.rows),
   );
+  config.redGates.forEach((point, index) =>
+    assertMapPoint(point, `${config.code}.redGates[${index}]`, config.cols, config.rows),
+  );
+  config.blueGates.forEach((point, index) =>
+    assertMapPoint(point, `${config.code}.blueGates[${index}]`, config.cols, config.rows),
+  );
   const highTileKeys = new Set(config.highTiles.map(tileKey));
   const overlappingTerrain = config.seaTiles.find((point) => highTileKeys.has(tileKey(point)));
   if (overlappingTerrain) {
     throw new Error(
       `${config.code} 的高台与海面不能重叠，收到 (${overlappingTerrain[0]}, ${overlappingTerrain[1]})`,
+    );
+  }
+  const blockedKeys = new Set([...config.highTiles.map(tileKey), ...config.seaTiles.map(tileKey)]);
+  const gateOnBlocked = [...config.redGates, ...config.blueGates].find((point) =>
+    blockedKeys.has(tileKey(point)),
+  );
+  if (gateOnBlocked) {
+    throw new Error(
+      `${config.code} 的红门/蓝门不能放在高台或海面上，收到 (${gateOnBlocked[0]}, ${gateOnBlocked[1]})`,
     );
   }
   config.waves.forEach((wave, waveIndex) => {
@@ -77,15 +93,17 @@ function validateMap(config: MapConfig) {
 
 function prepareMap(config: MapConfig): Level {
   validateMap(config);
-  const { highTiles, seaTiles, ...level } = config;
+  const { highTiles, seaTiles, redGates, blueGates, ...level } = config;
   return {
     ...level,
     enemyCount: level.waves.reduce((total, wave) => total + wave.spawns.length, 0),
     high: new Set(highTiles.map(tileKey)),
     sea: new Set(seaTiles.map(tileKey)),
+    red: new Set(redGates.map(tileKey)),
+    blue: new Set(blueGates.map(tileKey)),
   };
 }
 
-export const LEVELS: Level[] = [OP_01_CONFIG, OP_02_CONFIG].map(prepareMap);
+export const LEVELS: Level[] = [OP_01_CONFIG, OP_02_CONFIG, OP_03_CONFIG].map(prepareMap);
 
 export type { Level } from "./types";

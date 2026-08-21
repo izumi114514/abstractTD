@@ -26,6 +26,12 @@
 - `skills/`：我方单位技能图标。
   - `lightening.png`：磁暴线圈“闪电风暴”图标。
   - `diangun.png`：一空输“电棍过载”图标。
+  - `healing_defence.png`：精灵奶妈“坚毅祝福”图标。
+- `ui/`：界面图标。
+  - `coin.png`：部署费用金币图标。
+  - `monkey_stone.png`：商店“猿石”图标。
+  - `wand.png`：单位技能条前置的法杖图标（10px）。
+  - `Red_Crossing.png`：单位血条前置的红十字图标（10px）。
 
 ## 后续约定
 
@@ -38,3 +44,4 @@
 
 - `effects/`：战斗投射物、命中特效与持续场地特效；样式和对应图片必须保存在同一分类中。
   - `paocai.png`：一空输远程普通攻击的泡菜投射物。
+  - `buduiguo.png`、`wallet.png`：一空输远程普通攻击投掷物的循环变体（泡菜 → 部队锅 → 钱包）。

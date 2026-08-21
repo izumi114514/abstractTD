@@ -15,13 +15,21 @@ export const OP_02_CONFIG = {
     [9, 2], [10, 2], [2, 1], [6, 0], [10, 0],
   ],
   seaTiles: [],
+  // 红门（敌人出生入口）：(0,5)
+  redGates: [
+    [0, 5],
+  ],
+  // 蓝门（终点）：(11,4)
+  blueGates: [
+    [11, 4],
+  ],
   waves: [
     {
       name: "第一波",
       breakAfter: 2.6,
       routes: [
         {
-          id: "main",
+          id: "route1",
           path: [
             [0, 5], [1, 5], [2, 5], [3, 5], [4, 5], [4, 4], [4, 3],
             [4, 2], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1], [8, 2],
@@ -30,10 +38,10 @@ export const OP_02_CONFIG = {
         },
       ],
       spawns: [
-        { at: 0.35, enemy: "cowcome", route: "main" },
-        { at: 1.75, enemy: "dingdong", route: "main" },
-        { at: 3.20, enemy: "cowcome", route: "main" },
-        { at: 4.75, enemy: "viola", route: "main" },
+        { at: 0.35, enemy: "cowcome", route: "route1" },
+        { at: 1.75, enemy: "dingdong", route: "route1" },
+        { at: 3.20, enemy: "cowcome", route: "route1" },
+        { at: 4.75, enemy: "viola", route: "route1" },
       ],
     },
     {
@@ -41,7 +49,7 @@ export const OP_02_CONFIG = {
       breakAfter: 3.0,
       routes: [
         {
-          id: "main",
+          id: "route2",
           path: [
             [0, 5], [1, 5], [2, 5], [3, 5], [3, 4], [4, 4], [5, 4],
             [6, 4], [7, 4], [8, 4], [9, 4], [10, 4], [11, 4],
@@ -49,10 +57,10 @@ export const OP_02_CONFIG = {
         },
       ],
       spawns: [
-        { at: 0.35, enemy: "dingdong", route: "main" },
-        { at: 1.90, enemy: "shuodedaoli", route: "main" },
-        { at: 3.55, enemy: "cowcome", route: "main" },
-        { at: 5.20, enemy: "viola", route: "main" },
+        { at: 0.35, enemy: "dingdong", route: "route2" },
+        { at: 1.90, enemy: "shuodedaoli", route: "route2" },
+        { at: 3.55, enemy: "cowcome", route: "route2" },
+        { at: 5.20, enemy: "viola", route: "route2" },
       ],
     },
     {
@@ -60,7 +68,7 @@ export const OP_02_CONFIG = {
       breakAfter: 0,
       routes: [
         {
-          id: "main",
+          id: "route3",
           path: [
             [0, 5], [0, 4], [0, 3], [0, 2], [1, 2], [2, 2], [3, 2],
             [4, 2], [5, 2], [5, 3], [5, 4], [6, 4], [7, 4], [8, 4],
@@ -69,10 +77,10 @@ export const OP_02_CONFIG = {
         },
       ],
       spawns: [
-        { at: 0.35, enemy: "dagou", route: "main" },
-        { at: 1.90, enemy: "dingdong", route: "main" },
-        { at: 3.55, enemy: "shuodedaoli", route: "main" },
-        { at: 5.30, enemy: "viola", route: "main" },
+        { at: 0.35, enemy: "dagou", route: "route3" },
+        { at: 1.90, enemy: "dingdong", route: "route3" },
+        { at: 3.55, enemy: "shuodedaoli", route: "route3" },
+        { at: 5.30, enemy: "viola", route: "route3" },
       ],
     },
   ],

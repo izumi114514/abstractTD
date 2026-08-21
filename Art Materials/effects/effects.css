@@ -61,6 +61,9 @@
 }
 .attack-effect-layer-back .paocai-projectile { opacity: .72; }
 .attack-effect-layer-front .paocai-projectile { opacity: .96; }
+/* 一空输投掷物循环更替：泡菜 → 部队锅 → 钱包；仅替换贴图，尺寸/旋转/抛物线全部继承 */
+.paocai-projectile-buduiguo { background-image: var(--art-effect-buduiguo); }
+.paocai-projectile-wallet { background-image: var(--art-effect-wallet); }
 
 .damage-number {
   position: absolute;

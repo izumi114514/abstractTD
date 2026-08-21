@@ -3,19 +3,21 @@ import type {
   UnitCombatStats,
   UnitKind,
 } from "./types";
-import towerPortraitUrl from "../Art Materials/Friend Units/magnetic storm coil.png?url";
-import soyoPortraitUrl from "../Art Materials/Friend Units/soyo.png?url";
-import soyoDirectionSpriteUrl from "../Art Materials/Friend Units/soyo sprite.png?url";
-import elfPortraitUrl from "../Art Materials/Friend Units/elf.png?url";
-import elfLeftViewUrl from "../Art Materials/Friend Units/elf_left_view.png?url";
-import elfRightViewUrl from "../Art Materials/Friend Units/elf_right_view.png?url";
-import elfBackViewUrl from "../Art Materials/Friend Units/elf_back_view.png?url";
-import koreaArmyFrontUrl from "../Art Materials/Friend Units/ks_front.png?url";
-import koreaArmyBackUrl from "../Art Materials/Friend Units/ks_back.png?url";
-import koreaArmyLeftUrl from "../Art Materials/Friend Units/ks_left.png?url";
-import koreaArmyRightUrl from "../Art Materials/Friend Units/ks_right.png?url";
+import towerPortraitUrl from "../Art Materials/Friend Units/tower/magnetic storm coil.png?url";
+import soyoPortraitUrl from "../Art Materials/Friend Units/soyo/soyo.png?url";
+import soyoDirectionSpriteUrl from "../Art Materials/Friend Units/soyo/soyo sprite.png?url";
+import elfPortraitUrl from "../Art Materials/Friend Units/elf/elf.png?url";
+import elfLeftViewUrl from "../Art Materials/Friend Units/elf/elf_left_view.png?url";
+import elfRightViewUrl from "../Art Materials/Friend Units/elf/elf_right_view.png?url";
+import elfBackViewUrl from "../Art Materials/Friend Units/elf/elf_back_view.png?url";
+import koreaArmyFrontUrl from "../Art Materials/Friend Units/korea_army/ks_front.png?url";
+import koreaArmyBackUrl from "../Art Materials/Friend Units/korea_army/ks_back.png?url";
+import koreaArmyLeftUrl from "../Art Materials/Friend Units/korea_army/ks_left.png?url";
+import koreaArmyRightUrl from "../Art Materials/Friend Units/korea_army/ks_right.png?url";
 import towerSkillIconUrl from "../Art Materials/skills/lightening.png?url";
 import koreaArmySkillIconUrl from "../Art Materials/skills/diangun.png?url";
+import soyoBlackteaIconUrl from "../Art Materials/skills/soyo_blacktea.png?url";
+import healingDefenceIconUrl from "../Art Materials/skills/healing_defence.png?url";
 import { TOWER_LEVEL_STATS } from "./tower";
 import { SOYO_LEVEL_STATS } from "./soyo";
 import { KOREA_ARMY_LEVEL_STATS } from "./korea_army";
@@ -87,8 +89,20 @@ export const UNIT_DATA = {
     tachie_left: soyoDirectionSpriteUrl,
     tachie_right: soyoDirectionSpriteUrl,
     tachie_back: soyoDirectionSpriteUrl,
-    trait: "低地阻挡单位，攻击自身脚下与部署朝向正前方 1 格；可以拦住多名敌人并持续反击，拥有自然回血，适合长期站场。",
-    skill: null,
+    trait: "低地阻挡单位，攻击自身脚下与部署朝向正前方 1 格；可以拦住多名敌人并持续反击，拥有自然回血，适合长期站场。技能【RiNG红茶】开启后持续回复自身生命。",
+    skill: {
+      name: "RiNG红茶",
+      atk_type: "melee",
+      icon: soyoBlackteaIconUrl,
+      description: "开启后每 0.5 秒回复自身 20 点生命，持续 8 秒（共回复 320 HP）；开启时身体泛起淡绿色呼吸辉光。",
+      duration: 8,
+      healInterval: 0.5,
+      healAmount: 20,
+      maxCharges: 1,
+      initialCharges: 1,
+      chargeMode: "time",
+      chargeInterval: 20,
+    },
   },
   korea_army: {
     name: "一空输",
@@ -130,7 +144,17 @@ export const UNIT_DATA = {
     tachie_right: elfRightViewUrl,
     tachie_back: elfBackViewUrl,
     trait: `治疗单位，不攻击敌人。按形状范围治疗我方单位：发射淡绿色光球，回复等同于 ATK 的生命值；优先治疗当前生命绝对值最低的友方。Lv.3 解锁双重治疗：${ELF_DUAL_HEAL_DESCRIPTION}可部署在高台或低地，并阻挡 1 名敌人。`,
-    skill: null,
+    skill: {
+      name: "坚毅祝福",
+      atk_type: "ranged",
+      icon: healingDefenceIconUrl,
+      description: "自动开启：充能 15 秒后持续 10 秒，期间治疗量翻倍（ATK +100%）；被治疗单位获得【坚毅】，5 秒内防御力 +5。",
+      duration: 10,
+      maxCharges: 1,
+      initialCharges: 0,
+      chargeMode: "time",
+      chargeInterval: 15,
+    },
   },
 } as const satisfies Record<UnitKind, CharacterAreaConfig & Record<string, unknown>>;
 

@@ -35,15 +35,29 @@ import fire02ArtUrl from "../Art Materials/effects/fire02.png?url";
 import fire03ArtUrl from "../Art Materials/effects/fire03.png?url";
 import healingBallArtUrl from "../Art Materials/effects/healing ball.png?url";
 import paocaiArtUrl from "../Art Materials/effects/paocai.png?url";
+import buduiguoArtUrl from "../Art Materials/effects/buduiguo.png?url";
+import walletArtUrl from "../Art Materials/effects/wallet.png?url";
 import lighteningEffectArtUrl from "../Art Materials/effects/lightening_effect_03.png?url";
 import sugarPixArtUrl from "../Art Materials/effects/sugar_pix.png.png?url";
 import missionCompletedArtUrl from "../Art Materials/effects/mission completed.png?url";
 import upgradePromptArtUrl from "../Art Materials/effects/upgrade-prompt.png?url";
+import shopHime1Url from "../Art Materials/Other Units/SH01.png?url";
+import shopHime2Url from "../Art Materials/Other Units/SH02.png?url";
+import shopHime3Url from "../Art Materials/Other Units/SH03.png?url";
+import shopHime4Url from "../Art Materials/Other Units/SH04.png?url";
+import shopHime5Url from "../Art Materials/Other Units/SH05.png?url";
+import monkeyStoneUrl from "../Art Materials/ui/monkey_stone.png?url";
+import wandArtUrl from "../Art Materials/ui/wand.png?url";
+import redCrossingArtUrl from "../Art Materials/ui/Red_Crossing.png?url";
+import soyoFight1Url from "../Art Materials/Friend Units/soyo/soyo_fight_fixed_01.png?url";
+import soyoFight2Url from "../Art Materials/Friend Units/soyo/soyo_fight_fixed_02.png?url";
+import soyoFight3Url from "../Art Materials/Friend Units/soyo/soyo_fight_fixed_03.png?url";
+import soyoFight4Url from "../Art Materials/Friend Units/soyo/soyo_fight_fixed_04.png?url";
 import highTileArtUrl from "../Art Materials/environment/tile-high-metal.png?url";
 import lowTileArtUrl from "../Art Materials/environment/tile-low-concrete.png?url";
 import seaTileArtUrl from "../Art Materials/environment/sea_main.png?url";
 import coinArtUrl from "../Art Materials/ui/coin.png?url";
-import anonSugarLaughArtUrl from "../Art Materials/Friend Units/anon_sugar_laugh.png?url";
+import anonSugarLaughArtUrl from "../Art Materials/Friend Units/anon/anon_sugar_laugh.png?url";
 import anonSugarLaughAudioUrl from "../Sound Materials/爱音唐笑七秒钟.MP3?url";
 import anonSugarCryAudioUrl from "../Sound Materials/爱音唐哭.MP3?url";
 import violaSpawnAudioUrl from "../Sound Materials/Viola语音1.MP3?url";
@@ -52,10 +66,12 @@ import cowComeSpawnAudioUrl from "../Sound Materials/牛来.MP3?url";
 import cowComeDeathAudioUrl from "../Sound Materials/牛来妈妈.MP3?url";
 import dingdongSpawnAudioUrl from "../Sound Materials/叮咚鸡.MP3?url";
 import shuodedaoliSpawnAudioUrl from "../Sound Materials/说的道理1.MP3?url";
+import lanlaoSpawnAudioUrl from "../Sound Materials/中国人能飞.MP3?url";
 import victoryJingleAudioUrl from "../Sound Materials/胜利结算音效.MP3?url";
 import defeatAudioUrl from "../Sound Materials/失败音效.MP3?url";
 import deploymentErrorAudioUrl from "../Sound Materials/错误提示.MP3?url";
 import koreaArmyOverdriveAudioUrl from "../Sound Materials/一秒6棍.MP3?url";
+import coinDropAudioUrl from "../Sound Materials/金币掉落.MP3?url";
 import { ENEMY_BLUEPRINTS, ENEMY_STATS, VIOLA_MOLOTOV, VIOLA_PHASE2, type EnemyKind } from "../Enemy data";
 import {
   ELF_DUAL_HEAL_DESCRIPTION,
@@ -86,7 +102,7 @@ const BGM_TRACKS: Record<string, string> = Object.fromEntries(
   Object.entries(bgmModules).map(([path, url]) => [path.split("/").pop() ?? path, url]),
 );
 
-type Screen = "menu" | "settings" | "audio-settings" | "display-settings" | "levels" | "archive" | "battle";
+type Screen = "menu" | "hub" | "settings" | "audio-settings" | "display-settings" | "levels" | "archive" | "battle";
 type Phase = "ready" | "playing" | "paused" | "victory" | "defeat";
 type Difficulty = "normal" | "strike" | "hopeless";
 const DIFFICULTY_MULTIPLIER: Record<Difficulty, { hp: number; attack: number }> = {
@@ -235,6 +251,7 @@ type KimchiProjectile = {
   remaining: number;
   duration: number;
   damage: number;
+  variant: number;
 };
 
 type EnemyProfile = {
@@ -280,6 +297,10 @@ type Unit = {
   skillActiveTimer: number;
   /** 技能名浮现剩余时间（开启技能时置 3s，头上显示技能名） */
   skillNameTimer: number;
+  /** 持续回复技能：距下一次回复的剩余秒数（RiNG红茶等） */
+  skillHealClock: number;
+  /** 坚毅 buff 剩余秒数（>0 时防御力 +5，由奶妈技能赋予） */
+  defBuffTimer: number;
   /** 最近一次普通攻击的表现类型；只在 shotTimer > 0 时参与样式。 */
   attackVisualMode: "none" | "melee" | "ranged";
   /** 部署朝向（决定使用哪张立绘与范围朝向；null = 无朝向，用正视图立绘） */
@@ -307,6 +328,7 @@ type Battle = {
   cowComeDeathCue: number;
   dingdongSpawnCue: number;
   shuodedaoliSpawnCue: number;
+  lanlaoSpawnCue: number;
   gateBreachCue: number;
   currentWave: number;
   spawnedInWave: number;
@@ -378,6 +400,10 @@ const CANDY_HIT_RADIUS = 0.55;
 const HEAL_PROJECTILE_DURATION = 0.45;
 // 精灵奶妈施法动作时长（射击动画）
 const HEAL_CAST_DURATION = 0.3;
+// 奶妈技能【坚毅祝福】：开启期间治疗量翻倍（ATK +100%）；被治疗单位获得坚毅（防御 +5，持续 5 秒）
+const ELF_SKILL_HEAL_MULTIPLIER = 2;
+const TENACITY_DEF_BONUS = 5;
+const TENACITY_BUFF_DURATION = 5;
 // 敌方防御力：我方对其造成伤害时按 ATK - DEF 结算（下限 8，避免打不动）；受击红字停留时长
 const ENEMY_DEF = 10;
 const DAMAGE_NUMBER_DURATION = 1;
@@ -390,6 +416,9 @@ const applyEnemyDamage = (atk: number, def: number = ENEMY_DEF) =>
 // 我方防御力：敌方对我方造成伤害时同样按 ATK - DEF 结算（下限 8）；数值见 Friend Units data/
 const applyFriendlyDamage = (atk: number, def: number = FRIENDLY_DEF) =>
   Math.max(8, atk - def);
+// 单位有效防御：坚毅 buff 生效期间防御 +5（奶妈技能【坚毅祝福】）
+const unitEffectiveDef = (unit: { def: number; defBuffTimer: number }) =>
+  unit.def + (unit.defBuffTimer > 0 ? TENACITY_DEF_BONUS : 0);
 const AUDIO_SETTINGS_STORAGE_KEY = "border-protocol-audio-settings";
 const DISPLAY_SETTINGS_STORAGE_KEY = "abstract-tower-defence-display-resolution";
 const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
@@ -702,12 +731,20 @@ const BATTLE_ART_STYLE = {
   "--art-effect-fire-03": `url("${fire03ArtUrl}")`,
   "--art-effect-healing-ball": `url("${healingBallArtUrl}")`,
   "--art-effect-paocai": `url("${paocaiArtUrl}")`,
+  "--art-effect-buduiguo": `url("${buduiguoArtUrl}")`,
+  "--art-effect-wallet": `url("${walletArtUrl}")`,
   "--art-effect-lightening": `url("${lighteningEffectArtUrl}")`,
   "--art-effect-sugar-pix": `url("${sugarPixArtUrl}")`,
   "--art-effect-mission-completed": `url("${missionCompletedArtUrl}")`,
   "--art-effect-upgrade-prompt": `url("${upgradePromptArtUrl}")`,
   "--art-friend-anon": `url("${anonSugarLaughArtUrl}")`,
   "--art-ui-coin": `url("${coinArtUrl}")`,
+  "--art-ui-wand": `url("${wandArtUrl}")`,
+  "--art-ui-red-cross": `url("${redCrossingArtUrl}")`,
+  "--soyo-fight-1": `url("${soyoFight1Url}")`,
+  "--soyo-fight-2": `url("${soyoFight2Url}")`,
+  "--soyo-fight-3": `url("${soyoFight3Url}")`,
+  "--soyo-fight-4": `url("${soyoFight4Url}")`,
 } as CSSProperties;
 
 function battleArtStyleFor(rows: number): CSSProperties {
@@ -1013,6 +1050,7 @@ function freshBattle(level: Level): Battle {
     cowComeDeathCue: 0,
     dingdongSpawnCue: 0,
     shuodedaoliSpawnCue: 0,
+    lanlaoSpawnCue: 0,
     gateBreachCue: 0,
     currentWave: 0,
     spawnedInWave: 0,
@@ -1257,19 +1295,6 @@ function MiniMap({ level }: { level: Level }) {
     )),
     [level],
   );
-  const startSet = useMemo(
-    () => new Set(level.waves.flatMap((wave) =>
-      wave.routes.map((route) => keyOf(route.path[0][0], route.path[0][1])),
-    )),
-    [level],
-  );
-  const endSet = useMemo(
-    () => new Set(level.waves.flatMap((wave) => wave.routes.map((route) => {
-      const end = route.path[route.path.length - 1];
-      return keyOf(end[0], end[1]);
-    }))),
-    [level],
-  );
 
   return (
     <div
@@ -1285,8 +1310,8 @@ function MiniMap({ level }: { level: Level }) {
           const y = level.rows - 1 - Math.floor(index / level.cols);
           const key = keyOf(x, y);
           const isSea = level.sea.has(key);
-          const isStart = startSet.has(key);
-          const isEnd = endSet.has(key);
+          const isStart = level.red.has(key);
+          const isEnd = level.blue.has(key);
           return (
             <span
               key={key}
@@ -1297,6 +1322,124 @@ function MiniMap({ level }: { level: Level }) {
         );
       })}
     </div>
+  );
+}
+
+/** 行动中心板块：后续可继续追加（id 唯一即可） */
+const HUB_SECTIONS: ReadonlyArray<{
+  id: "battle" | "shop" | "characters";
+  name: string;
+  en: string;
+  desc: string;
+}> = [
+  { id: "battle", name: "战斗", en: "BATTLE", desc: "选择行动区域，投入战斗" },
+  { id: "shop", name: "商店", en: "SHOP", desc: "开发中" },
+  { id: "characters", name: "角色", en: "CHARACTERS", desc: "开发中" },
+];
+
+/** 行动中心：新游戏入口。战斗直达选地图；商店/角色为占位大框（各含 3 个空按钮）。 */
+function HubScreen({
+  onEnterBattle,
+  onBack,
+}: {
+  onEnterBattle: () => void;
+  onBack: () => void;
+}) {
+  const [view, setView] = useState<"shop" | "characters" | null>(null);
+
+  if (view) {
+    const section = HUB_SECTIONS.find((s) => s.id === view)!;
+    const placeholderSlots = [0, 1, 2].map((index) => (
+      <button key={index} className="hub-empty-slot" disabled>
+        <span className="hub-empty-slot-index">0{index + 1}</span>
+        <span className="hub-empty-slot-copy">
+          <strong>待定功能</strong>
+          <small>COMMING SOON</small>
+        </span>
+      </button>
+    ));
+    return (
+      <main className="hub-screen screen-enter">
+        <header className="hub-header">
+          <button className="back-button" onClick={() => setView(null)} aria-label="返回行动中心">
+            ←
+          </button>
+          <div>
+            <p>OPERATION HUB</p>
+            <h1>{section.name}</h1>
+          </div>
+          <span className="chapter-label">{section.en}</span>
+        </header>
+        <div className="hub-placeholder hub-placeholder-wide">
+          <p className="hub-placeholder-hint">{section.desc} · 板块框架预留</p>
+          {view === "shop" ? (
+            <div className="shop-layout">
+              <div className="hub-placeholder-frame shop-frame">
+                <div className="shop-grid">
+                  <button className="shop-item" type="button" aria-label="商品：猿石">
+                    <i className="shop-item-art" style={{ backgroundImage: `url("${monkeyStoneUrl}")` }} aria-hidden="true" />
+                    <span className="shop-item-name">猿石</span>
+                    <span className="shop-item-cost">
+                      <i
+                        className="shop-item-coin"
+                        style={{ backgroundImage: `url("${coinArtUrl}")` }}
+                        aria-hidden="true"
+                      />100 金币
+                    </span>
+                  </button>
+                </div>
+              </div>
+              <div className="shop-hime-wrap" aria-hidden="true">
+                <div className="shop-bubble">要买点什么嘛？</div>
+                <div
+                  className="shop-hime"
+                  style={{
+                    "--shop-hime-1": `url("${shopHime1Url}")`,
+                    "--shop-hime-2": `url("${shopHime2Url}")`,
+                    "--shop-hime-3": `url("${shopHime3Url}")`,
+                    "--shop-hime-4": `url("${shopHime4Url}")`,
+                    "--shop-hime-5": `url("${shopHime5Url}")`,
+                  } as CSSProperties}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="hub-placeholder-frame">{placeholderSlots}</div>
+          )}
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="hub-screen screen-enter">
+      <header className="hub-header">
+        <button className="back-button" onClick={onBack} aria-label="返回主菜单">
+          ←
+        </button>
+        <div>
+          <p>OPERATION HUB</p>
+          <h1>行动中心</h1>
+        </div>
+        <span className="chapter-label">CHAPTER 01 · 灰港</span>
+      </header>
+      <section className="hub-section-list" aria-label="行动板块">
+        {HUB_SECTIONS.map((section, index) => (
+          <button
+            key={section.id}
+            className="new-game-button"
+            onClick={() => (section.id === "battle" ? onEnterBattle() : setView(section.id))}
+          >
+            <span className="button-index">{String(index + 1).padStart(2, "0")}</span>
+            <span className="button-copy">
+              <strong>{section.name}</strong>
+              <small>{section.en}</small>
+            </span>
+            <span className="button-arrow" aria-hidden="true">→</span>
+          </button>
+        ))}
+      </section>
+    </main>
   );
 }
 
@@ -1809,7 +1952,7 @@ function LevelSelect({
         <span>选择关卡后查看地图与敌军情报</span>
       </footer>
 
-      {previewLevel && selectedEnemyProfile && (
+      {previewLevel && (
         <section
           className="level-preview-overlay"
           role="dialog"
@@ -1857,6 +2000,7 @@ function LevelSelect({
               </button>
 
               {showEnemyIntel ? (
+                selectedEnemyProfile ? (
                 <div className="enemy-intel-panel">
                   <div className="enemy-type-list" aria-label="敌军种类">
                     {previewRoster.map((enemy) => (
@@ -1913,6 +2057,9 @@ function LevelSelect({
                     <p className="blueprint-text">{selectedEnemyProfile.trait}</p>
                   </article>
                 </div>
+                ) : (
+                <p className="level-preview-hint">本关尚未配置任何敌军，无法查看情报。</p>
+                )
               ) : (
                 <p className="level-preview-hint">展开敌军情报，查看本关所有敌人的具体数值与特性。</p>
               )}
@@ -2169,13 +2316,13 @@ function BattleEffectLayer({
         return (
           <span
             key={effectKey}
-            className="paocai-projectile"
+            className={`paocai-projectile${projectile.variant === 1 ? " paocai-projectile-buduiguo" : projectile.variant === 2 ? " paocai-projectile-wallet" : ""}`}
             data-progress={progress.toFixed(3)}
             style={{
               left: `${worldLeftPercent(x, cols)}%`,
               top: `${worldTopPercent(visualY, rows)}%`,
               zIndex: battleEffectLayer(visualY, rows, position),
-              transform: `translate(-50%, -50%) rotate(${progress * 360}deg)`,
+              transform: `translate(-50%, -50%) rotate(${progress * 180}deg)`,
             }}
           />
         );
@@ -2330,19 +2477,6 @@ function GameMap({
     () => new Set(level.waves.flatMap((wave) =>
       wave.routes.flatMap((route) => route.path.map(([x, y]) => keyOf(x, y))),
     )),
-    [level],
-  );
-  const startSet = useMemo(
-    () => new Set(level.waves.flatMap((wave) =>
-      wave.routes.map((route) => keyOf(route.path[0][0], route.path[0][1])),
-    )),
-    [level],
-  );
-  const endSet = useMemo(
-    () => new Set(level.waves.flatMap((wave) => wave.routes.map((route) => {
-      const end = route.path[route.path.length - 1];
-      return keyOf(end[0], end[1]);
-    }))),
     [level],
   );
   const previewPaths = (level.waves[battle.currentWave] ?? level.waves[0]).routes.map(
@@ -2603,8 +2737,8 @@ function GameMap({
           const isSea = level.sea.has(key);
           const isHigh = level.high.has(key);
           const isPath = pathSet.has(key);
-          const isStart = startSet.has(key);
-          const isEnd = endSet.has(key);
+          const isStart = level.red.has(key);
+          const isEnd = level.blue.has(key);
           const unit = battle.units.find((item) => item.x === x && item.y === y);
           const valid = selectedKind && placementEnabled
             ? isValidPlacement(level, battle, selectedKind, x, y, maxDeployments)
@@ -2918,18 +3052,45 @@ function GameMap({
             const upgradeCost = unitStats(unit.kind, unit.level).upgradeCost;
             const canUpgrade = upgradeCost !== null && battle.money >= upgradeCost;
             const attackChargeSkill = unitSkill?.chargeMode === "attack" ? unitSkill : null;
-            const chargeSegmentCount = attackChargeSkill
-              ? attackChargeSkill.hudSegments
-              : unitSkill?.maxCharges ?? 0;
-            const filledChargeSegments =
-              unit.skillActiveTimer > 0 && attackChargeSkill
-                ? // 技能开启期间：技能槽按剩余时间倒计时（每秒掉 1 段，结束时归零）
-                  (unit.skillActiveTimer / attackChargeSkill.duration) *
-                  attackChargeSkill.hudSegments
-                : attackChargeSkill
-                  ? unit.skillAttackProgress *
-                    (attackChargeSkill.hudSegments / attackChargeSkill.attacksPerCharge)
-                  : unit.skillCharges;
+            const timeChargeSkill = unitSkill?.chargeMode === "time" ? unitSkill : null;
+            // 技能条（血条式）：tier1 橙色（第 1 次充能）、tier2 绿色（第 2 次充能）覆盖在橙色上
+            const segmentsPerCharge = 10;
+            const chargeProgress =
+              timeChargeSkill && timeChargeSkill.chargeInterval > 0
+                ? Math.max(0, Math.min(1, 1 - unit.skillChargeTimer / timeChargeSkill.chargeInterval))
+                : 0;
+            const activeProgress =
+              unitSkill && unitSkill.duration > 0
+                ? Math.max(0, Math.min(1, unit.skillActiveTimer / unitSkill.duration))
+                : 0;
+            let tier1Filled = 0;
+            let tier2Filled = 0;
+            // 绿层（第 2 次）与紫层（第 3 次）只对储存上限达标的单位出现
+            const hasTier2 = (timeChargeSkill?.maxCharges ?? 1) >= 2;
+            if (unit.skillActiveTimer > 0) {
+              // 开启中：消耗最新充好的一层（绿优先，10 格自然回落到 0）；剩余次数保持橙色满格
+              if (unit.skillCharges >= 1 && hasTier2) {
+                tier1Filled = segmentsPerCharge;
+                tier2Filled = activeProgress * segmentsPerCharge;
+              } else {
+                tier1Filled = activeProgress * segmentsPerCharge;
+              }
+            } else if (timeChargeSkill) {
+              // 充能中：已满次数橙色满格，当前在充的一次按进度逐格增加（第 2 次以绿色覆盖）
+              if (hasTier2 && unit.skillCharges >= 2) {
+                tier1Filled = segmentsPerCharge;
+                tier2Filled = segmentsPerCharge;
+              } else if (hasTier2 && unit.skillCharges === 1) {
+                tier1Filled = segmentsPerCharge;
+                tier2Filled = chargeProgress * segmentsPerCharge;
+              } else {
+                tier1Filled = unit.skillCharges >= 1 ? segmentsPerCharge : chargeProgress * segmentsPerCharge;
+                tier2Filled = 0;
+              }
+            } else if (attackChargeSkill) {
+              tier1Filled = unit.skillAttackProgress *
+                (attackChargeSkill.hudSegments / attackChargeSkill.attacksPerCharge);
+            }
             return (
               <span
                 key={`battle-hud-unit-${unit.id}`}
@@ -2942,6 +3103,7 @@ function GameMap({
                   top: `${worldTopPercent(unit.y, level.rows)}%`,
                 }}
               >
+                <i className="unit-hp-icon battle-hud-item" data-hud-part="health-icon" />
                 <span className="friendly-hp battle-hud-item battle-hud-health" data-hud-part="health">
                   <i style={{ width: `${Math.max(0, (unit.hp / unit.maxHp) * 100)}%` }} />
                 </span>
@@ -2949,18 +3111,19 @@ function GameMap({
                   {unit.level}
                 </b>
                 {unitSkill && (
-                  <span
-                    className={`skill-charge-dots battle-hud-item battle-hud-charges ${attackChargeSkill ? "skill-charge-segments" : ""} ${unit.skillActiveTimer > 0 ? "skill-charge-active" : ""} ${attackChargeSkill && filledChargeSegments >= chargeSegmentCount ? "skill-charge-full" : ""}`}
-                    data-hud-part="skill-charges"
-                    data-charge-mode={unitSkill.chargeMode}
-                  >
-                    {Array.from({ length: chargeSegmentCount }).map((_, index) => (
-                      <i
-                        key={index}
-                        className={index < filledChargeSegments ? "charge-filled" : "charge-empty"}
-                      />
-                    ))}
-                  </span>
+                  <>
+                    <i className="unit-skill-icon battle-hud-item" data-hud-part="skill-icon" />
+                    <span
+                      className="skill-charge-bar battle-hud-item battle-hud-charges"
+                      data-hud-part="skill-charges"
+                      data-charge-mode={unitSkill.chargeMode}
+                    >
+                      <i className="skill-charge-fill" style={{ width: `${tier1Filled * 10}%` }} />
+                      {hasTier2 && (
+                        <i className="skill-charge-fill skill-charge-fill-tier2" style={{ width: `${tier2Filled * 10}%` }} />
+                      )}
+                    </span>
+                  </>
                 )}
                 {unit.skillNameTimer > 0 && unitSkill && (
                   <span className="skill-name-label battle-hud-item" data-hud-part="skill-name">
@@ -3047,7 +3210,7 @@ function GameMap({
           onKeyDown={moveMapWithKeyboard}
           onClick={(event) => event.stopPropagation()}
         >
-          <span className="map-pan-control-label" aria-hidden="true">MAP</span>
+          <span className="map-pan-control-label" aria-hidden="true">拖拽移图</span>
           <span className="map-pan-control-ring" aria-hidden="true" />
           <span
             className="map-pan-control-stick"
@@ -3091,6 +3254,7 @@ export function Game() {
   const enemyBlockArrivalOrder = useRef(1);
   const unitId = useRef(1);
   const effectId = useRef(1);
+  const kimchiVariantRef = useRef(0);
   const guardianAudioRef = useRef<HTMLAudioElement | null>(null);
   const guardianCryAudioRef = useRef<HTMLAudioElement | null>(null);
   const violaAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -3099,10 +3263,12 @@ export function Game() {
   const cowComeDeathAudioRef = useRef<HTMLAudioElement | null>(null);
   const dingdongSpawnAudioRef = useRef<HTMLAudioElement | null>(null);
   const shuodedaoliSpawnAudioRef = useRef<HTMLAudioElement | null>(null);
+  const lanlaoSpawnAudioRef = useRef<HTMLAudioElement | null>(null);
   const battleBgmAudioRef = useRef<HTMLAudioElement | null>(null);
   const victoryAudioRef = useRef<HTMLAudioElement | null>(null);
   const defeatAudioRef = useRef<HTMLAudioElement | null>(null);
   const deploymentErrorAudioRef = useRef<HTMLAudioElement | null>(null);
+  const coinDropAudioRef = useRef<HTMLAudioElement | null>(null);
   const koreaArmySkillAudioByUnitRef = useRef(new Map<number, HTMLAudioElement>());
   const guardianAudioPausedByBattleRef = useRef(false);
   const violaAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
@@ -3111,6 +3277,7 @@ export function Game() {
   const cowComeDeathAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
   const dingdongSpawnAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
   const shuodedaoliSpawnAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
+  const lanlaoSpawnAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
   const gateBreachAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
   const battleRef = useRef(battle);
   const levelRef = useRef(level);
@@ -3133,6 +3300,7 @@ export function Game() {
       cowComeDeathAudioRef.current,
       dingdongSpawnAudioRef.current,
       shuodedaoliSpawnAudioRef.current,
+      lanlaoSpawnAudioRef.current,
       battleBgmAudioRef.current,
       victoryAudioRef.current,
       defeatAudioRef.current,
@@ -3176,10 +3344,12 @@ export function Game() {
     const cowComeDeathAudio = new Audio(cowComeDeathAudioUrl);
     const dingdongSpawnAudio = new Audio(dingdongSpawnAudioUrl);
     const shuodedaoliSpawnAudio = new Audio(shuodedaoliSpawnAudioUrl);
+    const lanlaoSpawnAudio = new Audio(lanlaoSpawnAudioUrl);
     const battleBgmAudio = new Audio(BGM_TRACKS[DEFAULT_AUDIO_SETTINGS.bgmTrack] ?? "");
     const victoryAudio = new Audio(victoryJingleAudioUrl);
     const defeatAudio = new Audio(defeatAudioUrl);
     const deploymentErrorAudio = new Audio(deploymentErrorAudioUrl);
+    const coinDropAudio = new Audio(coinDropAudioUrl);
     guardianAudio.preload = "auto";
     guardianCryAudio.preload = "auto";
     violaAudio.preload = "auto";
@@ -3188,15 +3358,18 @@ export function Game() {
     cowComeDeathAudio.preload = "auto";
     dingdongSpawnAudio.preload = "auto";
     shuodedaoliSpawnAudio.preload = "auto";
+    lanlaoSpawnAudio.preload = "auto";
     battleBgmAudio.preload = "auto";
     victoryAudio.preload = "auto";
     defeatAudio.preload = "auto";
     deploymentErrorAudio.preload = "auto";
+    coinDropAudio.preload = "auto";
     battleBgmAudio.loop = true;
     battleBgmAudio.volume = bgmVolumeFromSettings(DEFAULT_AUDIO_SETTINGS);
     victoryAudio.volume = mixedAudioVolume(DEFAULT_AUDIO_SETTINGS.system, DEFAULT_AUDIO_SETTINGS.master);
     defeatAudio.volume = mixedAudioVolume(DEFAULT_AUDIO_SETTINGS.system, DEFAULT_AUDIO_SETTINGS.master);
     deploymentErrorAudio.volume = mixedAudioVolume(DEFAULT_AUDIO_SETTINGS.system, DEFAULT_AUDIO_SETTINGS.master);
+    coinDropAudio.volume = mixedAudioVolume(DEFAULT_AUDIO_SETTINGS.system, DEFAULT_AUDIO_SETTINGS.master);
     [
       guardianAudio,
       guardianCryAudio,
@@ -3204,6 +3377,7 @@ export function Game() {
       violaPhase2Audio,
       cowComeSpawnAudio,
       cowComeDeathAudio,
+      lanlaoSpawnAudio,
     ].forEach((audio) => {
       audio.volume = mixedAudioVolume(DEFAULT_AUDIO_SETTINGS.character, DEFAULT_AUDIO_SETTINGS.master);
     });
@@ -3230,10 +3404,12 @@ export function Game() {
     cowComeDeathAudioRef.current = cowComeDeathAudio;
     dingdongSpawnAudioRef.current = dingdongSpawnAudio;
     shuodedaoliSpawnAudioRef.current = shuodedaoliSpawnAudio;
+    lanlaoSpawnAudioRef.current = lanlaoSpawnAudio;
     battleBgmAudioRef.current = battleBgmAudio;
     victoryAudioRef.current = victoryAudio;
     defeatAudioRef.current = defeatAudio;
     deploymentErrorAudioRef.current = deploymentErrorAudio;
+    coinDropAudioRef.current = coinDropAudio;
     return () => {
       guardianAudio.removeEventListener("play", startGuardianRotation);
       guardianAudio.removeEventListener("ended", stopGuardianRotation);
@@ -3246,11 +3422,13 @@ export function Game() {
       cowComeDeathAudio.pause();
       dingdongSpawnAudio.pause();
       shuodedaoliSpawnAudio.pause();
+      lanlaoSpawnAudio.pause();
       battleBgmAudio.pause();
       battleBgmAudio.currentTime = 0;
       victoryAudio.pause();
       defeatAudio.pause();
       deploymentErrorAudio.pause();
+      coinDropAudio.pause();
       guardianAudioRef.current = null;
       guardianCryAudioRef.current = null;
       violaAudioRef.current = null;
@@ -3259,10 +3437,12 @@ export function Game() {
       cowComeDeathAudioRef.current = null;
       dingdongSpawnAudioRef.current = null;
       shuodedaoliSpawnAudioRef.current = null;
+      lanlaoSpawnAudioRef.current = null;
       battleBgmAudioRef.current = null;
       victoryAudioRef.current = null;
       defeatAudioRef.current = null;
       deploymentErrorAudioRef.current = null;
+      coinDropAudioRef.current = null;
     };
   }, []);
 
@@ -3279,6 +3459,9 @@ export function Game() {
     if (deploymentErrorAudioRef.current) {
       deploymentErrorAudioRef.current.volume = mixedAudioVolume(audioSettings.system, audioSettings.master);
     }
+    if (coinDropAudioRef.current) {
+      coinDropAudioRef.current.volume = mixedAudioVolume(audioSettings.system, audioSettings.master);
+    }
     [
       guardianAudioRef.current,
       guardianCryAudioRef.current,
@@ -3286,6 +3469,7 @@ export function Game() {
       violaPhase2AudioRef.current,
       cowComeSpawnAudioRef.current,
       cowComeDeathAudioRef.current,
+      lanlaoSpawnAudioRef.current,
     ].forEach((audio) => {
       if (audio) audio.volume = mixedAudioVolume(audioSettings.character, audioSettings.master);
     });
@@ -3315,6 +3499,16 @@ export function Game() {
     });
   }, []);
 
+  const playCoinDrop = useCallback(() => {
+    const audio = coinDropAudioRef.current;
+    if (!audio) return;
+    audio.pause();
+    audio.currentTime = 0;
+    void audio.play().catch(() => {
+      setNotice("升级音效播放失败，请检查浏览器声音权限");
+    });
+  }, []);
+
   // 切换 BGM 曲目：更新 src 并在播放中时重播
   useEffect(() => {
     const audio = battleBgmAudioRef.current;
@@ -3330,23 +3524,7 @@ export function Game() {
     }
   }, [audioSettings.bgmTrack]);
 
-  useEffect(() => {
-    const playbackRate = screen === "battle" ? speed : 1;
-    [
-      guardianAudioRef.current,
-      guardianCryAudioRef.current,
-      violaAudioRef.current,
-      violaPhase2AudioRef.current,
-      cowComeSpawnAudioRef.current,
-      cowComeDeathAudioRef.current,
-      dingdongSpawnAudioRef.current,
-      shuodedaoliSpawnAudioRef.current,
-      battleBgmAudioRef.current,
-    ].forEach((audio) => {
-      if (!audio) return;
-      setAudioPlaybackRateSafely(audio, playbackRate);
-    });
-  }, [screen, speed]);
+  // BGM 与音效不参与游戏倍速播放，始终保持 1×（默认速率）
 
   useEffect(() => {
     const audio = battleBgmAudioRef.current;
@@ -3491,6 +3669,16 @@ export function Game() {
     setNotice,
   );
   useBattleEventAudio(
+    lanlaoSpawnAudioRef,
+    battle.lanlaoSpawnCue,
+    battle.phase,
+    screen === "battle",
+    lanlaoSpawnAudioCueStateRef,
+    "揽佬已出场；语音被浏览器的自动播放策略拦截",
+    "揽佬登场语音继续播放失败，请检查浏览器声音权限",
+    setNotice,
+  );
+  useBattleEventAudio(
     guardianCryAudioRef,
     battle.gateBreachCue,
     battle.phase,
@@ -3562,7 +3750,7 @@ export function Game() {
         audioByUnit.set(unitId, audio);
       }
       audio.volume = mixedAudioVolume(audioSettings.character, audioSettings.master);
-      setAudioPlaybackRateSafely(audio, battlePlaybackRate);
+      setAudioPlaybackRateSafely(audio, 1);
 
       if (battle.phase === "paused") {
         audio.pause();
@@ -3577,7 +3765,6 @@ export function Game() {
     audioSettings.master,
     battle.phase,
     battle.units,
-    battlePlaybackRate,
     screen,
   ]);
 
@@ -3601,6 +3788,7 @@ export function Game() {
     cowComeDeathAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     dingdongSpawnAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     shuodedaoliSpawnAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
+    lanlaoSpawnAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     gateBreachAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     stopBattleAudio();
     enemyId.current = 1;
@@ -3628,6 +3816,7 @@ export function Game() {
     cowComeDeathAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     dingdongSpawnAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     shuodedaoliSpawnAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
+    lanlaoSpawnAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     gateBreachAudioCueStateRef.current = { lastCue: 0, pausedByBattle: false };
     stopBattleAudio();
     setScreen("levels");
@@ -3741,6 +3930,7 @@ export function Game() {
         let cowComeDeathCue = current.cowComeDeathCue;
         let dingdongSpawnCue = current.dingdongSpawnCue;
         let shuodedaoliSpawnCue = current.shuodedaoliSpawnCue;
+        let lanlaoSpawnCue = current.lanlaoSpawnCue;
         let gateBreachCue = current.gateBreachCue;
         // 死亡特效：上一帧的 dying 计时递减，到期的移除
         const dying = current.dying
@@ -3793,6 +3983,7 @@ export function Game() {
           if (profile.kind === "cowcome") cowComeSpawnCue += 1;
           if (profile.kind === "dingdong") dingdongSpawnCue += 1;
           if (profile.kind === "shuodedaoli") shuodedaoliSpawnCue += 1;
+          if (profile.kind === "lanlao") lanlaoSpawnCue += 1;
           spawnedInWave += 1;
           spawned += 1;
         }
@@ -3833,21 +4024,65 @@ export function Game() {
             skillCharges += 1;
             skillChargeTimer = timeChargeSkill.chargeInterval;
           }
+          let skillActiveTimer = Math.max(0, unit.skillActiveTimer - dt);
+          let skillNameTimer = Math.max(0, unit.skillNameTimer - dt);
+          // 奶妈【坚毅祝福】自动开启：充能满且未生效时自动释放（无需玩家点击）
+          if (
+            unit.kind === "elf" &&
+            unit.hp > 0 &&
+            timeChargeSkill &&
+            skillActiveTimer <= 0 &&
+            skillCharges >= (timeChargeSkill.maxCharges ?? 1)
+          ) {
+            skillCharges -= 1;
+            skillChargeTimer = timeChargeSkill.chargeInterval;
+            skillActiveTimer = timeChargeSkill.duration;
+            skillNameTimer = SKILL_NAME_LABEL_DURATION;
+          }
           return {
             ...unit,
             cooldown: Math.max(0, unit.cooldown - dt),
             shotTimer: Math.max(0, unit.shotTimer - dt),
             hitTimer: Math.max(0, unit.hitTimer - dt),
             healTimer: Math.max(0, unit.healTimer - dt),
-            skillActiveTimer: Math.max(0, unit.skillActiveTimer - dt),
-            skillNameTimer: Math.max(0, unit.skillNameTimer - dt),
+            defBuffTimer: Math.max(0, unit.defBuffTimer - dt),
+            skillActiveTimer,
+            skillNameTimer,
             skillCharges,
             skillChargeTimer,
+            // 持续回复技能（RiNG红茶）：开启期间每 healInterval 秒回复 healAmount HP
+            skillHealClock: (() => {
+              const healSkill = UNIT_DATA[unit.kind].skill as
+                | (Record<string, unknown> & { healInterval?: number })
+                | null;
+              if (
+                unit.hp > 0 &&
+                unit.skillActiveTimer > 0 &&
+                healSkill &&
+                typeof healSkill.healInterval === "number"
+              ) {
+                const next = unit.skillHealClock - dt;
+                return next <= 0 ? healSkill.healInterval : next;
+              }
+              return 0;
+            })(),
             // 自然回血：存活单位每秒恢复 FRIENDLY_HP_REGEN（上限为最大生命）
-            hp:
-              unit.hp > 0
-                ? Math.min(unit.maxHp, unit.hp + FRIENDLY_HP_REGEN * dt)
-                : unit.hp,
+            hp: (() => {
+              if (unit.hp <= 0) return unit.hp;
+              let restored = FRIENDLY_HP_REGEN * dt;
+              const healSkill = UNIT_DATA[unit.kind].skill as
+                | (Record<string, unknown> & { healInterval?: number; healAmount?: number })
+                | null;
+              if (
+                unit.skillActiveTimer > 0 &&
+                healSkill &&
+                typeof healSkill.healInterval === "number" &&
+                unit.skillHealClock - dt <= 0
+              ) {
+                restored += typeof healSkill.healAmount === "number" ? healSkill.healAmount : 0;
+              }
+              return Math.min(unit.maxHp, unit.hp + restored);
+            })(),
           };
         });
 
@@ -3861,7 +4096,7 @@ export function Game() {
           fire.damageClock -= damageTicks;
           for (const unit of units) {
             if (unit.hp <= 0 || unit.x !== fire.x || unit.y !== fire.y) continue;
-            unit.hp = Math.max(0, unit.hp - damageTicks * applyFriendlyDamage(VIOLA_MOLOTOV.burnDamagePerSecond, unit.def));
+            unit.hp = Math.max(0, unit.hp - damageTicks * applyFriendlyDamage(VIOLA_MOLOTOV.burnDamagePerSecond, unitEffectiveDef(unit)));
             unit.hitTimer = Math.max(unit.hitTimer, 0.22);
           }
         }
@@ -3881,7 +4116,7 @@ export function Game() {
           // 落地冲击：对落点格上的我方单位造成 50 点伤害
           for (const unit of units) {
             if (unit.hp <= 0 || unit.x !== x || unit.y !== y) continue;
-            unit.hp = Math.max(0, unit.hp - applyFriendlyDamage(VIOLA_MOLOTOV.impactDamage, unit.def));
+            unit.hp = Math.max(0, unit.hp - applyFriendlyDamage(VIOLA_MOLOTOV.impactDamage, unitEffectiveDef(unit)));
             unit.hitTimer = Math.max(unit.hitTimer, 0.22);
           }
           // 着火范围：落点及上下左右共 5 格（十字格），特效与现有着火一致
@@ -3919,6 +4154,7 @@ export function Game() {
             if (target && target.hp > 0 && target.hp < target.maxHp) {
               target.hp = Math.min(target.maxHp, target.hp + proj.amount);
               target.healTimer = 0.35;
+              target.defBuffTimer = TENACITY_BUFF_DURATION;
             }
             return false;
           });
@@ -3979,7 +4215,7 @@ export function Game() {
                   toX: healTarget.other.x,
                   toY: healTarget.other.y + 0.28,
                   targetId: healTarget.other.id,
-                  amount: stats.damage,
+                  amount: stats.damage * (unit.skillActiveTimer > 0 ? ELF_SKILL_HEAL_MULTIPLIER : 1),
                   remaining: HEAL_PROJECTILE_DURATION,
                   duration: HEAL_PROJECTILE_DURATION,
                 });
@@ -4097,7 +4333,9 @@ export function Game() {
                 remaining: KIMCHI_PROJECTILE_DURATION,
                 duration: KIMCHI_PROJECTILE_DURATION,
                 damage: stats.damage,
+                variant: kimchiVariantRef.current % 3,
               });
+              kimchiVariantRef.current += 1;
             }
             if (
               attackSpeedSkill &&
@@ -4343,7 +4581,7 @@ export function Game() {
                   attackAnimationDuration = enemyStats.skillAnimationDuration;
                 }
               }
-              blocker.unit.hp = Math.max(0, blocker.unit.hp - applyFriendlyDamage(damage, blocker.unit.def));
+              blocker.unit.hp = Math.max(0, blocker.unit.hp - applyFriendlyDamage(damage, unitEffectiveDef(blocker.unit)));
               blocker.unit.hitTimer = 0.22;
               enemy.attackCooldown = enemy.attackInterval;
               enemy.attackTimer = attackAnimationDuration;
@@ -4456,6 +4694,7 @@ export function Game() {
           cowComeDeathCue,
           dingdongSpawnCue,
           shuodedaoliSpawnCue,
+          lanlaoSpawnCue,
           gateBreachCue,
           currentWave,
           spawnedInWave,
@@ -4616,6 +4855,8 @@ export function Game() {
             skillChargeTimer: 0,
             skillActiveTimer: 0,
             skillNameTimer: 0,
+            skillHealClock: 0,
+            defBuffTimer: 0,
             attackVisualMode: "none",
             cooldown: 0,
             shotTimer: 0,
@@ -4907,6 +5148,39 @@ export function Game() {
       return;
     }
     if (skill.chargeMode !== "time") return;
+    // RiNG红茶：无需选敌的持续回复技能，直接开启
+    if (unit.kind === "soyo") {
+      const healSkill = skill as Record<string, unknown> & {
+        duration: number;
+        healInterval: number;
+        healAmount: number;
+        chargeInterval: number;
+      };
+      setBattle((current) => ({
+        ...current,
+        units: current.units.map((item) =>
+          item.id === unit.id && item.skillCharges > 0
+            ? {
+                ...item,
+                skillCharges: Math.max(0, item.skillCharges - 1),
+                skillChargeTimer: healSkill.chargeInterval,
+                skillActiveTimer: healSkill.duration,
+                skillHealClock: healSkill.healInterval,
+                skillNameTimer: SKILL_NAME_LABEL_DURATION,
+              }
+            : item,
+        ),
+      }));
+      setNotice(
+        `【${healSkill.name}】已开启：每 ${healSkill.healInterval} 秒回复 ${healSkill.healAmount} HP，持续 ${healSkill.duration} 秒`,
+      );
+      return;
+    }
+    // 精灵奶妈【坚毅祝福】：充能满自动释放，无需手动点击
+    if (unit.kind === "elf") {
+      setNotice("【坚毅祝福】充能满自动释放，无需手动开启");
+      return;
+    }
     const stormSkill = skill;
     const stats = unitStats(unit.kind, unit.level);
     // 技能使用自身 atk_type；显式 character_atk_area 保留优先级，远程技能自动允许对空。
@@ -5023,6 +5297,7 @@ export function Game() {
       }),
     }));
     setNotice(`${UNIT_DATA[unit.kind].name}已升级至 Lv.${nextLevel} · 消耗 ${cost} 资金`);
+    playCoinDrop();
   };
 
   const beginOrPause = () => {
@@ -5055,13 +5330,21 @@ export function Game() {
     return (
       <GameViewport>
         <MainMenu
-          onNewGame={() => setScreen("levels")}
+          onNewGame={() => setScreen("hub")}
           onArchive={() => setScreen("archive")}
           onSettings={() => {
             setSettingsReturnTo("menu");
             setScreen("settings");
           }}
         />
+      </GameViewport>
+    );
+  }
+
+  if (screen === "hub") {
+    return (
+      <GameViewport>
+        <HubScreen onEnterBattle={() => setScreen("levels")} onBack={() => setScreen("menu")} />
       </GameViewport>
     );
   }
@@ -5282,17 +5565,21 @@ export function Game() {
               <button
                 className="skill-cast-btn"
                 onClick={activateSkill}
-                disabled={selectedUnitData.skillCharges <= 0 || selectedUnitData.skillActiveTimer > 0}
+                disabled={selectedUnitData.kind === "elf" || selectedUnitData.skillCharges <= 0 || selectedUnitData.skillActiveTimer > 0}
               >
-                {selectedUnitData.skillActiveTimer > 0
-                  ? `技能生效中（${selectedUnitData.skillActiveTimer.toFixed(1)}s）`
-                  : selectedUnitData.skillCharges > 0
-                    ? selectedSkill.chargeMode === "attack"
-                      ? "开启技能"
-                      : `开启技能（可用 ${selectedUnitData.skillCharges} 次）`
-                    : selectedSkill.chargeMode === "attack"
-                      ? `开启技能（${selectedUnitData.skillAttackProgress}/${selectedSkill.attacksPerCharge}）`
-                      : "开启技能（充能中）"}
+                {selectedUnitData.kind === "elf"
+                  ? selectedUnitData.skillActiveTimer > 0
+                    ? `技能生效中（${selectedUnitData.skillActiveTimer.toFixed(1)}s）`
+                    : "自动释放"
+                  : selectedUnitData.skillActiveTimer > 0
+                    ? `技能生效中（${selectedUnitData.skillActiveTimer.toFixed(1)}s）`
+                    : selectedUnitData.skillCharges > 0
+                      ? selectedSkill.chargeMode === "attack"
+                        ? "开启技能"
+                        : `开启技能（可用 ${selectedUnitData.skillCharges} 次）`
+                      : selectedSkill.chargeMode === "attack"
+                        ? `开启技能（${selectedUnitData.skillAttackProgress}/${selectedSkill.attacksPerCharge}）`
+                        : "开启技能（充能中）"}
               </button>
             </aside>
           ) : null}
@@ -5403,6 +5690,10 @@ export function Game() {
                   </p>
                 </div>
               )}
+              <div className="inspector-info">
+                <span>UNIT INFO</span>
+                <p>{UNIT_DATA[selectedUnitData.kind].trait}</p>
+              </div>
               <div className="inspector-actions">
                 <button
                   className="upgrade-button"

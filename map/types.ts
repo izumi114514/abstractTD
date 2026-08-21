@@ -43,11 +43,17 @@ export type MapConfig = {
   highTiles: readonly MapPoint[];
   /** 不可部署且地面敌军不可进入的纯障碍地块；空中敌军可飞越。 */
   seaTiles: readonly MapPoint[];
+  /** 红门地块：敌人出生入口（路线起点）。 */
+  redGates: readonly MapPoint[];
+  /** 蓝门地块：敌人终点（路线终点），到达扣除生命。 */
+  blueGates: readonly MapPoint[];
   waves: readonly MapWave[];
 };
 
-export type Level = Omit<MapConfig, "highTiles" | "seaTiles"> & {
+export type Level = Omit<MapConfig, "highTiles" | "seaTiles" | "redGates" | "blueGates"> & {
   enemyCount: number;
   high: ReadonlySet<string>;
   sea: ReadonlySet<string>;
+  red: ReadonlySet<string>;
+  blue: ReadonlySet<string>;
 };

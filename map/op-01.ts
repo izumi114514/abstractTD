@@ -20,13 +20,21 @@ export const OP_01_CONFIG = {
   seaTiles: [
     [5, 10], [6, 9], [7, 8], [9, 3],
   ],
+  // 红门（敌人出生入口）：下红门 (0,3) 与上红门 (0,9)
+  redGates: [
+    [0, 3], [0, 9],
+  ],
+  // 蓝门（终点）：(11,3)
+  blueGates: [
+    [11, 3],
+  ],
   waves: [
     {
       name: "第一波",
       breakAfter: 2.4,
       routes: [
         {
-          id: "main",
+          id: "route1",
           // 下红门 (0,3) → 蓝门 (11,3)：y=3 直路至 (8,3)，绕行 (8,4)/(9,4)/(10,4) 后经 (10,3) 进蓝门
           path: [
             [0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [8, 3],
@@ -35,14 +43,14 @@ export const OP_01_CONFIG = {
         },
       ],
       spawns: [
-        { at: 0.35, enemy: "cowcome", route: "main" },
-        { at: 0.5, enemy: "dagou", route: "main" },
-        { at: 1.95, enemy: "dingdong", route: "main" },
-        { at: 2.45, enemy: "dingdong", route: "main" },
-        { at: 5, enemy: "dingdong", route: "main" },
-        { at: 6, enemy: "dagou", route: "main" },
-        { at: 7, enemy: "dagou", route: "main" },
-        { at: 8, enemy: "viola", route: "main" },
+        { at: 0.35, enemy: "cowcome", route: "route1" },
+        { at: 0.5, enemy: "dagou", route: "route1" },
+        { at: 1.95, enemy: "dingdong", route: "route1" },
+        { at: 2.45, enemy: "dingdong", route: "route1" },
+        { at: 5, enemy: "dingdong", route: "route1" },
+        { at: 6, enemy: "dagou", route: "route1" },
+        { at: 7, enemy: "dagou", route: "route1" },
+        { at: 8, enemy: "viola", route: "route1" },
       ],
     },
     {
@@ -50,7 +58,7 @@ export const OP_01_CONFIG = {
       breakAfter: 2.8,
       routes: [
         {
-          id: "main",
+          id: "route2",
           // 下红门 (0,3) → 蓝门 (11,3)：绕行地图底部 y=0 行，经右侧 x=11 列上行
           path: [
             [0, 3], [1, 3], [2, 3], [3, 3], [3, 2], [3, 1], [3, 0],
@@ -59,7 +67,7 @@ export const OP_01_CONFIG = {
           ],
         },
         {
-          id: "upper-ground",
+          id: "route3",
           // 上红门 (0,9) → 蓝门 (11,3)：绕左侧与顶边，经 y=7 通道后走右侧 x=11 列下行
           path: [
             [0, 9], [0, 10], [0, 11], [1, 11], [2, 11], [3, 11],
@@ -69,7 +77,7 @@ export const OP_01_CONFIG = {
           ],
         },
         {
-          id: "upper-air",
+          id: "route4",
           // 上红门 (0,9) → 蓝门 (11,3)：空中直飞，无视海面与高地
           path: [
             [0, 9], [1, 9], [2, 9], [3, 9], [4, 9], [5, 9],
@@ -79,20 +87,20 @@ export const OP_01_CONFIG = {
         },
       ],
       spawns: [
-        { at: 0.35, enemy: "shuodedaoli", route: "upper-ground" },
-        { at: 1.35, enemy: "shuodedaoli", route: "upper-ground" },
-        { at: 2, enemy: "dingdong", route: "upper-ground" },
-        { at: 3, enemy: "dagou", route: "upper-ground" },
-        { at: 5, enemy: "dagou", route: "upper-ground" },
-        { at: 5.2, enemy: "dagou", route: "upper-ground" },
-        { at: 5.4, enemy: "dagou", route: "upper-ground" },
-        { at: 5.6, enemy: "dagou", route: "upper-ground" },
-        { at: 5.8, enemy: "dagou", route: "upper-ground" },
-        { at: 2.0, enemy: "lanlao", route: "upper-air" },
-        { at: 2.10, enemy: "cowcome", route: "main" },
-        { at: 3.85, enemy: "dagou", route: "main" },
-        { at: 4.0, enemy: "cowcome", route: "main" },
-        { at: 4.3, enemy: "cowcome", route: "main" },
+        { at: 0.35, enemy: "shuodedaoli", route: "route3" },
+        { at: 1.35, enemy: "shuodedaoli", route: "route3" },
+        { at: 2, enemy: "dingdong", route: "route3" },
+        { at: 3, enemy: "dagou", route: "route3" },
+        { at: 5, enemy: "dagou", route: "route3" },
+        { at: 5.2, enemy: "dagou", route: "route3" },
+        { at: 5.4, enemy: "dagou", route: "route3" },
+        { at: 5.6, enemy: "dagou", route: "route3" },
+        { at: 5.8, enemy: "dagou", route: "route3" },
+        { at: 2.0, enemy: "lanlao", route: "route4" },
+        { at: 2.10, enemy: "cowcome", route: "route2" },
+        { at: 3.85, enemy: "dagou", route: "route2" },
+        { at: 4.0, enemy: "cowcome", route: "route2" },
+        { at: 4.3, enemy: "cowcome", route: "route2" },
       ],
     },
     {
@@ -100,7 +108,7 @@ export const OP_01_CONFIG = {
       breakAfter: 2.4,
       routes: [
         {
-          id: "main",
+          id: "route5",
           // 下红门 (0,3) → 蓝门 (11,3)：底部绕行；右侧 (9,1)(9,2) 已为高地，仅 x=11 列可上行
           path: [
             [0, 3], [1, 3], [2, 3], [3, 3], [3, 2], [3, 1], [3, 0],
@@ -109,7 +117,7 @@ export const OP_01_CONFIG = {
           ],
         },
         {
-          id: "upper-ground",
+          id: "route6",
           // 上红门 (0,9) → 蓝门 (11,3)：沿用第二波上方地面路线
           path: [
             [0, 9], [0, 10], [0, 11], [1, 11], [2, 11], [3, 11],
@@ -119,7 +127,7 @@ export const OP_01_CONFIG = {
           ],
         },
         {
-          id: "upper-b",
+          id: "route7",
           // 上方路线B：上红门 (0,9) → (0,6) → (6,6) → (6,4) → (11,4) → 蓝门 (11,3)
           path: [
             [0, 9], [0, 8], [0, 7], [0, 6],
@@ -131,24 +139,24 @@ export const OP_01_CONFIG = {
         },
       ],
       spawns: [
-        { at: 0.5, enemy: "shuodedaoli", route: "main" },
-        { at: 0.8, enemy: "shuodedaoli", route: "main" },
-        { at: 1, enemy: "dagou", route: "upper-ground" },
-        { at: 1, enemy: "shuodedaoli_stone", route: "upper-b" },
-        { at: 1.1, enemy: "shuodedaoli", route: "main" },
-        { at: 1.2, enemy: "dagou", route: "upper-ground" },
-        { at: 1.4, enemy: "shuodedaoli_stone", route: "main" },
-        { at: 1.7, enemy: "shuodedaoli_stone", route: "main" },
-        { at: 2, enemy: "shuodedaoli_stone", route: "upper-ground" },
-        { at: 2, enemy: "cowcome", route: "upper-b" },
-        { at: 2.5, enemy: "dagou", route: "main" },
-        { at: 2.5, enemy: "cowcome", route: "upper-b" },
-        { at: 3.0, enemy: "dagou", route: "main" },
-        { at: 3.0, enemy: "cowcome", route: "upper-b" },
-        { at: 3.2, enemy: "dagou", route: "main" },
-        { at: 3.5, enemy: "cowcome", route: "upper-b" },
-        { at: 5, enemy: "cowcome", route: "main" },
-        { at: 5.3, enemy: "cowcome", route: "main" },
+        { at: 0.5, enemy: "shuodedaoli", route: "route5" },
+        { at: 0.8, enemy: "shuodedaoli", route: "route5" },
+        { at: 1, enemy: "dagou", route: "route6" },
+        { at: 1, enemy: "shuodedaoli_stone", route: "route7" },
+        { at: 1.1, enemy: "shuodedaoli", route: "route5" },
+        { at: 1.2, enemy: "dagou", route: "route6" },
+        { at: 1.4, enemy: "shuodedaoli_stone", route: "route5" },
+        { at: 1.7, enemy: "shuodedaoli_stone", route: "route5" },
+        { at: 2, enemy: "shuodedaoli_stone", route: "route6" },
+        { at: 2, enemy: "cowcome", route: "route7" },
+        { at: 2.5, enemy: "dagou", route: "route5" },
+        { at: 2.5, enemy: "cowcome", route: "route7" },
+        { at: 3.0, enemy: "dagou", route: "route5" },
+        { at: 3.0, enemy: "cowcome", route: "route7" },
+        { at: 3.2, enemy: "dagou", route: "route5" },
+        { at: 3.5, enemy: "cowcome", route: "route7" },
+        { at: 5, enemy: "cowcome", route: "route5" },
+        { at: 5.3, enemy: "cowcome", route: "route5" },
       ],
     },
     {
@@ -156,7 +164,7 @@ export const OP_01_CONFIG = {
       breakAfter: 0,
       routes: [
         {
-          id: "main",
+          id: "route8",
           // 与第一波同线：y=3 直路至 (8,3)，绕 (8,4)/(9,4)/(10,4) 后经 (10,3) 进蓝门
           path: [
             [0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [8, 3],
@@ -165,12 +173,12 @@ export const OP_01_CONFIG = {
         },
       ],
       spawns: [
-        { at: 0.2, enemy: "dagou", route: "main" },
-        { at: 0.5, enemy: "viola", route: "main" },
-        { at: 0.6, enemy: "shuodedaoli", route: "main" },
-        { at: 0.8, enemy: "shuodedaoli", route: "main" },
-        { at: 1, enemy: "lanlao", route: "main" },
-        { at: 2, enemy: "lanlao", route: "main" },
+        { at: 0.2, enemy: "dagou", route: "route8" },
+        { at: 0.5, enemy: "viola", route: "route8" },
+        { at: 0.6, enemy: "shuodedaoli", route: "route8" },
+        { at: 0.8, enemy: "shuodedaoli", route: "route8" },
+        { at: 1, enemy: "lanlao", route: "route8" },
+        { at: 2, enemy: "lanlao", route: "route8" },
       ],
     },
   ],

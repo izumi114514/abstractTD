@@ -33,13 +33,14 @@ test("server-renders the tower defense demo shell", async () => {
 });
 
 test("contains two maps and all deployable unit classes", async () => {
-  const [game, combatTypes, mapTypes, mapIndex, map01, map02, enemyTypes, cowcome, dingdong, shuodedaoli, shuodedaoliStone, viola, dagou, lanlao, effects, friendlyTypes, towerData, soyoData, koreaArmyData, elfData, friendlyIndex] = await Promise.all([
+  const [game, combatTypes, mapTypes, mapIndex, map01, map02, map03, enemyTypes, cowcome, dingdong, shuodedaoli, shuodedaoliStone, viola, dagou, lanlao, effects, friendlyTypes, towerData, soyoData, koreaArmyData, elfData, friendlyIndex] = await Promise.all([
     readFile(new URL("../app/Game.tsx", import.meta.url), "utf8"),
     readFile(new URL("../combat/types.ts", import.meta.url), "utf8"),
     readFile(new URL("../map/types.ts", import.meta.url), "utf8"),
     readFile(new URL("../map/index.ts", import.meta.url), "utf8"),
     readFile(new URL("../map/op-01.ts", import.meta.url), "utf8"),
     readFile(new URL("../map/op-02.ts", import.meta.url), "utf8"),
+    readFile(new URL("../map/op-03.ts", import.meta.url), "utf8"),
     readFile(new URL("../Enemy data/types.ts", import.meta.url), "utf8"),
     readFile(new URL("../Enemy data/cowcome.ts", import.meta.url), "utf8"),
     readFile(new URL("../Enemy data/dingdong.ts", import.meta.url), "utf8"),
@@ -60,6 +61,12 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(map01, /name: "FBFQ-01"/);
   assert.match(map02, /code: "FBFQ-02"/);
   assert.match(map02, /name: "FBFQ-02"/);
+  assert.match(map03, /code: "FBFQ-03"/);
+  assert.match(map03, /name: "FBFQ-03"/);
+  assert.match(map03, /redGates: \[\s*\[3, 0\], \[1, 3\],\s*\]/);
+  assert.match(map03, /blueGates: \[\s*\[9, 1\], \[9, 5\],\s*\]/);
+  assert.match(map03, /id: "route5"/);
+  assert.match(mapIndex, /OP_03_CONFIG/);
   assert.match(map01, /waves:/);
   assert.match(map02, /waves:/);
   assert.match(map01, /spawns:/);
@@ -68,11 +75,11 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(map01, /enemy: "lanlao"/);
   assert.equal((map01.match(/enemy: "lanlao"/g) ?? []).length, 3);
   assert.doesNotMatch(map01, /\{ at: 1\.2, enemy: "lanlao" \}/);
-  assert.match(map01, /name: "第二波"[\s\S]*?\{ at: 2\.0, enemy: "lanlao", route: "upper-air" \}/);
+  assert.match(map01, /name: "第二波"[\s\S]*?\{ at: 2\.0, enemy: "lanlao", route: "route4" \}/);
   const map01SecondWave = map01.match(/name: "第二波"([\s\S]*?)name: "第三波"/)?.[1] ?? "";
   assert.equal((map01SecondWave.match(/enemy: "shuodedaoli"/g) ?? []).length, 2);
-  assert.match(map01SecondWave, /id: "upper-ground"[\s\S]*?\[0, 9\], \[0, 10\], \[0, 11\][\s\S]*?\[3, 11\][\s\S]*?\[3, 7\][\s\S]*?\[11, 7\][\s\S]*?\[11, 3\]/);
-  assert.match(map01SecondWave, /id: "upper-air"[\s\S]*?\[0, 9\], \[1, 9\][\s\S]*?\[11, 9\][\s\S]*?\[11, 3\]/);
+  assert.match(map01SecondWave, /id: "route3"[\s\S]*?\[0, 9\], \[0, 10\], \[0, 11\][\s\S]*?\[3, 11\][\s\S]*?\[3, 7\][\s\S]*?\[11, 7\][\s\S]*?\[11, 3\]/);
+  assert.match(map01SecondWave, /id: "route4"[\s\S]*?\[0, 9\], \[1, 9\][\s\S]*?\[11, 9\][\s\S]*?\[11, 3\]/);
   assert.doesNotMatch(map01, /enemy: "shuodedaoli-stone"/);
   assert.match(map01, /breakAfter: 2\.4/);
   assert.match(map01, /breakAfter: 2\.8/);
@@ -90,7 +97,11 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(mapTypes, /rows: number/);
   assert.match(mapTypes, /maxDeployments: number/);
   assert.match(mapTypes, /seaTiles: readonly MapPoint\[\]/);
+  assert.match(mapTypes, /redGates: readonly MapPoint\[\]/);
+  assert.match(mapTypes, /blueGates: readonly MapPoint\[\]/);
   assert.match(mapTypes, /sea: ReadonlySet<string>/);
+  assert.match(mapTypes, /red: ReadonlySet<string>/);
+  assert.match(mapTypes, /blue: ReadonlySet<string>/);
   assert.match(mapTypes, /左下角为原点的 \[x, y\] 坐标/);
   assert.match(map01, /cols: 12,\s*rows: 12,/);
   assert.match(map02, /cols: 12,\s*rows: 7,/);
@@ -98,6 +109,10 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(map02, /maxDeployments: 9/);
   assert.match(map01, /seaTiles:\s*\[\s*\[5, 10\], \[6, 9\], \[7, 8\], \[9, 3\],\s*\]/);
   assert.match(map02, /seaTiles: \[\]/);
+  assert.match(map01, /redGates:\s*\[\s*\[0, 3\], \[0, 9\],\s*\]/);
+  assert.match(map01, /blueGates:\s*\[\s*\[11, 3\],\s*\]/);
+  assert.match(map02, /redGates:\s*\[\s*\[0, 5\],\s*\]/);
+  assert.match(map02, /blueGates:\s*\[\s*\[11, 4\],\s*\]/);
   const map01HighTiles = map01.match(/highTiles:\s*\[([\s\S]*?)\],\s*seaTiles:/)?.[1] ?? "";
   assert.doesNotMatch(map01HighTiles, /\[8, 3\]/);
   assert.match(map01HighTiles, /\[8, 6\]/);
@@ -118,6 +133,9 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(mapIndex, /config\.seaTiles\.forEach/);
   assert.match(mapIndex, /高台与海面不能重叠/);
   assert.match(mapIndex, /sea: new Set\(seaTiles\.map\(tileKey\)\)/);
+  assert.match(mapIndex, /red: new Set\(redGates\.map\(tileKey\)\)/);
+  assert.match(mapIndex, /blue: new Set\(blueGates\.map\(tileKey\)\)/);
+  assert.match(mapIndex, /红门\/蓝门不能放在高台或海面上/);
   assert.match(game, /from "\.\.\/map"/);
   assert.match(game, /LEVELS, type Level/);
   assert.match(game, /const BATTLE_VIEWPORT_COLS = 12/);
@@ -156,6 +174,21 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(friendlyIndex, /name: "电棍过载",\s*atk_type: "ranged"/);
   assert.match(friendlyIndex, /satisfies Record<UnitKind, CharacterAreaConfig & Record<string, unknown>>/);
   assert.doesNotMatch(friendlyIndex, /deploymentTerrain/);
+  assert.match(game, /onNewGame=\{\(\) => setScreen\("hub"\)\}/);
+  assert.match(game, /className="hub-screen screen-enter"/);
+  assert.match(game, /hub-empty-slot/);
+  assert.match(game, /HUB_SECTIONS/);
+  assert.match(game, /SH01\.png\?url/);
+  assert.match(game, /monkey_stone\.png\?url/);
+  assert.match(game, /wand\.png\?url/);
+  assert.match(game, /Red_Crossing\.png\?url/);
+  assert.match(game, /--art-ui-wand/);
+  assert.match(game, /--art-ui-red-cross/);
+  assert.match(game, /className="shop-item"/);
+  assert.match(game, /猿石/);
+  assert.match(game, /拖拽移图/);
+  assert.match(game, /className="inspector-info"/);
+  assert.match(game, /UNIT INFO/);
   assert.match(game, /function isUnitTerrainValid\(kind: UnitKind, isHigh: boolean\)/);
   assert.match(game, /UNIT_DATA\[kind\]\.character_dep_area\.some\(\(area\) => area === terrain\)/);
   assert.match(game, /return !isGate && isUnitTerrainValid\(kind, isHigh\)/);
@@ -196,8 +229,11 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /if \(level\.sea\.has\(keyOf\(x, y\)\)\) return false/);
   assert.match(game, /tile-red-gate/);
   assert.match(game, /tile-blue-gate/);
+  assert.match(game, /level\.red\.has\(key\)/);
+  assert.match(game, /level\.blue\.has\(key\)/);
+  assert.doesNotMatch(game, /startSet|endSet/);
   assert.match(game, /const INITIAL_DP = 35/);
-  assert.match(game, /type Screen = "menu" \| "settings" \| "audio-settings" \| "display-settings" \| "levels" \| "archive" \| "battle"/);
+  assert.match(game, /type Screen = "menu" \| "hub" \| "settings" \| "audio-settings" \| "display-settings" \| "levels" \| "archive" \| "battle"/);
   assert.match(game, /onArchive=\{\(\) => setScreen\("archive"\)\}/);
   assert.match(game, /<strong>资料库<\/strong>/);
   assert.match(game, /function ArchiveScreen/);
@@ -389,7 +425,11 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.doesNotMatch(game, /¤/);
   assert.match(friendlyTypes, /type UnitLevel = 1 \| 2 \| 3/);
   assert.match(friendlyIndex, /const UNIT_LEVEL_STATS/);
-  assert.match(game, /Math\.min\(unit\.maxHp, unit\.hp \+ FRIENDLY_HP_REGEN \* dt\)/);
+  assert.match(game, /FRIENDLY_HP_REGEN \* dt/);
+  assert.match(game, /Math\.min\(unit\.maxHp, unit\.hp \+ restored\)/);
+  assert.match(game, /RiNG红茶/);
+  assert.match(game, /healInterval/);
+  assert.match(game, /skillHealClock/);
   assert.match(game, /const TOWER_SPLASH_RADIUS = 1/);
   assert.match(game, /const TOWER_SPLASH_DAMAGE_MULTIPLIER = 0\.5/);
   assert.match(game, /unit\.kind === "tower" && unit\.level >= 2/);
@@ -456,7 +496,7 @@ test("contains two maps and all deployable unit classes", async () => {
     assert.match(regularEnemyData, /blockCost: 1/);
   }
   assert.match(shuodedaoliStone, /blockCost: 2/);
-  assert.match(viola, /blockCost: 2/);
+  assert.match(viola, /blockCost: 1/);
   assert.match(shuodedaoli, /def: 20/);
   assert.match(shuodedaoliStone, /def: 25/);
   assert.doesNotMatch(game, /baseHp: \d/);
@@ -512,12 +552,23 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /Art Materials\/environment\/tile-low-concrete\.png\?url/);
   assert.match(game, /Art Materials\/environment\/sea_main\.png\?url/);
   assert.match(game, /"--art-environment-sea": `url\("\$\{seaTileArtUrl\}"\)`/);
-  assert.match(friendlyIndex, /Art Materials\/Friend Units\/magnetic storm coil\.png\?url/);
-  assert.match(friendlyIndex, /Art Materials\/Friend Units\/soyo\.png\?url/);
+  assert.match(friendlyIndex, /Art Materials\/Friend Units\/tower\/magnetic storm coil\.png\?url/);
+  assert.match(friendlyIndex, /Art Materials\/Friend Units\/soyo\/soyo\.png\?url/);
   assert.doesNotMatch(game, /GRID \{COLS\}×\{ROWS\}/);
 
   const layout = await readFile(new URL("../app/layout.tsx", import.meta.url), "utf8");
   const globals = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(globals, /@keyframes shop-hime-frames/);
+  assert.match(globals, /\.shop-hime \{[^}]*steps\(1, end\)/);
+  assert.match(globals, /\.shop-grid \{[^}]*repeat\(5, 1fr\)/);
+  assert.match(globals, /\.shop-item \{[^}]*aspect-ratio: 1 \/ 1;/);
+  assert.match(globals, /\.battle-unit-panel \.inspector-info \{[^}]*grid-row: 4;/);
+  assert.match(globals, /\.shop-frame \{[^}]*height: 790px;[^}]*overflow-y: auto;/s);
+  assert.match(globals, /\.shop-hime-wrap \{[^}]*position: absolute;[^}]*left: calc\(100% \+ 24px\);[^}]*translateY\(-50%\)/s);
+  assert.match(globals, /\.shop-bubble \{[^}]*border-radius: 12px;/);
+  assert.match(globals, /\.shop-bubble::after/);
+  assert.match(game, /要买点什么嘛？/);
+  assert.match(globals, /\.shop-layout \{[^}]*width: min\(980px, 100%\);/s);
   assert.match(globals, /\.battle-time-record \{[^}]*position: absolute;[^}]*z-index: calc\(var\(--layer-interface, 1000\) \+ 2\);[^}]*background: rgba\(7, 12, 15, \.62\);[^}]*pointer-events: none;/s);
   assert.match(globals, /\.battle-time-record strong \{[^}]*font-variant-numeric: tabular-nums;/s);
   assert.match(globals, /\.battle-hud-enemy \{[^}]*transition: left 80ms linear, top 80ms linear;/s);
@@ -619,6 +670,17 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /\.filter\(\(other\) => other\.hp > 0 && other\.hp < other\.maxHp\)/);
   assert.match(game, /\.sort\(\(a, b\) => a\.other\.hp - b\.other\.hp \|\| a\.other\.id - b\.other\.id\)\s*\.slice\(0, stats\.healTargetCount \?\? 1\)/);
   assert.match(game, /for \(const healTarget of healTargets\) \{\s*heals\.push\(\{/s);
+  assert.match(game, /amount: stats\.damage \* \(unit\.skillActiveTimer > 0 \? ELF_SKILL_HEAL_MULTIPLIER : 1\)/);
+  assert.match(game, /target\.defBuffTimer = TENACITY_BUFF_DURATION/);
+  assert.match(game, /const ELF_SKILL_HEAL_MULTIPLIER = 2/);
+  assert.match(game, /const TENACITY_DEF_BONUS = 5/);
+  assert.match(game, /const TENACITY_BUFF_DURATION = 5/);
+  assert.match(game, /defBuffTimer: number/);
+  assert.match(game, /defBuffTimer: Math\.max\(0, unit\.defBuffTimer - dt\)/);
+  assert.match(game, /unit\.kind === "elf" &&[\s\S]*?skillActiveTimer <= 0 &&[\s\S]*?skillCharges >= \(timeChargeSkill\.maxCharges \?\? 1\)/);
+  assert.match(game, /unitEffectiveDef = \(unit: \{ def: number; defBuffTimer: number \}\)/);
+  assert.match(game, /unitEffectiveDef\(unit\)/);
+  assert.match(game, /【坚毅祝福】充能满自动释放/);
   assert.match(game, /healTargets\[0\]\.other\.x/);
   assert.match(game, /selectedKind === "elf"[\s\S]*?Lv\.3 解锁 · 双重治疗[\s\S]*?ELF_DUAL_HEAL_DESCRIPTION/);
   assert.match(game, /selectedUnitData\.kind === "elf"[\s\S]*?双重治疗 · 已启用[\s\S]*?ELF_DUAL_HEAL_DESCRIPTION/);
@@ -654,7 +716,10 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(friendlyIndex, /maxCharges: 1/);
   assert.match(friendlyIndex, /initialCharges: 0/);
   assert.match(friendlyIndex, /chargeMode: "attack"/);
-  assert.match(friendlyIndex, /skill: null/);
+  assert.doesNotMatch(friendlyIndex, /skill: null/);
+  assert.match(friendlyIndex, /healing_defence\.png\?url/);
+  assert.match(friendlyIndex, /name: "坚毅祝福"/);
+  assert.match(friendlyIndex, /chargeInterval: 15/);
   assert.match(game, /skillStrikes: SkillStrike\[\]/);
   assert.match(game, /const activateSkill = /);
   assert.match(game, /skillStrikes\.push|skillStrikes: \[/);
@@ -687,12 +752,12 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /skillChargeTimer/);
   assert.match(game, /skillAttackProgress: number/);
   assert.match(game, /skillActiveTimer: number/);
-  assert.match(game, /className=\{`skill-charge-dots battle-hud-item battle-hud-charges/);
+  assert.match(game, /className="skill-charge-bar battle-hud-item battle-hud-charges"/);
   assert.match(game, /data-charge-mode=\{unitSkill\.chargeMode\}/);
   assert.match(game, /attackChargeSkill = unitSkill\?\.chargeMode === "attack" \? unitSkill : null/);
   assert.match(game, /attackChargeSkill\.hudSegments \/ attackChargeSkill\.attacksPerCharge/);
   assert.match(game, /timeChargeSkill = unitSkill\?\.chargeMode === "time" \? unitSkill : null/);
-  assert.match(game, /skillActiveTimer: Math\.max\(0, unit\.skillActiveTimer - dt\)/);
+  assert.match(game, /let skillActiveTimer = Math\.max\(0, unit\.skillActiveTimer - dt\)/);
   assert.match(game, /stats\.interval \/ attackSpeedMultiplier/);
   assert.match(game, /unit\.skillActiveTimer <= 0 &&\s*unit\.skillCharges < attackSpeedSkill\.maxCharges/s);
   assert.match(game, /unit\.skillAttackProgress \+ 1/);
@@ -701,12 +766,13 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /skillAttackProgress: 0/);
   assert.match(game, /skillActiveTimer: speedSkill\.duration/);
   assert.match(game, /攻速翻倍，持续 \$\{speedSkill\.duration\} 秒/);
-  assert.match(game, /disabled=\{selectedUnitData\.skillCharges <= 0 \|\| selectedUnitData\.skillActiveTimer > 0\}/);
-  assert.match(globals, /\.skill-charge-segments \{ gap: 2px; \}/);
-  assert.match(globals, /\.skill-charge-segments i \{[^}]*width: 5px;[^}]*height: 5px;[^}]*border-radius: 1px;/s);
-  assert.match(globals, /@keyframes skill-charge-breathe/);
-  assert.match(game, /skill-charge-full/);
-  assert.match(game, /charge-filled/);
+  assert.match(game, /disabled=\{selectedUnitData\.kind === "elf" \|\| selectedUnitData\.skillCharges <= 0 \|\| selectedUnitData\.skillActiveTimer > 0\}/);
+  assert.match(globals, /\.skill-charge-bar \{[^}]*left: calc\(50% - 44px\);[^}]*width: 88px;[^}]*height: 7\.8px;/s);
+  assert.match(globals, /\.skill-charge-bar \.skill-charge-fill \{[^}]*linear-gradient\(90deg, #e3f4ff, #8fcbff\);[^}]*transition: width 300ms linear;/s);
+  assert.doesNotMatch(globals, /skill-charge-breathe|--charge-glow/);
+  assert.doesNotMatch(game, /skill-charge-full|skill-charge-dots|skill-charge-segments/);
+  assert.match(game, /skill-charge-fill/);
+  assert.match(game, /skill-charge-fill-tier2/);
   assert.match(globals, /\.skill-panel \{[^}]*background: rgba\(32, 38, 43, \.78\);/s);
   assert.match(globals, /\.skill-lightning/);
   assert.match(game, /lightening_effect_03\.png\?url/);
@@ -725,9 +791,9 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /zIndex: battleEffectLayer\(strike\.y, rows, position\)/);
   assert.match(globals, /\.skill-lightning i \{[^}]*transform: translateY\(12px\);/s);
   assert.doesNotMatch(globals, /\.battle-phase-paused[^}]*animation-play-state/);
-  assert.match(globals, /\.skill-charge-dots \{[^}]*left: 10%;[^}]*bottom: -8px;[^}]*flex-direction: row;/s);
-  assert.match(globals, /\.skill-charge-dots i \{[^}]*rgba\(255, 154, 62, \.62\)[^}]*rgba\(255, 132, 42, \.1\)/s);
-  assert.match(globals, /\.skill-charge-dots i\.charge-filled \{[^}]*#ffd18a[^}]*#ffad42[^}]*#e36a1f/s);
+  assert.match(globals, /\.skill-charge-bar \.skill-charge-fill-tier2 \{[^}]*linear-gradient\(90deg, #9ecaff, #4a90e2\);/s);
+  assert.match(globals, /\.skill-charge-bar \.skill-charge-fill-tier3 \{[^}]*linear-gradient\(90deg, #4a90e2, #16327f\);/s);
+  assert.doesNotMatch(globals, /skill-charge-active/);
   assert.match(game, /const roundWorldCoordinate = \(value: number\) => Math\.round\(value \* 100\) \/ 100/);
   assert.match(game, /const locked = pointAt\(enemyPath\(level, target\), target\.progress\)/);
   assert.match(game, /const lockedX = roundWorldCoordinate\(locked\.x\)/);
@@ -786,7 +852,14 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /kimchiProjectiles: \[\]/);
   assert.match(game, /battle\.kimchiProjectiles\.map/);
   assert.match(game, /battleEffectKey\("kimchi", projectile\.id\)/);
-  assert.match(game, /className="paocai-projectile"/);
+  assert.match(game, /buduiguo\.png\?url/);
+  assert.match(game, /wallet\.png\?url/);
+  assert.match(game, /--art-effect-buduiguo/);
+  assert.match(game, /--art-effect-wallet/);
+  assert.match(game, /className=\{`paocai-projectile\$\{projectile\.variant === 1 \? " paocai-projectile-buduiguo" : projectile\.variant === 2 \? " paocai-projectile-wallet" : ""\}`\}/);
+  assert.match(game, /variant: number/);
+  assert.match(game, /variant: kimchiVariantRef\.current % 3/);
+  assert.match(game, /kimchiVariantRef\.current \+= 1/);
   assert.match(game, /Math\.sin\(Math\.PI \* progress\) \* 0\.34/);
   assert.match(game, /current\.kimchiProjectiles[\s\S]*?remaining: Math\.max\(0, projectile\.remaining - dt\)/);
   assert.match(game, /targetId: number/);
@@ -799,6 +872,8 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /kimchiProjectiles\.push\(\{[\s\S]*?duration: KIMCHI_PROJECTILE_DURATION/);
   assert.match(game, /unit-\$\{unit\.attackVisualMode\}-firing/);
   assert.match(effects, /\.paocai-projectile \{[^}]*var\(--art-effect-paocai\)/s);
+  assert.match(effects, /\.paocai-projectile-buduiguo \{[^}]*var\(--art-effect-buduiguo\)/s);
+  assert.match(effects, /\.paocai-projectile-wallet \{[^}]*var\(--art-effect-wallet\)/s);
   assert.match(friendStyles, /\.unit-korea_army\.unit-skill-active \{[^}]*--melee-art-scale: 1\.5;[^}]*rgba\(255,38,38,\.95\)/s);
   assert.doesNotMatch(friendStyles, /\.guard-body|\.guard-head|\.guard-shield|\.trace-guard/);
   assert.match(friendStyles, /\.friendly-unit-layer[^}]*inset: 0; pointer-events: none/s);
@@ -864,6 +939,8 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /className="friendly-hp battle-hud-item battle-hud-health" data-hud-part="health"/);
   assert.match(game, /className="enemy-hp battle-hud-item battle-hud-health" data-hud-part="health"/);
   assert.match(game, /className="unit-level battle-hud-item battle-hud-level" data-hud-part="level"/);
+  assert.match(game, /className="unit-hp-icon battle-hud-item" data-hud-part="health-icon"/);
+  assert.match(game, /className="unit-skill-icon battle-hud-item" data-hud-part="skill-icon"/);
   assert.match(game, /data-hud-part="deployment-hint"/);
   assert.match(globals, /\.battle-hud-anchor \{[^}]*pointer-events: none;/s);
   assert.match(globals, /\.battle-hud-item \{ pointer-events: none; \}/);
@@ -909,7 +986,7 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.doesNotMatch(enemyStyles, /calc\(100% \/ (?:12|7) \*/);
   assert.doesNotMatch(friendStyles, /friendly-unit-billboard|preserve-3d|translateZ|rotateX|rotateY/);
   assert.doesNotMatch(game, /friendly-unit-billboard/);
-  assert.match(friendStyles, /\.friendly-hp \{[^}]*left: 10%;[^}]*right: 28%;[^}]*bottom: 7%;/s);
+  assert.match(friendStyles, /\.friendly-hp \{[^}]*left: calc\(50% - 44px\);[^}]*width: 88px;[^}]*bottom: 7%;/s);
   assert.doesNotMatch(enemyStyles, /preserve-3d|translateZ|rotateX|rotateY|world-z/);
   assert.doesNotMatch(effects, /preserve-3d|translateZ|rotateX|rotateY|world-z/);
   assert.doesNotMatch(mapTypes, /WorldPoint|elevation|\bz\b/);
@@ -1016,7 +1093,7 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(globals, /\.bgm-track-select/);
   assert.match(game, /被阻挡时优先攻击阻挡自己的目标/);
   assert.match(game, /unit\.id === enemy\.blockedByUnitId/);
-  assert.match(game, /blocker\.unit\.hp = Math\.max\(0, blocker\.unit\.hp - applyFriendlyDamage\(damage, blocker\.unit\.def\)\)/);
+  assert.match(game, /blocker\.unit\.hp = Math\.max\(0, blocker\.unit\.hp - applyFriendlyDamage\(damage, unitEffectiveDef\(blocker\.unit\)\)\)/);
   assert.match(game, /let money = current\.money;/);
   assert.doesNotMatch(game, /current\.money \+ (?:dt|visualDt) \*/);
   assert.match(game, /candidate\.centerDistance <= BLOCK_TRIGGER_DISTANCE \+ GEOMETRY_EPSILON/);
@@ -1142,10 +1219,15 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.doesNotMatch(game, /className="unit-block"/);
   assert.doesNotMatch(friendStyles, /\.unit-block/);
   assert.match(friendStyles, /\.unit-level[^}]*width: 20px;[^}]*height: 20px;/s);
-  assert.match(friendStyles, /\.unit-level[^}]*right: 3px;[^}]*bottom: 1px;/s);
+  assert.match(friendStyles, /\.unit-level[^}]*left: calc\(50% - 65\.5px\);[^}]*bottom: calc\(7% \+ 16\.4px\);/s);
   assert.doesNotMatch(friendStyles, /\.unit-level[^}]*left: 3px;/s);
-  assert.match(friendStyles, /\.unit-level[^}]*font-family: var\(--font-geist-mono, monospace\);[^}]*font-size: 10px;[^}]*font-weight: 900;[^}]*line-height: 1;/s);
+  assert.match(friendStyles, /\.unit-level[^}]*font-family: var\(--font-geist-mono, monospace\);[^}]*font-size: 12px;[^}]*font-weight: 900;[^}]*line-height: 1;/s);
+  assert.match(friendStyles, /\.unit-level[^}]*color: #e8e8e8;/s);
+  assert.doesNotMatch(friendStyles, /\.unit-level[^}]*webkit-text-stroke|\.unit-level[^}]*paint-order/s);
+  assert.match(friendStyles, /\.unit-level[^}]*background: #3a4652;/s);
   assert.doesNotMatch(friendStyles, /\.unit-level[^}]*font:\s/s);
+  assert.match(friendStyles, /\.unit-hp-icon \{[^}]*width: 15px;[^}]*height: 15px;[^}]*var\(--art-ui-red-cross\)/s);
+  assert.match(friendStyles, /\.unit-skill-icon \{[^}]*width: 15px;[^}]*height: 15px;[^}]*var\(--art-ui-wand\)/s);
   assert.match(game, /const \[guardianPlaying, setGuardianPlaying\] = useState\(false\)/);
   assert.match(game, /guardianAudio\.addEventListener\("play", startGuardianRotation\)/);
   assert.match(game, /guardianAudio\.addEventListener\("ended", stopGuardianRotation\)/);
@@ -1163,27 +1245,32 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /Sound Materials\/牛来妈妈\.MP3\?url/);
   assert.match(game, /Sound Materials\/叮咚鸡\.MP3\?url/);
   assert.match(game, /Sound Materials\/说的道理1\.MP3\?url/);
+  assert.match(game, /Sound Materials\/中国人能飞\.MP3\?url/);
   assert.match(game, /Sound Materials\/错误提示\.MP3\?url/);
   assert.match(game, /Sound Materials\/一秒6棍\.MP3\?url/);
+  assert.match(game, /Sound Materials\/金币掉落\.MP3\?url/);
   assert.match(game, /const deploymentErrorAudio = new Audio\(deploymentErrorAudioUrl\)/);
+  assert.match(game, /const coinDropAudio = new Audio\(coinDropAudioUrl\)/);
   assert.match(game, /deploymentErrorAudio\.preload = "auto"/);
   assert.match(game, /deploymentErrorAudio\.volume = mixedAudioVolume\(DEFAULT_AUDIO_SETTINGS\.system, DEFAULT_AUDIO_SETTINGS\.master\)/);
   assert.match(game, /deploymentErrorAudioRef\.current\.volume = mixedAudioVolume\(audioSettings\.system, audioSettings\.master\)/);
   assert.match(game, /const playDeploymentError = useCallback\(\(\) => \{[\s\S]*?audio\.pause\(\);[\s\S]*?audio\.currentTime = 0;[\s\S]*?void audio\.play\(\)/);
+  assert.match(game, /const playCoinDrop = useCallback/);
+  assert.match(game, /playCoinDrop\(\);/);
   assert.match(game, /Sound Materials\/battle bgm\/\*\.\{mp3,MP3,mp4,MP4\}/);
   assert.match(game, /battleBgmAudio\.loop = true/);
   assert.match(game, /battleBgmAudio\.volume = bgmVolumeFromSettings\(DEFAULT_AUDIO_SETTINGS\)/);
   assert.doesNotMatch(game, /\.volume = (?:audioSettings|DEFAULT_AUDIO_SETTINGS)\.(?:bgm|character|system) \/ 100/);
-  assert.match(game, /const playbackRate = screen === "battle" \? speed : 1/);
+  assert.doesNotMatch(game, /const playbackRate = screen === "battle" \? speed : 1/);
   assert.match(game, /function setAudioPlaybackRateSafely\(audio: HTMLAudioElement, playbackRate: number\)/);
-  assert.match(game, /setAudioPlaybackRateSafely\(audio, playbackRate\)/);
+  assert.doesNotMatch(game, /setAudioPlaybackRateSafely\(audio, playbackRate\)/);
   assert.match(game, /const koreaArmySkillAudioByUnitRef = useRef\(new Map<number, HTMLAudioElement>\(\)\)/);
   assert.match(game, /for \(const audio of koreaArmySkillAudioByUnitRef\.current\.values\(\)\) \{[\s\S]*?audio\.pause\(\);[\s\S]*?audio\.currentTime = 0;[\s\S]*?koreaArmySkillAudioByUnitRef\.current\.clear\(\)/);
   assert.match(game, /const battleCanKeepSkillAudio =\s*screen === "battle" &&\s*\(battle\.phase === "playing" \|\| battle\.phase === "paused"\)/);
   assert.match(game, /unit\.kind === "korea_army" &&[\s\S]*?unit\.hp > 0 &&[\s\S]*?unit\.skillActiveTimer > 0/);
   assert.match(game, /audio = new Audio\(koreaArmyOverdriveAudioUrl\);[\s\S]*?audio\.preload = "auto";[\s\S]*?audio\.loop = true/);
   assert.match(game, /audio\.volume = mixedAudioVolume\(audioSettings\.character, audioSettings\.master\)/);
-  assert.match(game, /setAudioPlaybackRateSafely\(audio, battlePlaybackRate\)/);
+  assert.match(game, /setAudioPlaybackRateSafely\(audio, 1\)/);
   assert.match(game, /if \(battle\.phase === "paused"\) \{[\s\S]*?audio\.pause\(\);[\s\S]*?battle\.phase === "playing" && audio\.paused[\s\S]*?audio\.play\(\)/);
   assert.match(game, /function stopAndRewindAudio\(audio: HTMLAudioElement\) \{[\s\S]*?audio\.pause\(\);[\s\S]*?audio\.currentTime = 0;/);
   assert.match(game, /if \(activeUnitIds\.has\(unitId\)\) continue;[\s\S]*?stopAndRewindAudio\(audio\);[\s\S]*?audioByUnit\.delete\(unitId\)/);
@@ -1196,9 +1283,10 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /cowComeDeathCue/);
   assert.match(game, /dingdongSpawnCue/);
   assert.match(game, /shuodedaoliSpawnCue/);
+  assert.match(game, /lanlaoSpawnCue/);
   assert.match(game, /violaSpawnCue/);
   assert.match(game, /gateBreachCue/);
-  assert.equal((game.match(/useBattleEventAudio\(/g) ?? []).length, 8);
+  assert.equal((game.match(/useBattleEventAudio\(/g) ?? []).length, 9);
   assert.match(game, /if \(!battleActive \|\| phase === "paused" \|\| cue <= cueStateRef\.current\.lastCue\) return/);
   assert.match(game, /if \(!battleActive\) \{\s*cueStateRef\.current\.pausedByBattle = false;\s*audio\.pause\(\);\s*return;/s);
   assert.match(game, /if \(screen !== "battle" \|\| battle\.phase !== "playing"\) return/);
@@ -1210,6 +1298,9 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /if \(profile\.kind === "cowcome"\) cowComeSpawnCue \+= 1/);
   assert.match(game, /if \(profile\.kind === "dingdong"\) dingdongSpawnCue \+= 1/);
   assert.match(game, /if \(profile\.kind === "shuodedaoli"\) shuodedaoliSpawnCue \+= 1/);
+  assert.match(game, /if \(profile\.kind === "lanlao"\) lanlaoSpawnCue \+= 1/);
+  assert.match(game, /const lanlaoSpawnAudio = new Audio\(lanlaoSpawnAudioUrl\)/);
+  assert.match(game, /lanlaoSpawnAudioRef,[\s\S]*?battle\.lanlaoSpawnCue,[\s\S]*?lanlaoSpawnAudioCueStateRef/);
   assert.match(game, /const dingdongSpawnAudio = new Audio\(dingdongSpawnAudioUrl\)/);
   assert.match(game, /dingdongSpawnAudio\.preload = "auto"/);
   assert.match(game, /dingdongSpawnAudioRef\.current = dingdongSpawnAudio/);
@@ -1253,7 +1344,7 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /burningTiles: \[\]/);
   assert.match(game, /molotovs: \[\]/);
   assert.match(game, /profile\.kind === "viola" \? VIOLA_MOLOTOV\.initialCooldown : 0/);
-  assert.match(game, /damageTicks \* applyFriendlyDamage\(VIOLA_MOLOTOV\.burnDamagePerSecond, unit\.def\)/);
+  assert.match(game, /damageTicks \* applyFriendlyDamage\(VIOLA_MOLOTOV\.burnDamagePerSecond, unitEffectiveDef\(unit\)\)/);
   assert.match(game, /existingFire\.remaining = VIOLA_MOLOTOV\.burnDuration/);
   assert.match(game, /Math\.hypot\(unit\.x - position\.x, unit\.y - position\.y\) <= VIOLA_MOLOTOV\.range/);
   assert.match(game, /highGround: level\.high\.has\(keyOf\(unit\.x, unit\.y\)\)/);

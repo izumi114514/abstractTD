@@ -10,27 +10,46 @@
 @keyframes unit-drop { from { transform: translateY(-25%) scale(1.16); opacity: 0; } to { transform: none; opacity: 1; } }
 .unit-level {
   position: absolute;
-  right: 3px;
-  bottom: 1px;
+  left: calc(50% - 65.5px);
+  bottom: calc(7% + 16.4px);
   display: grid;
   place-items: center;
   box-sizing: border-box;
   width: 20px;
   height: 20px;
   overflow: hidden;
-  color: #111;
-  border: 1px solid rgba(10,14,16,.72);
-  background: var(--acid);
+  color: #e8e8e8;
+  border: 1px solid rgba(255,255,255,.72);
+  background: #3a4652;
   font-family: var(--font-geist-mono, monospace);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   line-height: 1;
   text-align: center;
 }
 .friendly-unit-layer { position: absolute; inset: 0; pointer-events: none; }
 .friendly-unit-slot { position: absolute; width: var(--battle-entity-cell); height: var(--battle-entity-cell); transform: translate(-50%, -50%); transform-origin: 50% 50%; }
-.friendly-hp { position: absolute; left: 10%; right: 28%; bottom: 7%; height: 7.8px; padding: 1px; background: rgba(5,8,9,.92); border: 1px solid rgba(255,255,255,.72); box-shadow: 0 2px 5px rgba(0,0,0,.78), 0 0 5px rgba(110,255,145,.18); }
+.friendly-hp { position: absolute; left: calc(50% - 44px); width: 88px; right: auto; bottom: 7%; height: 7.8px; box-sizing: border-box; padding: 1px; background: rgba(5,8,9,.92); border: 1px solid rgba(255,255,255,.72); box-shadow: 0 2px 5px rgba(0,0,0,.78), 0 0 5px rgba(110,255,145,.18); }
 .friendly-hp i { display: block; height: 100%; background: linear-gradient(90deg, #6eff91, var(--acid)); box-shadow: 0 0 5px rgba(110,255,145,.45); transition: width 300ms linear; }
+/* 血条/技能条前置图标：15px 正方形，图标右缘距条左缘 4px，垂直居中于各自条 */
+.unit-hp-icon {
+  position: absolute;
+  left: calc(50% - 63px);
+  bottom: calc(7% - 3.6px);
+  width: 15px;
+  height: 15px;
+  background: var(--art-ui-red-cross) center / contain no-repeat;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6));
+}
+.unit-skill-icon {
+  position: absolute;
+  left: calc(50% - 63px);
+  bottom: -11.6px;
+  width: 15px;
+  height: 15px;
+  background: var(--art-ui-wand) center / contain no-repeat;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6));
+}
 .unit::before,
 .unit::after {
   content: "";
@@ -52,7 +71,7 @@
   box-shadow: 0 0 8px rgba(255,255,255,.86), 0 0 16px rgba(255,72,58,.78);
   animation: friendly-hit-impact 220ms ease-out both;
 }
-@keyframes unit-hit { 35% { filter: brightness(2.6) drop-shadow(0 0 13px var(--red)); transform: translateX(-4%); } 70% { transform: translateX(4%); } }
+@keyframes unit-hit { 35% { transform: translateX(-4%); } 70% { transform: translateX(4%); } }
 @keyframes friendly-hit-impact {
   20% { opacity: 1; transform: translate(-50%, -50%) scale(.55); }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
@@ -119,6 +138,38 @@
 .unit-melee[data-facing="left"] { --melee-lunge-x: -7%; --melee-lunge-y: 0%; --melee-impact-left: 18%; --melee-impact-top: 52%; }
 .unit-melee[data-facing="right"] { --melee-lunge-x: 7%; --melee-lunge-y: 0%; --melee-impact-left: 82%; --melee-impact-top: 52%; }
 .unit-melee.unit-melee-firing .friendly-melee-sprite { animation: friendly-melee-strike 280ms cubic-bezier(.2,.75,.25,1); }
+/* soyo 左视图攻击帧动画：soyo_fight_fixed 1-4 帧；帧1/2 各停留 0.2s，帧3→4 各停留 0.1s（总 0.6s）。
+   攻击时拉大渲染盒（left/right/top/bottom 扩展）容纳完整立绘；背景用固定 px 尺寸（不受盒大小影响），
+   人物与平时立绘等高（约 116px），脚踩格底；溢出格子不裁剪、正常显示。
+   技能开启时经 --attack-glow 注入淡绿色辉光（纯攻击无辉光）。 */
+.unit-melee[data-facing="left"].unit-melee-firing .soyo-sprite {
+  left: -5%;
+  right: -5%;
+  top: -70px;
+  bottom: -20px;
+  animation: soyo-left-strike 600ms steps(1, end);
+}
+.unit-melee[data-facing="left"].unit-melee-firing.unit-skill-active .soyo-sprite {
+  --attack-glow: brightness(1.08) drop-shadow(0 0 10px rgba(150, 255, 190, .85));
+}
+/* soyo 右视图攻击帧动画：直接复用左攻击帧图并水平镜像（scaleX(-1)），帧时序/尺寸/站位一致 */
+.unit-melee[data-facing="right"].unit-melee-firing .soyo-sprite {
+  left: -5%;
+  right: -5%;
+  top: -70px;
+  bottom: -20px;
+  transform: scaleX(-1);
+  animation: soyo-left-strike 600ms steps(1, end);
+}
+.unit-melee[data-facing="right"].unit-melee-firing.unit-skill-active .soyo-sprite {
+  --attack-glow: brightness(1.08) drop-shadow(0 0 10px rgba(150, 255, 190, .85));
+}
+@keyframes soyo-left-strike {
+  0% { background-image: var(--soyo-fight-1); background-size: auto 187px; background-position: center 5px; filter: var(--attack-glow, none); }
+  33.33% { background-image: var(--soyo-fight-2); background-size: auto 187px; background-position: center 5px; filter: var(--attack-glow, none); }
+  66.66% { background-image: var(--soyo-fight-3); background-size: auto 187px; background-position: center 5px; filter: var(--attack-glow, none); }
+  83.33% { background-image: var(--soyo-fight-4); background-size: auto 187px; background-position: center 5px; filter: var(--attack-glow, none); }
+}
 .unit-melee.unit-melee-firing::after {
   left: var(--melee-impact-left);
   top: var(--melee-impact-top);
@@ -139,6 +190,14 @@
 }
 
 .portrait-soyo { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 34%, rgba(215,255,63,.2), transparent 43%), linear-gradient(145deg, #505d47, #242b2f); }
+/* soyo 技能【RiNG红茶】：开启期间身体泛淡绿色呼吸辉光 */
+.unit-soyo.unit-skill-active .soyo-sprite {
+  animation: soyo-skill-breathe 1.4s ease-in-out infinite;
+}
+@keyframes soyo-skill-breathe {
+  0%, 100% { filter: brightness(1.06) drop-shadow(0 0 6px rgba(160, 255, 200, .55)) drop-shadow(0 0 16px rgba(120, 240, 170, .4)); }
+  50% { filter: brightness(1.25) drop-shadow(0 0 10px rgba(170, 255, 205, .9)) drop-shadow(0 0 26px rgba(120, 240, 170, .75)) drop-shadow(0 0 46px rgba(120, 240, 170, .5)); }
+}
 .portrait-korea_army { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 34%, rgba(255,184,99,.25), transparent 43%), linear-gradient(145deg, #66543c, #27231f); }
 .portrait-korea_army .unit-card-art { transform: translateY(9%) scale(1.08); }
 

@@ -328,6 +328,199 @@ button:focus-visible {
   background-size: auto, 100% 52px, auto;
 }
 
+/* 行动中心（新游戏入口）：板块列表 + 商店/角色占位大框 */
+.hub-screen {
+  min-height: 100%;
+  padding: clamp(24px, 5cqw, 72px);
+  background:
+    linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+    radial-gradient(circle at 78% 28%, rgba(85,216,255,.07), transparent 30%),
+    #111619;
+  background-size: 100% 52px, auto, auto;
+}
+.hub-header {
+  max-width: 980px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 54px 1fr auto;
+  align-items: center;
+  gap: 22px;
+  padding-bottom: 26px;
+  border-bottom: 1px solid var(--line);
+}
+.hub-header p { margin: 0 0 4px; color: var(--muted); font: 600 11px/1 var(--font-geist-mono), monospace; letter-spacing: .2em; }
+.hub-header h1 { margin: 5px 0 0; font-size: clamp(25px, 3cqw, 42px); letter-spacing: -.04em; }
+.hub-section-list {
+  width: min(620px, 100%);
+  margin: clamp(48px, 10cqh, 100px) auto 0;
+  display: grid;
+  gap: 14px;
+}
+.hub-placeholder {
+  width: min(880px, 100%);
+  margin: clamp(36px, 6cqh, 80px) auto 0;
+}
+/* 商店占位页专用：容器加宽，保证主框宽度接近角色页原宽，且为主框右侧的商店娘留位 */
+.hub-placeholder-wide {
+  width: min(1360px, 100%);
+}
+.hub-placeholder-hint {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 14px;
+  letter-spacing: .06em;
+}
+.hub-placeholder-frame {
+  min-height: 420px;
+  padding: clamp(28px, 4cqw, 60px);
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 10px;
+  background: rgba(15, 20, 23, .72);
+  box-shadow: 0 26px 80px rgba(0, 0, 0, .32);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  align-content: start;
+}
+.hub-empty-slot {
+  min-height: 132px;
+  padding: 0 18px;
+  border: 1px dashed rgba(255, 255, 255, .22);
+  border-radius: 8px;
+  background: rgba(26, 32, 36, .7);
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: center;
+  cursor: default;
+}
+.hub-empty-slot-index { display: grid; place-items: center; color: #5b656b; font: 800 15px/1 var(--font-geist-mono), monospace; }
+.hub-empty-slot-copy { display: flex; flex-direction: column; gap: 7px; }
+.hub-empty-slot-copy strong { font-size: 19px; color: #aab3b6; }
+.hub-empty-slot-copy small { color: #6c767b; font: 700 10px/1 var(--font-geist-mono), monospace; letter-spacing: .2em; }
+
+/* 商店占位页：主框与上方分割线（header 980px）左右对齐；商店娘独立框于主框右侧垂直居中 */
+.shop-layout {
+  position: relative;
+  width: min(980px, 100%);
+  margin: -50px auto 0;
+}
+.shop-frame {
+  width: 100%;
+  height: 790px;
+  display: block;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+.shop-frame::-webkit-scrollbar { width: 8px; }
+.shop-frame::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .18); border-radius: 4px; }
+.shop-frame::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .28); }
+.shop-frame::-webkit-scrollbar-track { background: transparent; }
+.shop-hime-wrap {
+  position: absolute;
+  left: calc(100% + 24px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: 300px;
+}
+.shop-hime {
+  width: 300px;
+  height: 300px;
+  background: transparent center / contain no-repeat;
+  animation: shop-hime-frames 4s steps(1, end) infinite;
+}
+/* 商店娘对话框：圆角本体 + 下方尖角指向立绘头顶 */
+.shop-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  margin-bottom: 12px;
+  max-width: 260px;
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 12px;
+  background: rgba(30, 38, 42, .95);
+  color: var(--paper);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
+}
+.shop-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  transform: translateX(-50%);
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+  border-top: 12px solid rgba(30, 38, 42, .95);
+}
+/* 循环规则：SH-03 播 3s → SH-04 播 1s，以 4s 为单位循环 */
+@keyframes shop-hime-frames {
+  0% { background-image: var(--shop-hime-3); }
+  75% { background-image: var(--shop-hime-4); }
+  100% { background-image: var(--shop-hime-3); }
+}
+
+/* 商店商品网格：一行 5 个正方形商品框（内容宽约 860px，每格约 157px） */
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 18px;
+  align-content: start;
+}
+.shop-item {
+  aspect-ratio: 1 / 1;
+  padding: 14px;
+  border: 1.5px solid rgba(255, 255, 255, .4);
+  border-radius: 10px;
+  background: rgba(32, 40, 45, .85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: border-color 120ms ease, transform 120ms ease;
+}
+.shop-item:hover {
+  border-color: var(--acid);
+  transform: translateY(-2px);
+}
+.shop-item-art {
+  display: block;
+  width: 62%;
+  height: 62%;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+.shop-item-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--paper);
+}
+.shop-item-cost {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+/* 商品价格金币图标：独立属性 + 内联背景图，不依赖战斗容器的 --art-ui-coin 变量 */
+.shop-item-coin {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .75)) drop-shadow(0 0 3px rgba(255, 196, 61, .28));
+}
+
 .settings-header {
   max-width: 980px;
   margin: 0 auto;
@@ -1699,70 +1892,48 @@ i.currency-coin {
 }
 @keyframes skill-panel-in { from { opacity: 0; } }
 
-/* 技能充能豆：血条下方左对齐横排，橙色亮起=可用，半透明空圆=充能中。 */
-.skill-charge-dots {
+/* 技能充能条：血条式（与血条同构造），橙=第1层、绿=第2层（覆盖在橙上）、紫=第3层（预留）。 */
+.skill-charge-bar {
   position: absolute;
   z-index: 4;
-  left: 10%;
+  left: calc(50% - 44px);
   bottom: -8px;
-  display: flex;
-  flex-direction: row;
-  gap: 4px;
-  pointer-events: none;
-}
-.skill-charge-dots i {
+  width: 88px;
+  height: 7.8px;
   box-sizing: border-box;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(255, 154, 62, .62);
-  background: rgba(255, 132, 42, .1);
+  padding: 1px;
+  background: rgba(5, 8, 9, .92);
+  border: 1px solid rgba(255, 255, 255, .72);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .78);
+  pointer-events: none;
+  overflow: hidden;
 }
-.skill-charge-dots i.charge-filled {
-  border-color: #ffd18a;
-  background: radial-gradient(circle at 35% 32%, #fff2c7, #ffad42 58%, #e36a1f);
-  box-shadow: 0 0 6px 1px rgba(255, 137, 42, .88);
+.skill-charge-bar .skill-charge-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #e3f4ff, #8fcbff);
+  box-shadow: 0 0 4px rgba(160, 210, 255, .4);
+  transition: width 300ms linear;
 }
-.skill-charge-segments { gap: 2px; }
-.skill-charge-segments i {
-  width: 5px;
-  height: 5px;
-  border-width: 1px;
-  border-color: rgba(255, 124, 26, .8);
-  border-radius: 1px;
+/* 多段储存（磁暴可存 2 次）：第 2 次充能以中等蓝色覆盖在第 1 层浅蓝色之上 */
+.skill-charge-bar .skill-charge-fill-tier2 {
+  position: absolute;
+  left: 1px;
+  top: 1px;
+  bottom: 1px;
+  background: linear-gradient(90deg, #9ecaff, #4a90e2);
+  box-shadow: 0 0 4px rgba(110, 165, 235, .4);
+  transition: width 300ms linear;
 }
-.skill-charge-segments i.charge-filled {
-  background: linear-gradient(180deg, #ffe0a6, #ff9a3e 55%, #c8551b);
-  box-shadow: 0 0 4px rgba(255, 137, 42, .76);
-}
-.skill-charge-segments.skill-charge-active {
-  opacity: .7;
-  filter: drop-shadow(0 0 3px rgba(255, 137, 42, .76));
-}
-/* 充能满：橙色背光呼吸灯（三重辉光 + 整条点亮） */
-.skill-charge-segments.skill-charge-full {
-  border-radius: 2px;
-  animation: skill-charge-breathe 1.2s ease-in-out infinite;
-}
-.skill-charge-segments.skill-charge-full i {
-  transition: background 300ms ease, box-shadow 300ms ease;
-}
-.skill-charge-segments.skill-charge-full i.charge-empty {
-  background: rgba(255, 137, 42, .28);
-  border-color: rgba(255, 154, 62, .9);
-}
-@keyframes skill-charge-breathe {
-  0%, 100% {
-    filter: drop-shadow(0 0 5px rgba(255, 137, 42, .6));
-    opacity: .9;
-  }
-  50% {
-    filter:
-      drop-shadow(0 0 6px rgba(255, 137, 42, 1))
-      drop-shadow(0 0 18px rgba(255, 116, 24, .95))
-      drop-shadow(0 0 34px rgba(255, 96, 10, .65));
-    opacity: 1;
-  }
+/* 预留第 3 层（暂未有单位使用）：深蓝色 */
+.skill-charge-bar .skill-charge-fill-tier3 {
+  position: absolute;
+  left: 1px;
+  top: 1px;
+  bottom: 1px;
+  background: linear-gradient(90deg, #4a90e2, #16327f);
+  box-shadow: 0 0 4px rgba(60, 100, 200, .4);
+  transition: width 300ms linear;
 }
 
 /* 技能雷区：lightening_effect_03 横向 5 帧，每帧 0.2s，一轮 1s，与伤害间隔一致。 */
@@ -1861,7 +2032,7 @@ i.currency-coin {
   min-width: 0;
   min-height: 300px;
   grid-template-columns: 1fr;
-  grid-template-rows: auto auto auto 1fr;
+  grid-template-rows: auto auto auto auto 1fr;
   gap: 20px;
   padding: 22px;
   border-color: rgba(215,255,63,.58);
@@ -1945,12 +2116,35 @@ i.currency-coin {
 .battle-unit-panel .preview-confirm-button:active { transform: translateY(1px); }
 .battle-unit-panel .inspector-actions {
   grid-column: 1;
-  grid-row: 4;
+  grid-row: 5;
   width: 100%;
   min-height: 82px;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr;
   gap: 8px;
+}
+/* 单位信息描述框：位于升级/撤退按钮上方 */
+.battle-unit-panel .inspector-info {
+  grid-column: 1;
+  grid-row: 4;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 8px;
+  background: rgba(26, 32, 36, .6);
+}
+.battle-unit-panel .inspector-info > span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--acid);
+  font: 800 7px/1 var(--font-geist-mono), monospace;
+  letter-spacing: .14em;
+}
+.battle-unit-panel .inspector-info > p {
+  margin: 0;
+  color: #aab3b6;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-line;
 }
 @keyframes side-inspector-in {
   from { opacity: 0; transform: translateX(18px); }

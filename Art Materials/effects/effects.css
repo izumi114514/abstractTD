@@ -65,6 +65,91 @@
 .paocai-projectile-buduiguo { background-image: var(--art-effect-buduiguo); }
 .paocai-projectile-wallet { background-image: var(--art-effect-wallet); }
 
+/* 凑企鹅雪球投射物：snowball 贴图，飞行时旋转并带冷光 */
+.ice-projectile {
+  position: absolute;
+  width: calc(100% / var(--battle-grid-cols) * .58);
+  height: calc(100% / var(--battle-grid-rows) * .58);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  background: var(--art-effect-snowball) center / contain no-repeat;
+  filter: drop-shadow(0 0 6px rgba(190,228,255,.8)) drop-shadow(0 4px 3px rgba(0,0,0,.55));
+}
+.attack-effect-layer-back .ice-projectile { opacity: .72; }
+.attack-effect-layer-front .ice-projectile { opacity: .96; }
+
+/* 奶舞投掷物：普通攻击为虾（spicy_shrimp），强化攻击为扇子（shanzi），飞行时旋转 */
+.naiwu-projectile {
+  position: absolute;
+  width: calc(100% / var(--battle-grid-cols) * .6);
+  height: calc(100% / var(--battle-grid-rows) * .6);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  background: var(--art-effect-naiwu-shrimp) center / contain no-repeat;
+  filter: drop-shadow(0 0 6px rgba(255,150,90,.8)) drop-shadow(0 4px 3px rgba(0,0,0,.55));
+}
+.naiwu-projectile[data-empowered] { background-image: var(--art-effect-naiwu-shanzi); }
+.attack-effect-layer-back .naiwu-projectile { opacity: .72; }
+.attack-effect-layer-front .naiwu-projectile { opacity: .96; }
+
+/* 凑企鹅雪球爆炸：3 帧逐张播放（snowball_boom1/2/3） */
+.snowball-boom {
+  position: absolute;
+  width: calc(100% / var(--battle-grid-cols) * 1.1);
+  height: calc(100% / var(--battle-grid-rows) * 1.1);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: var(--art-effect-snowball-boom-1) center / contain no-repeat;
+  filter: drop-shadow(0 0 8px rgba(190,228,255,.7));
+}
+.snowball-boom[data-boom-frame="2"] { background-image: var(--art-effect-snowball-boom-2); }
+.snowball-boom[data-boom-frame="3"] { background-image: var(--art-effect-snowball-boom-3); }
+.attack-effect-layer-back .snowball-boom { opacity: .72; }
+.attack-effect-layer-front .snowball-boom { opacity: .96; }
+
+/* 凑企鹅寒冰地块：爆炸点 + 上下左右共 5 个独立格子，敌人经过减速 50% */
+.ice-tile-effect {
+  position: absolute;
+  width: calc(100% / var(--battle-grid-cols) * 1);
+  height: calc(100% / var(--battle-grid-rows) * 1);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0.7;
+  background: var(--art-effect-ice-block) center / 107% 107% no-repeat;
+  filter: drop-shadow(0 0 6px rgba(170,222,255,.55));
+  animation: ice-tile-pulse 1.1s ease-in-out infinite alternate;
+}
+@keyframes ice-tile-pulse {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.12); }
+}
+
+/* 野猫抹茶巴菲投掷物：飞向友方单位，旋转 + 淡绿背光 */
+.macha-throw {
+  position: absolute;
+  width: calc(100% / var(--battle-grid-cols) * .6);
+  height: calc(100% / var(--battle-grid-rows) * .6);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  background: var(--art-effect-macha-parfait) center / contain no-repeat;
+  filter: drop-shadow(0 0 7px rgba(190,255,210,.8)) drop-shadow(0 4px 3px rgba(0,0,0,.55));
+}
+.attack-effect-layer-back .macha-throw { opacity: .72; }
+.attack-effect-layer-front .macha-throw { opacity: .96; }
+
+/* 野猫待部署卡复活灰蒙版：从卡片顶部露出亮区，亮区向下推进；满时完全消失 */
+.unit-card-respawn-veil {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  background: rgba(20, 24, 28, .62);
+  /* 亮区从顶部向下推进：inset 顶部裁掉灰蒙版的高度随 --respawn-progress 增大 */
+  clip-path: inset(calc(var(--respawn-progress, 0) * 100%) 0 0 0);
+}
+
 .damage-number {
   position: absolute;
   left: 50%;
@@ -181,7 +266,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  animation: mission-completed-slide-in 760ms cubic-bezier(.16,.78,.18,1) both;
+  animation: mission-completed-slide-in 1200ms cubic-bezier(.16,.78,.18,1) both;
 }
 .mission-completed-art {
   display: block;

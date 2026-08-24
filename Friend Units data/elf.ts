@@ -2,9 +2,9 @@ import type { UnitCombatStats, UnitLevel } from "./types";
 
 // 精灵奶妈：治疗单位，不攻击敌人，按当前生命绝对值从低到高选择目标；阻挡 1，可部署高台/低地
 export const ELF_LEVEL_STATS: Record<UnitLevel, UnitCombatStats> = {
-  1: { maxHp: 350, damage: 30, range: 0, interval: 1.0, block: 1, def: 5, upgradeCost: 45, healTargetCount: 1 },
-  2: { maxHp: 460, damage: 40, range: 0, interval: 1.0, block: 1, def: 5, upgradeCost: 85, healTargetCount: 1 },
-  3: { maxHp: 590, damage: 54, range: 0, interval: 1.0, block: 1, def: 5, upgradeCost: null, healTargetCount: 2 },
+  1: { maxHp: 350, damage: 36, range: 0, interval: 1.0, block: 1, def: 5, upgradeCost: 40, healTargetCount: 1 },
+  2: { maxHp: 460, damage: 46, range: 0, interval: 1.0, block: 1, def: 5, upgradeCost: 80, healTargetCount: 1 },
+  3: { maxHp: 590, damage: 60, range: 0, interval: 1.0, block: 1, def: 5, upgradeCost: null, healTargetCount: 2 },
 };
 
 export const ELF_DUAL_HEAL_DESCRIPTION =

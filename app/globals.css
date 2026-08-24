@@ -681,6 +681,26 @@ button:focus-visible {
   letter-spacing: .13em;
 }
 
+/* 行动中心右上角存档入口（替换原 chapter-label 文本） */
+.hub-save-button {
+  padding: 10px 20px;
+  border: 1px solid rgba(215, 255, 63, .42);
+  border-left: 3px solid var(--acid);
+  border-radius: 4px;
+  color: #dfffa3;
+  background: rgba(215, 255, 63, .06);
+  font: 600 13px/1 var(--font-geist-mono), monospace;
+  letter-spacing: .14em;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+.hub-save-button:hover,
+.hub-save-button:focus-visible {
+  background: rgba(215, 255, 63, .16);
+  border-color: var(--acid);
+  color: #f2ffd0;
+}
+
 .level-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -823,6 +843,117 @@ button:focus-visible {
   display: grid;
   place-items: center;
   padding: clamp(20px, 3cqw, 44px);
+}
+
+/* 存档二级页面：遮罩对下方内容高斯模糊，5 行槽位面板 */
+.save-overlay {
+  position: fixed;
+  z-index: 110;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: clamp(20px, 3cqw, 44px);
+}
+.save-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: rgba(4, 7, 9, .78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  cursor: default;
+}
+.save-panel {
+  position: relative;
+  z-index: 1;
+  width: min(760px, 100%);
+  border: 1px solid rgba(255, 255, 255, .22);
+  background: #151b1e;
+  box-shadow: 0 40px 120px rgba(0, 0, 0, .8), 0 0 0 1px rgba(215, 255, 63, .07);
+  animation: level-preview-in 220ms cubic-bezier(.2, .8, .2, 1) both;
+}
+.save-header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 22px;
+  padding: 22px 26px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.save-header p { margin: 0 0 4px; color: var(--muted); font: 600 11px/1 var(--font-geist-mono), monospace; letter-spacing: .2em; }
+.save-header h1 { margin: 5px 0 0; font-size: clamp(20px, 2.6cqw, 30px); letter-spacing: -.03em; }
+.save-hint {
+  margin: 0;
+  padding: 14px 26px 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.save-slot-list {
+  display: grid;
+  gap: 10px;
+  padding: 16px 26px 26px;
+}
+.save-slot {
+  display: grid;
+  grid-template-columns: 54px 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 4px;
+  color: var(--text);
+  background: rgba(255, 255, 255, .03);
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.save-slot:hover:not(:disabled),
+.save-slot:focus-visible:not(:disabled) {
+  background: rgba(215, 255, 63, .08);
+  border-color: rgba(215, 255, 63, .5);
+}
+.save-slot-index {
+  font: 700 18px/1 var(--font-geist-mono), monospace;
+  color: var(--acid);
+}
+.save-slot-copy { display: grid; gap: 3px; }
+.save-slot-copy strong { font-size: 15px; }
+.save-slot-copy small { color: var(--muted); font: 600 11px/1 var(--font-geist-mono), monospace; letter-spacing: .06em; }
+.save-slot-action { color: var(--muted); font-size: 13px; }
+.save-slot-empty { border-style: dashed; }
+.save-slot-empty .save-slot-index,
+.save-slot-empty .save-slot-copy { opacity: .55; }
+.save-slot-disabled { cursor: default; opacity: .45; }
+.save-confirm {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 26px;
+  width: min(520px, calc(100% - 52px));
+  transform: translateX(-50%);
+  padding: 16px 20px;
+  border: 1px solid rgba(215, 255, 63, .4);
+  border-radius: 4px;
+  background: #0f1417;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .7);
+}
+.save-confirm p { margin: 0 0 14px; font-size: 14px; }
+.save-confirm-actions { display: flex; gap: 10px; justify-content: flex-end; }
+.save-confirm-actions button {
+  padding: 9px 18px;
+  border: 1px solid rgba(255, 255, 255, .24);
+  border-radius: 4px;
+  color: var(--text);
+  background: rgba(255, 255, 255, .05);
+  cursor: pointer;
+  font: 600 13px/1 var(--font-geist-mono), monospace;
+}
+.save-confirm-ok {
+  border-color: var(--acid) !important;
+  color: #111 !important;
+  background: var(--acid) !important;
 }
 
 .level-preview-backdrop {
@@ -1709,17 +1840,6 @@ i.currency-coin {
   filter: drop-shadow(0 6px 5px rgba(0,0,0,.72)) drop-shadow(0 0 7px rgba(215,255,63,.42));
   animation: pending-unit 720ms ease-in-out infinite alternate;
 }
-.pending-unit-marker i.pending-tachie {
-  position: absolute;
-  display: block;
-  background-position: center bottom;
-  background-repeat: no-repeat;
-  background-size: contain;
-}
-.pending-tower i.pending-tachie { left: -4%; right: -4%; top: -38%; bottom: 28%; }
-.pending-soyo i.pending-tachie { left: 17.5%; right: 17.5%; top: -50%; bottom: 20%; }
-.pending-korea_army i.pending-tachie { left: 8%; right: 8%; top: -55%; bottom: 15%; }
-.pending-elf i.pending-tachie { left: -18%; right: -18%; top: -50%; bottom: 20%; }
 @keyframes pending-unit {
   to {
     opacity: .68;
@@ -2031,6 +2151,8 @@ i.currency-coin {
   width: 100%;
   min-width: 0;
   min-height: 300px;
+  max-height: calc(100cqh - 320px);
+  overflow-y: auto;
   grid-template-columns: 1fr;
   grid-template-rows: auto auto auto auto 1fr;
   gap: 20px;
@@ -2158,7 +2280,7 @@ i.currency-coin {
   bottom: 0;
   min-height: 104px;
   display: flex;
-  justify-content: center;
+  justify-content: safe center;
   align-items: stretch;
   gap: 10px;
   padding: 10px clamp(16px, 4cqw, 60px);
@@ -2166,16 +2288,26 @@ i.currency-coin {
   background: rgba(12,16,19,.96);
   box-shadow: 0 -12px 40px rgba(0,0,0,.45);
   backdrop-filter: blur(15px);
+  /* 单位增多时可横向滚动：内容不满居中（safe center），溢出时靠左并允许左右拖动 */
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: none;
+  cursor: grab;
 }
+.deploy-dock:active { cursor: grabbing; }
+.deploy-dock::-webkit-scrollbar { display: none; }
 
 .unit-card {
   position: relative;
-  width: min(240px, 23cqw);
-  min-width: 190px;
+  flex: 0 0 auto;
+  width: 176px;
+  min-width: 0;
   display: grid;
-  grid-template-columns: 75px 1fr 48px;
+  grid-template-columns: 60px 1fr;
   align-items: center;
-  padding: 7px;
+  gap: 8px;
+  padding: 6px 8px;
   border: 1px solid var(--line);
   background: #242b2f;
   cursor: pointer;
@@ -2190,12 +2322,35 @@ i.currency-coin {
 .unit-card-locked:not(.unit-card-active) { filter: saturate(.55) brightness(.72); }
 .unit-card-locked::after { content: "仅查看"; position: absolute; left: 8px; top: 8px; padding: 3px 5px; color: #161b1d; background: #8f9a9e; font: 800 7px/1 var(--font-geist-mono), monospace; letter-spacing: .08em; }
 .unit-card-locked.unit-card-active::after { color: #111; background: var(--acid); }
-.unit-portrait { height: 76px; display: grid; place-items: center; font-size: 34px; font-weight: 900; background: linear-gradient(145deg, #4c585e, #242b2f); color: var(--cyan); clip-path: polygon(0 0, 100% 0, 90% 100%, 0 100%); }
-.unit-card-copy { padding-left: 10px; display: flex; flex-direction: column; }
-.unit-card-copy strong { font-size: 15px; white-space: nowrap; }
-.unit-card-copy small { margin-top: 6px; color: #8c999e; font-size: 10px; }
-.unit-cost { align-self: start; justify-self: end; display: flex; flex-direction: column; align-items: center; min-width: 38px; padding: 6px 4px; color: #111; background: var(--acid); font: 900 20px/1 var(--font-geist-mono), monospace; }
-.unit-cost i { margin-bottom: 4px; font: 800 7px/1 var(--font-geist-mono), monospace; }
+/* 紧凑部署卡：仅立绘 + 名字 + DP（费用），宽度 176px，9 张约 1.66m 一屏放得下 */
+.unit-portrait {
+  height: 64px;
+  width: 60px;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  font-weight: 900;
+  background: linear-gradient(145deg, #4c585e, #242b2f);
+  color: var(--cyan);
+  clip-path: polygon(0 0, 100% 0, 90% 100%, 0 100%);
+}
+.unit-card-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.unit-card-copy strong {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.unit-card-copy small {
+  margin-top: 5px;
+  color: var(--acid);
+  font: 800 12px/1 var(--font-geist-mono), monospace;
+  letter-spacing: .04em;
+}
 
 .unit-inspector {
   width: 330px;
@@ -2285,7 +2440,7 @@ i.currency-coin {
   .battle-left-rail { display: none; }
   .battle-stage { width: 96cqw; }
   .battle-unit-panel { position: fixed; top: auto; right: 12px; bottom: 118px; width: min(330px, calc(100cqw - 24px)); }
-  .battle-unit-panel .unit-inspector { min-height: 250px; }
+  .battle-unit-panel .unit-inspector { min-height: 250px; max-height: calc(100cqh - 240px); overflow-y: auto; }
   .battle-header { grid-template-columns: 1fr auto; }
   .battle-metrics { display: none; }
   .battle-controls { grid-column: 2; }
@@ -2548,10 +2703,10 @@ i.currency-coin {
   .battle-stage { width: 760px; margin: 30px 14px; }
   .map-status-line { padding: 0 4px; }
   .deploy-dock { justify-content: flex-start; overflow-x: auto; min-height: 94px; padding: 8px; }
-  .unit-card { min-width: 205px; width: 205px; }
-  .unit-portrait { height: 70px; }
+  .unit-card { min-width: 0; width: 176px; }
+  .unit-portrait { height: 64px; }
   .battle-unit-panel { right: 8px; bottom: 108px; width: min(310px, calc(100cqw - 16px)); }
-  .battle-unit-panel .unit-inspector { min-width: 0; width: 100%; min-height: 230px; padding: 16px; gap: 13px; }
+  .battle-unit-panel .unit-inspector { min-width: 0; width: 100%; min-height: 230px; max-height: calc(100cqh - 230px); overflow-y: auto; padding: 16px; gap: 13px; }
   .battle-unit-panel .inspector-heading strong { font-size: 17px; }
   .battle-unit-panel .inspector-stats span { font-size: 12px; }
   .retreat-button { min-width: 82px; }

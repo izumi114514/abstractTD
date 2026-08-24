@@ -2,14 +2,14 @@ import type { AttackType, CharacterAttackArea } from "../combat/types";
 
 export type { AttackType, CharacterAttackArea } from "../combat/types";
 
-export type UnitKind = "tower" | "soyo" | "korea_army" | "elf";
+export type UnitKind = "tower" | "soyo" | "korea_army" | "elf" | "penguin" | "cat" | "cow" | "naiwu" | "dafeiyu";
 
 export type UnitDirection = "left" | "right" | "front" | "back";
 
 export type UnitLevel = 1 | 2 | 3;
 
 /** 角色允许部署的地块分类；后续新增地块时在此扩展稳定标识。 */
-export type CharacterDeployArea = "high" | "low";
+export type CharacterDeployArea = "high" | "low" | "sea";
 
 export type CharacterAreaConfig = {
   character_dep_area: readonly CharacterDeployArea[];

@@ -11,7 +11,724 @@
 - 默认由开发助手完成源码检查、自动测试、Lint、生产构建和差异检查；**游戏视觉效果由用户手动启动游戏验收**。除非用户明确要求，不再把调用内置浏览器或自动截图作为每次改动的必做步骤。
 - 本日志创建前没有逐次记录，因此旧改动只能依据现有项目、Git 初始提交和会话顺序整理，无法还原每项改动的准确时刻。
 
+## 2026-08-25
+
+### 03:12:00｜一空输技能音效音量调大（100% → 120%）
+
+- 一空输【电棍过载】循环技能音效【一秒6棍】单独音量倍率由默认 1.0 调为 `KOREA_ARMY_SKILL_VOLUME_SCALE = 1.2`（角色音量的 120%）；按默认音量设置（主音量 30%、角色音量 100%）实际振幅约 0.36，相对满音量约 -8.9 dB（较之前高约 1.6 dB），跟随主音量/角色音量设置调整。
+- 涉及：`app/Game.tsx`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 与 `vinext build` 见测试结果。
+
+### 03:11:00｜勇敢牛牛技能音效音量再次调小（50% → 30%）
+
+- 牛牛技能释放音效【勇敢牛牛】单独音量倍率由 `COW_SKILL_VOLUME_SCALE = 0.5` 调为 `0.3`（角色音量的 30%）；按默认音量设置（主音量 30%、角色音量 100%）实际振幅约 0.09，相对满音量约 -21 dB，相对普通角色音效低约 10.5 dB。
+- 涉及：`app/Game.tsx`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 与 `vinext build` 见测试结果。
+
+### 03:09:00｜长期爽食技能开启音效
+
+- 新增 soyo（长期爽食）技能开启音效 `Sound Materials/春日影.MP3`：手动点击开启【苦来兮苦的守望者】时通过 `soyoSkillCue` 触发播放一次（仅实际开启成功时触发）。
+- 沿用 `useBattleEventAudio` cue 机制（暂停/恢复/音量/自动播放拦截提示）；`activateSkill` 的 soyo 分支在 `setBattle` 回调内按是否开启成功累加 `soyoSkillCue`，返回对象携带 `soyoSkillCue`。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；引用新音频 `Sound Materials/春日影.MP3`（用户提供）。
+- 验证：ESLint 通过；测试计数更新（`useBattleEventAudio(` 18 → 19）；`node --test tests/rendered-html.test.mjs` 与 `vinext build` 见测试结果。
+
+### 03:02:00｜勇敢牛牛技能音效音量降低一半
+
+- 牛牛技能释放音效【勇敢牛牛】音量降为角色音量的 50%（新增 `COW_SKILL_VOLUME_SCALE = 0.5`，按 `mixedAudioVolume(character, master, 0.5)` 计算），创建时与音量设置变化时均生效；跟随主音量/角色音量设置调整。
+- 涉及：`app/Game.tsx`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 与 `vinext build` 见测试结果。
+
+### 02:59:00｜勇敢牛牛技能释放音效
+
+- 新增牛牛技能释放音效 `Sound Materials/勇敢牛牛.MP3`：牛牛充能满后的强化 AOE 攻击（锤子砸击 + 自身 DEF+10 buff 生效的同一时刻）通过 `cowSkillCue` 触发播放一次。
+- 沿用 `useBattleEventAudio` cue 机制（暂停/恢复/音量/自动播放拦截提示）；updater 内 `cowEmpowered` 分支触发 `cowSkillCue += 1`，返回对象携带 `cowSkillCue`。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；引用新音频 `Sound Materials/勇敢牛牛.MP3`（用户提供）。
+- 验证：ESLint 通过；测试计数更新（`useBattleEventAudio(` 17 → 18）；`node --test tests/rendered-html.test.mjs` 与 `vinext build` 见测试结果。
+
+
+### 02:50:00｜长期爽食技能每跳回复 20 → 40，并重写技能说明
+
+- 【苦来兮苦的守望者】每跳回复由 20 提升至 40 HP（`healAmount`），持续 8 秒（共回复 640 HP）。
+- 技能说明按大肥鱼风格重写（写明充能方式 + 开启效果）：「手动开启：每 20 秒充能 1 次（开局自带 1 次）；开启后每 0.5 秒回复自身 40 点生命，持续 8 秒（共回复 640 HP）。」
+- 涉及：`Friend Units data/index.ts`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 02:49:00｜长期爽食技能更名【苦来兮苦的守望者】并替换图标
+
+- soyo（长期爽食）技能名由【RiNG红茶】改为【苦来兮苦的守望者】；技能图标由 `soyo_blacktea.png` 替换为 `Art Materials/skills/soyo_watching.png`（用户提供）；特性文案同步；机制/数值不变。
+- 涉及：`Friend Units data/index.ts`、`tests/rendered-html.test.mjs`、`Change_Log.md`；引用新素材 `Art Materials/skills/soyo_watching.png`（用户提供）。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 02:47:00｜圣盾破碎（buff 结束事件）音效 + 伤害结算统一入口重构
+
+- 新增圣盾破碎音效 `Sound Materials/破碎.MP3`：圣盾抵挡伤害（buff 结束事件）时通过 `shieldBreakCue` 触发播放。
+- 按「buff 结束事件」思路重构伤害结算：`damageEnemy` 改为返回 `{ damage, blocked }`（blocked=本次伤害被圣盾抵挡），updater 内新增统一入口 `applyHit(enemy, damage)`（结算伤害 + blocked 时触发盾碎音效 cue）；10 处敌方伤害入口全部改为 `applyHit(...)`。
+- 沿用 `useBattleEventAudio` cue 机制（暂停/恢复/音量/自动播放拦截提示）。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；引用新音频 `Sound Materials/破碎.MP3`（用户提供）。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 02:35:00｜项目规则：新增「战斗伤害结算」规则（伤害统一经 damageEnemy 拦截圣盾）
+
+- `AGENTS.md` 新增「战斗伤害结算」小节：所有对敌方造成伤害的入口必须统一经 `damageEnemy(enemy, damage)` 结算（拦截圣盾等格挡 buff），新增伤害来源时扣血一律走该函数，已存在的直接扣血写法在改动时同步收敛，避免圣盾被绕过。
+- 涉及：`AGENTS.md`、`Change_Log.md`；未新增或移动素材。
+
+### 02:34:00｜高地/低地地块素材替换为 3D 版
+
+- 高地贴图由 `tile-high-metal.png` 替换为 `Art Materials/environment/high_block_3d.png`；低地贴图由 `earth_low_2.png` 替换为 `Art Materials/environment/low_earth_block_3d.png`（用户提供）；`Game.tsx` 中 `highTileArtUrl`/`lowTileArtUrl` import 同步更新，CSS 变量引用不变。
+- 同步更新 `Art Materials/README.md` 素材清单。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Art Materials/README.md`、`Change_Log.md`；旧素材保留未删除。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 02:33:00｜敌人等阶调整（仅 viola 为 BOSS）+ BOSS 出场自带一次圣盾
+
+- 等阶调整：除 viola（boss）外，说的道理/说的道理-石/叮咚鸡由 elite 改回 grunt（现全员 grunt，仅 viola boss）。
+- 圣盾 buff：`StatusEffectId` 新增 `shield`（次数型，charges=1）；等阶为 boss 的敌人出场自动带一次圣盾，抵挡受到的第一次伤害。
+- 统一拦截：新增 `damageEnemy(enemy, damage)` 辅助函数（有圣盾则消耗并返回 0），10 处敌方伤害入口（普攻/牛牛 AOE/投射物/溅射/糖果/雷区等）全部改走该函数。
+- 特效：敌人带圣盾时渲染金色半透明护罩 `.enemy-shield`（CSS 呼吸脉冲，临时，后续可换）。
+- 涉及：`Enemy data/{shuodedaoli,shuodedaoli-stone,dingdong}.ts`、`app/Game.tsx`、`Art Materials/enemy/enemy.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 02:27:00｜野猫立绘放大约 30%
+
+- `.cat-sprite` 定位盒：`left/right -6%` → `-23%`、`top -62%` → `-102%`（宽度约 +30%、高度约 +30%），`bottom 30%` 保持脚踩格底。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 02:26:00｜地图编辑器出怪新增「怪物等阶」菜单
+
+- `便利小工具/地图编辑器.html`：出怪行在敌人/路线之间新增「等阶」下拉（默认/杂兵/精英/BOSS）；选择后写入 `spawn.tier`，导出 TS 时输出 `tier: "xx"`（未选则不输出），导入时读回。
+- `map/types.ts`：`EnemySpawn` 新增可选 `tier?: EnemyTier`（缺省用敌人种类默认；仅程序判定用，不对外显示）。
+- `app/Game.tsx`：`Enemy` 新增 `tier` 字段，出怪时 `tier: scheduledSpawn.tier ?? ENEMY_STATS[kind].tier`（出怪可覆盖默认等阶，供程序判定）。
+- 涉及：`便利小工具/地图编辑器.html`、`map/types.ts`、`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 02:23:00｜移除 viola 头顶 BOSS 标签 + 敌人新增等阶字段
+
+- 移除 viola 头顶的 CSS「BOSS」标签（删除 `.enemy-kind-viola::before`），不再通过敌人种类硬编码显示。
+- 敌人新增等阶字段 `tier`（`EnemyTier = "grunt" | "elite" | "boss"`，杂兵/精英/BOSS），仅程序判定用、不对外显示（情报/图鉴不展示）：viola=boss；说的道理/说的道理-石/叮咚鸡=elite；牛来/大狗/揽佬=grunt。
+- 涉及：`Art Materials/enemy/enemy.css`、`Enemy data/types.ts`、`Enemy data/{viola,shuodedaoli-stone,shuodedaoli,dingdong,cowcome,dagou,lanlao}.ts`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 02:15:00｜新增大肥鱼技能释放语音
+
+- 大肥鱼【我才没吃白饭】释放语音 `Sound Materials/你才是大肥鱼1.MP3`：在自动开启（执行 `castDafeiyuSkill` 开启动作）时通过 `dafeiyuSkillCue` 触发播放；沿用 `useBattleEventAudio` cue 机制。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；引用新音频 `Sound Materials/你才是大肥鱼1.MP3`（用户提供）。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 02:08:00｜新增奶舞普通攻击音效（每 10 次普攻触发一次）
+
+- 奶舞普通攻击音效 `Sound Materials/嘎嘎滴辣虾.MP3`：新增 `naiwuAttackCounter` 计数器（Unit 字段），每次普通攻击（投虾，不含强化扇子）计数 +1，累计 10 次触发一次 `naiwuAttackCue` 播放，随后重置；强化攻击仍走嘎JO扇音效，两者独立。
+- 沿用 `useBattleEventAudio` cue 机制（暂停/恢复/音量/自动播放拦截提示）。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；引用新音频 `Sound Materials/嘎嘎滴辣虾.MP3`（用户提供）。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 02:05:00｜胜利结算节奏调整：延迟 1s 出现 + 滑入动画加长至 1.2s
+
+- 全部敌人清空后不再立即弹结算：新增 `victoryDelayTimer` 倒计时（`VICTORY_DELAY = 1` 秒），满足胜利条件后停留 1 秒再切 `victory`，让玩家看清战场收尾；失败/波间休息/战斗中不触发延迟。
+- mission completed 面板滑入动画由 760ms 加长至 **1200ms**（`mission-completed-slide-in`）。
+- 涉及：`app/Game.tsx`、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 01:54:00｜牛牛锤子动画时长 0.5s → 0.8s
+
+- `.cow-hammer` 动画与 `COW_SKILL.hammerDuration` 同步由 0.5 秒改为 0.8 秒。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`Friend Units data/cow.ts`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 01:53:00｜牛牛锤子动画改为连续旋转（0°→±90°）
+
+- 原 `steps(4, end)` 5 帧跳变观感像只有一帧；改为连续旋转：`cow-hammer-swing 500ms cubic-bezier(.25,.6,.3,1)`，锤子从正位（0°）一路连续转到 `--hammer-dir`（±90°，底边中点为轴），同时从头上抬起位置砸向前下方，全程 70% 不透明度。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 01:50:00｜牛牛锤子特效：旋转轴改为底边中点 + 尺寸加大 50%
+
+- `.cow-hammer`：`transform-origin` 由默认中心改为 `50% 100%`（图片底边中点为旋转轴，顺/逆时针 90° 以底边为支点转动）；尺寸 46px → 69px（加大约 50%）。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 01:47:00｜项目规则：新增「角色动画特效」检查规则（特效打架须向用户确认）
+
+- `AGENTS.md` 新增「角色动画特效」小节：新增/修改角色动画特效时必须检查是否存在"特效打架"（同一元素多个 animation 规则互相覆盖，如 buff 辉光覆盖攻击动作）；发现打架先向用户确认共存（逗号分隔多动画，各管不同属性）或优先级（谁覆盖谁），不得擅自选择。
+- 涉及：`AGENTS.md`、`Change_Log.md`；未新增或移动素材。
+
+### 01:47:00｜牛牛强化攻击新增锤子砸击特效
+
+- 牛牛释放强化攻击（AOE）时，头上出现半透明锤子（70% 不透明度，`Art Materials/effects/hammer.png`）往前砸下。
+- 方向：朝左逆时针 90°、朝右顺时针 90°；攻击上方/下方（front/back）固定逆时针 90°（`--hammer-dir` 变量 + `data-dir` 属性）。
+- 动画：0.5s 共 5 帧（`steps(4, end)`，关键帧 0/25/50/75/100），从头上抬起位置砸向前下方，砸完淡出。
+- 实现：`Unit` 新增 `cowHammerTimer`（释放强化攻击时置 0.5s，逐帧递减），渲染时 `cowHammerTimer > 0` 显示 `.cow-hammer`；`COW_SKILL.hammerDuration = 0.5`。
+- 涉及：`Friend Units data/cow.ts`、`app/Game.tsx`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；引用新素材 `Art Materials/effects/hammer.png`（用户提供）。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 01:42:00｜排查并修复大肥鱼 buff 期间攻击动作被辉光覆盖
+
+- 全面排查各友方单位 sprite 动画覆盖关系：发现大肥鱼与牛牛存在完全相同的同类问题——技能 buff（10s DEF+10）期间 `.unit-dafeiyu.unit-skill-active .dafeiyu-sprite` 的呼吸辉光动画与攻击动画同特异性且后声明，覆盖了「往前震」攻击动作。
+- 修复：新增 `.unit-dafeiyu.unit-skill-active.unit-melee-firing .dafeiyu-sprite`，攻击时 `friendly-melee-strike` 与 `dafeiyu-skill-breathe` 逗号分隔同时播放（transform 攻击 + filter 辉光）。
+- 其余单位核对结论：soyo 攻击帧自带 `--attack-glow` 辉光（buff 期间攻击辉光不丢）、korea 通过 `--melee-skill-glow` 变量注入（攻击时 glow 保留）、tower/elf/penguin/cat/naiwu 均为单动画无冲突。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 01:40:00｜牛牛 buff 期间攻击动作与呼吸辉光同时播放
+
+- 上一版让 buff 期间攻击优先播放攻击动作（丢弃辉光）；改为 `animation: friendly-melee-strike 280ms, cow-skill-breathe 1.4s infinite` 逗号分隔同时播放——攻击动画驱动 transform（往前震）、辉光动画驱动 filter（绿色呼吸），互不覆盖。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 01:38:00｜修复：牛牛技能 buff 期间攻击动作被呼吸辉光覆盖
+
+- 问题：牛牛每 3 次普攻释放强化攻击后进入 3 秒 DEF buff（`skillActiveTimer > 0`），`.unit-cow.unit-skill-active .cow-sprite` 的呼吸辉光动画与攻击动画特异性相同且后声明，覆盖了 `friendly-melee-strike`（往前震），导致 buff 期间（覆盖率约 67%）牛牛攻击没有攻击动作。
+- 修复：新增 `.unit-cow.unit-skill-active.unit-melee-firing .cow-sprite` 规则，攻击时优先播放攻击动作（往前震），非攻击时仍显示呼吸辉光。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 01:25:00｜新增凑企鹅技能【咕咕嘎嘎】释放音效
+
+- 凑企鹅技能音效 `Sound Materials/凑企鹅呃啊.MP3`：投掷强化雪球（每 3 次普攻后下一次强化攻击）时通过 `penguinSkillCue` 触发播放；沿用 `useBattleEventAudio` cue 机制（暂停/恢复/音量/自动播放拦截提示）。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；引用新音频 `Sound Materials/凑企鹅呃啊.MP3`（用户提供）。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 01:22:00｜奶妈治疗绿色特效时长改为 0.5s
+
+- 被治疗者的绿色治愈闪光由 350ms 延长至 500ms：`target.healTimer = 0.5`，CSS `friendly-heal-flash 500ms`。
+- 涉及：`app/Game.tsx`、`Art Materials/Friend Units/friend-units.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 01:21:00｜修正图层：地块类持续特效（寒冰/燃烧地块）不遮挡立绘
+
+- 问题：企鹅寒冰地块、Viola 燃烧火焰等地面持续特效此前走 `battleEffectLayer(行, position)`，front 特效层 zIndex 高于该行实体，会盖住角色立绘。
+- 修复：燃烧/寒冰地块的 zIndex 固定为 `BATTLE_LAYERS.entityBase - 1`（地块层之上、所有实体立绘之下），仅遮挡地面、不再遮挡任何角色。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 01:16:00｜大肥鱼自动开启改为执行统一【开启技能】动作（DP 为开启结果）
+
+- 重构：抽出 `castDafeiyuSkill(unit)` 作为大肥鱼【我才没吃白饭】的「开启技能」唯一执行函数（消耗充能、进入 10 秒生效期、头顶浮现技能名）；自动开启（充能满自动触发）与手动开启共用同一动作，DP 增加是开启动作之后的结果（`autoDpGain` 统一并入）。
+- 收益：后续调整充能速度（如高难本充能变慢）或开启效果只改 `castDafeiyuSkill`/技能配置一处，自动与手动不会逻辑分叉。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 01:14:00｜奶舞 ATK 调整为 30/35/45 + 大肥鱼技能改为自动开启
+
+- 奶舞 ATK 由三级统一 30 调整为 30/35/45（Lv1/2/3），攻速 2/s 不变。
+- 大肥鱼【我才没吃白饭】由手动开启改为自动开启：充能满且未生效时自动释放（回复 20 DP + 10 秒 DEF+10，逻辑同奶妈【坚毅祝福】自动释放）；`activateSkill` 手动分支改为「充能满自动释放」提示，技能面板按钮禁用显示「自动释放」；自动回复的 DP 经 `autoDpGain` 累计、更新循环返回前统一并入 dp（避免在 map 回调内直接改 const dp）。
+- 涉及：`Friend Units data/naiwu.ts`、`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 01:10:00｜奶舞调整：ATK=30、攻速 2/s、被动打飞机专精（对空 300%）
+
+- 奶舞数值：ATK 40/45/50 → 30（三级相同）、攻速 1.0 → 2 次/秒（interval 0.5，三级相同）；HP/DEF/费用不变。
+- 被动【打飞机专精】：对空中目标造成的伤害由 +30% 提升至 **300%**（`NAIWU_AIR_DAMAGE_MULTIPLIER` 1.3 → 3.0），虾单体与扇子 AOE 均生效。
+- 被动说明写入特性（UNIT INFO）与技能描述（UNIT SKILL）：「被动【打飞机专精】：对空中目标造成的伤害提升至 300%」。
+- 涉及：`Friend Units data/naiwu.ts`、`Friend Units data/index.ts`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 01:07:00｜修复：牛牛释放技能后技能条消失
+
+- 问题：牛牛释放强化攻击后设置 `skillActiveTimer = 3`（DEF+10 buff 计时），HUD 技能条第一个分支 `if (unit.skillActiveTimer > 0)` 命中，但 empower 单位无 `duration`，`activeProgress` 为 0，导致释放后 3 秒内技能条显示为空白（看不见充能进度）。
+- 修复：该分支增加 `&& !empowerChargeSkill`，empower 单位即使有 `skillActiveTimer`（如牛牛 DEF buff）也优先显示攻击充能进度；time/attack 模式不受影响。
+- 涉及：`app/Game.tsx`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 01:05:00｜修复：右侧单位详情面板超高溢出（加高度上限与内部滚动）
+
+- 问题：战斗右侧详情面板（`.battle-unit-panel .unit-inspector`）无高度上限（仅 min-height 300px），内容（标题+7 项属性+技能说明+UNIT INFO 长文+升级/撤退按钮）堆叠后约 700~800px，超出可视区域。
+- 修复：主面板加 `max-height: calc(100cqh - 320px)` + `overflow-y: auto`（面板内滚动，不遮部署区）；两处窄屏媒体查询同步加对应上限。
+- 涉及：`app/globals.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 01:03:00｜牛牛攻击范围改脚下+面前2格、攻速提升至2/s、技能充能降至3次
+
+- 勇敢牛牛调整：攻击范围由「自身格+面前一行3格」改为「自身脚下+面前 2 格」（`[[0,0],[-1,0],[-2,0]]`，直线 3 格）；攻速统一提升至 2 次/秒（interval 0.5，三级相同）；技能【勇敢牛牛tm是个啥啊？】充能次数由 5 次降至 3 次（`COW_SKILL.attacksPerCharge` 与描述文案同步）。
+- 涉及：`Friend Units data/cow.ts`、`Friend Units data/index.ts`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 00:59:00｜眩晕星星尺寸 50px、位置 -20%
+
+- `.stun-star` 尺寸 46px → 50px；位置 `top: -26%` → `-20%`。
+- 涉及：`Art Materials/enemy/enemy.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 00:58:00｜眩晕星星调大并降低位置
+
+- `.stun-star` 尺寸 30px → 46px；位置 `top: -44%` → `-26%`（更贴近敌人头顶）。
+- 涉及：`Art Materials/enemy/enemy.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 00:57:00｜眩晕 buff 头顶星星特效（dizzy.png 两帧摆动）
+
+- 被眩晕的敌人头顶显示星星：渲染 `<i className="stun-star" />`（`Art Materials/effects/dizzy.png`，经 `--art-effect-dizzy` 注入），定位在敌人头顶上方。
+- 动画：两帧来回播放，以星星中心为轴在 -30° ↔ +30° 间跳变（`steps(1, end)`，500ms 一周期）。
+- 涉及：`app/Game.tsx`、`Art Materials/enemy/enemy.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；引用新素材 `Art Materials/effects/dizzy.png`（用户提供）。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 00:47:00｜修复：往怪物所在格放人不再把怪瞬移回身前
+
+- 问题：上版对称化后，首次接住仍强制 `enemy.progress = stopProgress`（格中心-0.5），部署在怪物所在格/身后时敌人会被瞬间拉回最多 1 格，视觉突兀。
+- 修复：阻挡移动逻辑改为「已过停点则就地阻挡、未到停点则推进到停点」——`enemy.progress < stopProgress` 时推进（`Math.min`），否则 `Math.max(stopProgress, enemy.progress)` 保持原位；newlyBlocked 不再强制回拉。往怪物所在格放人 → 怪物原地被挡，不再瞬移后退。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 00:44:00｜修复：阻挡碰撞体积改为前后对称（敌人过格中心后仍可被接住）
+
+- 问题：阻挡筛选条件 `enemy.progress <= candidate.pathIndex` 只允许「尚未走过阻挡者格中心」的敌人触发阻挡，碰撞判定只有来路方向那一半；敌人一旦越过格中心（progress > pathIndex）便永远不触发阻挡，直接漏怪（如阻挡者撤走/部署在敌人已过位置时）。
+- 修复：条件改为 `enemy.progress <= candidate.pathIndex + BLOCK_TRIGGER_DISTANCE`，配合既有 `centerDistance <= 0.5`，碰撞体积前后对称（[格中心-0.5, 格中心+0.5]）：敌人略过格中心最多一个阻挡距离时仍会被接住并拉回阻挡者面前。
+- 顺带加固：阻挡停点 `stopProgress = Math.max(0, pathIndex - 0.5)`，避免出生点附近被挡时 progress 为负。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 00:36:00｜牛牛技能重做（5 攻充能 AOE + 眩晕）+ 信息面板补全攻速
+
+- 勇敢牛牛【勇敢牛牛tm是个啥啊？】重做（原 25s 充能手动开启 + 击退）：
+  - 改为 empower 自动充能：普通攻击每命中 5 次，下一次攻击对攻击范围（自身格 + 面前一行三格）内所有敌人造成 250% ATK 的 AOE 伤害；
+  - 稳重度低于 3 的敌人被眩晕 1 秒（新增 `stun` 眩晕 buff：眩晕期间原地定身、不移动不攻击）；
+  - 释放强化攻击后自身 DEF+10，持续 3 秒（复用 `skillActiveTimer` 驱动 `unitEffectiveDef`）。
+- 新增眩晕状态：`StatusEffectId` 增加 `stun`（计时型），敌人移动循环中眩晕时跳过移动与攻击。
+- 攻速显示：部署预览面板（PRE-DEPLOY）与资料库（我方单位）补上攻速（次/秒），与已部署检视面板一致。
+- 涉及：`Friend Units data/cow.ts`、`Friend Units data/index.ts`、`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 00:28:00｜野猫技能释放改为登场 2 秒
+
+- 神秘野猫【抹茶巴菲】释放时机由登场 3 秒改为登场 2 秒：`CAT_MACHA_SKILL.chargeDuration` 3→2、`hudSegments` 3→2（技能条每秒 1/2），`UNIT_DATA.cat.skill.chargeInterval` 3→2，特性/技能描述文案同步「3 秒」→「2 秒」。
+- 涉及：`Friend Units data/cat.ts`、`Friend Units data/index.ts`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 00:26:00｜新增奶舞嘎JO扇技能音效与凑企鹅死亡音效
+
+- 奶舞【嘎JO扇】释放音效 `Sound Materials/嘎jo扇.MP3`：在投掷扇子的那一次攻击（empower 满后下一次攻击）通过 `naiwuFanCue` 触发播放。
+- 凑企鹅死亡音效 `Sound Materials/咕咕嘎嘎失败.MP3`：企鹅（友方）死亡时通过 `penguinDeathCue` 触发播放。
+- 均接入现有 `useBattleEventAudio` cue 机制（含暂停/恢复/音量/自动播放拦截提示），角色音量跟随「角色音效音量」设置。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；引用新音频 `Sound Materials/嘎jo扇.MP3`、`Sound Materials/咕咕嘎嘎失败.MP3`（用户提供）。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 00:16:00｜soyo 更名【长期爽食】
+
+- soyo 显示名由「soyo」改为「长期爽食」；代码标识（`UnitKind`/存档字段等）不变，技能【RiNG红茶】与数值不变。
+- 涉及：`Friend Units data/index.ts`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 00:15:00｜凑企鹅技能更名【寒冰投掷】→【咕咕嘎嘎】
+
+- 凑企鹅技能名由「寒冰投掷」改为「咕咕嘎嘎」（与登场音效同名）；机制不变。
+- 涉及：`Friend Units data/index.ts`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 00:14:00｜部署预览与已部署检视面板补全技能说明（所有角色）
+
+- 问题：右侧信息卡只在 tower（电弧溅射/大雷暴）与 elf（双重治疗）显示升级特性，其余角色的技能无说明。
+- 修复：在「部署预览（PRE-DEPLOY）」与「已部署检视（SELECTED）」两个面板中统一追加 `unit-skill-note` 技能区（UNIT SKILL + 技能名 + 描述），所有角色显示；tower/elf 的升级特性区块保留不变。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 00:11:00｜修复：卡片缩小后拖拽部署失效（改为按拖动方向区分）
+
+- 问题：上一版以「指针拖出 dock 上边界」作为启动部署的唯一条件，卡片缩小后拖动起点仍在 dock 内，向上拖被滚动分支拦截，部署拖拽无法触发。
+- 修复：改为按拖动方向判定——`|dx| > 1.5×|dy| 且 |dx| > 8px`（横向明显占优）= 底部列表滚动；否则（纵向/斜向，即拖向战场）= 立即启动部署拖拽，不再要求拖出 dock。滚动中转为纵向时自动结束滚动、无缝切到部署。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 00:07:00｜待部署区卡片重新设计：仅立绘+名字+DP，宽度压至 176px
+
+- 卡片改为紧凑样式：内容只保留 立绘 + 名字 + DP（费用），去掉角色描述与独立 DP 大标签（`unit-cost`）；布局 `grid-template-columns: 60px 1fr`，卡片宽度由 `min(240px, 23cqw)/min-width 190px` 压至固定 **176px**（`min-width 0`），立绘 60×64、名字省略号截断、DP 以酸绿色小字显示在名字下方。
+- 9 张卡片 + 间距约 1.66m，1920 画布宽度一屏放下，不再依赖左右拖动；原有滚动容器/拖拽逻辑保留作为窄屏兜底。
+- 同步更新窄屏媒体查询中的卡片宽度（205px → 176px）。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+## 2026-08-24
+
+### 23:54:00｜修复：滚动切到部署后松手被拦截（无法向上拖拽部署）
+
+- 问题：按住卡片在 dock 内滚动时会写入 `dockDragRef`，继续向上拖出 dock 启动部署拖拽后该滚动状态未清除，松手时 `onPointerUp` 命中滚动清理分支直接 return，部署落位被吞（表现为"能左右拖但不能往上"）。
+- 修复：启动部署拖拽（已拖出 dock）时先 `dockDragRef.current = null` 清除滚动状态，再进入部署流程；滚动→部署切换后松手正常执行落位。
+- 涉及：`app/Game.tsx`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 23:51:00｜待部署区滚动与部署拖拽按拖出方向区分（修复卡片无法滚动）
+
+- 修复：按住角色卡片时默认进入部署拖拽，导致底部无法横向滑动。现改为按指针位置区分——
+  - 按住卡片/空白但指针**未拖出待部署区（仍在 dock 内）**：视为横向滚动，随指针左右平滑滚动；
+  - 按住卡片**向上拖出 dock 上边界**：才启动部署拖拽（拖到战场）；
+  - 原地点击：仍为选中角色。
+- 实现：拖拽判定（`onPointerMove`）在启动部署前检查 `event.clientY >= dock.getBoundingClientRect().top`，在 dock 内则初始化 `dockDragRef` 滚动并返回；滚动结束后同步清理 `dragOriginRef` 防止残留。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 23:48:00｜全部角色部署上限设为 1（不允许重复部署）
+
+- 参考野猫的「同屏最多 1 只」规则，扩展到所有角色：`isValidPlacement` 增加 `battle.units.some((unit) => unit.kind === kind)` 检查，确认部署、点击格子、拖拽落位三条部署入口统一拒绝同种角色的重复部署；待部署区卡片该角色已在场时灰蒙禁用（原 `(kind === "cat" && catOnField)` 特例改为通用 `kindOnField`）。
+- 提示文案：「该角色已在场上，无法重复部署」。
+- 野猫复活冷却机制保留不变（猫死亡后 `catRespawnTimer` 冷却结束可重新部署）；其他角色死亡后单位即离场，可直接重新部署。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 23:45:00｜待部署区卡片按 DP 升序排列 + 支持按住左右拖动滚动
+
+- 待部署区卡片排序：按 `UNIT_DATA[kind].cost` 升序排列（费用最小的在最左）；当前顺序为 野猫(8) → soyo/牛牛/大肥鱼(10) → 精灵奶妈(16) → 奶舞(18) → 凑企鹅(20) → 磁暴线圈(22) → 一空输(25)。
+- 底部待部署区横向拖动滚动（单位增多放不下时）：`.deploy-dock` 改为可横向滚动容器（`justify-content: safe center`：内容不满时居中、溢出时靠左可滚；`overflow-x: auto`、隐藏滚动条、`touch-action: none`、`cursor: grab`），卡片 `flex: 0 0 auto` 不压缩；按住 dock 空白/卡片间隙左右拖动平滑滚动（`dockScrollRef`/`dockDragRef` + window pointermove 内联处理），按住卡片本体仍是原有部署拖拽，互不冲突。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 23:40:00｜阻挡触发距离 0.4 → 0.5 格
+
+- `BLOCK_TRIGGER_DISTANCE` 由 0.4 调整为 0.5（一格长度的 50%）：敌我中心距离进入 0.5 格即触发阻挡，被挡敌人停在阻挡者格中心后方 0.5 处（恰好一格边界）；相关注释同步更新。
+- 说明：这是全局阻挡手感调整；撤走阻挡者后敌人已越过阻挡者所在格（不满足 `progress <= pathIndex`），接怪仍须把阻挡单位放在敌人行进方向前方。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 23:35:00｜战斗左侧「任务」模块改为「详细信息」+ 企鹅立绘放大 30% + soyo 立绘缩小 10%
+
+- 左侧任务简报改造：标题由「任务」改为「详细信息」，展开内容由「阻止敌人进入蓝色防线」改为「点击场上的我方单位，查看该角色的详细属性与技能。」（展开/收起与进入战斗自动收纳机制保留；点击我方单位查看详情的 unit-inspector 功能不受影响）。
+- 凑企鹅立绘放大约 30%：`.penguin-sprite` 定位盒由 `left/right 10%`、`top -52%` 调整为 `left/right -2%`、`top -93%`（宽度约 +30%、高度约 +30%），`bottom 16%` 保持。
+- soyo 立绘缩小约 10%（含攻击动作）：`.soyo-sprite` 追加 `--melee-art-scale: 0.9`，经 `.friendly-melee-sprite` 基类统一缩放；右向攻击帧动画的 `transform: scaleX(-1)` 改为 `scaleX(-1) scale(var(--melee-art-scale, 1))`，保证镜像时同样缩小 10%。
+- 涉及：`app/Game.tsx`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 23:30:00｜大肥鱼立绘接入「方图大盒子」基准（放大至约 115px）
+
+- 排查立绘偏小根因：新单位立绘均为 1254×1254 方图（内容占图 35%～47%），但默认套用的是为一空输 36px 窄条立绘调优的 korea 盒子（`left/right 8%`、`top -55%`），宽度被锁死在约 88px 而显小；牛牛/奶舞此前已手动放大至约 115px，大肥鱼遗漏。
+- 修复：`.dafeiyu-sprite` 改为与奶舞一致的「方图大盒子」基准（`left/right -5%`、`top -93%`、`bottom 16%`），战斗中显示宽度约 115px；CSS 内注释标明该基准，后续新增方图立绘默认沿用。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 23:24:00｜新增友方单位【大肥鱼】与 DP 回复技能【我才没吃白饭】
+
+- 新增海陆阻挡单位【大肥鱼】：费用 10 DP、HP 250/300/350、DEF 5/10/10、ATK 20/25/30、攻速 1.5 次/秒（interval ≈ 0.667）、阻挡 1、升级费用 40/80；可部署低地与海面（`character_dep_area: ["low", "sea"]`），仅对地（`character_atk_area: ["ground"]`），近战表现。
+- 攻击范围：自身脚下 + 面前 1 格（`[[0,0],[-1,0]]`，按部署方向旋转）。
+- 技能【我才没吃白饭】（手动开启，time 充能）：初始充能 5 秒（部署后首次，`DAFEIYU_SKILL.initialChargeInterval`），使用后每 20 秒回满；开启瞬间回复 20 DP（`dp: Math.min(MAX_DP, current.dp + DAFEIYU_SKILL.dpGain)`），并持续 10 秒获得防御力 +10（`unitEffectiveDef` 增加大肥鱼技能加成）。
+- 素材：四方向立绘 `Art Materials/Friend Units/dafeiyu/`（ds_f/b/l/r.png，用户提供）；技能图标暂复用 `Art Materials/skills/diangun.png` 占位（用户后续提供正式图标后替换）。
+- 涉及：`Friend Units data/types.ts`、`Friend Units data/dafeiyu.ts`（新增）、`Friend Units data/index.ts`、`app/Game.tsx`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增音效。
+- 备注：`数值表/敌我数值表.xlsx` 暂未同步大肥鱼行，待后续手动补充。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 22:14:00｜奶舞技能充能缩短为 4 次 + 新增被动「对空伤害 +30%」
+
+- 奶舞【嘎JO扇】充能次数由 5 次普通攻击缩短为 4 次（`NAIWU_SKILL.attacksPerCharge` 与 `UNIT_DATA.naiwu.skill.attacksPerCharge` 同步改为 4；特性/技能描述文案「5 次」改为「4 次」）。
+- 新增被动：奶舞对空中目标造成的伤害 +30%（`NAIWU_AIR_DAMAGE_MULTIPLIER = 1.3`）。虾单体命中按投掷物 `targetArea`、扇子 AOE 按敌人 `character_area` 判断是否空中，空中则伤害 ×1.3；特性文案补充「对空中目标造成的伤害 +30%」。
+- 涉及：`Friend Units data/naiwu.ts`、`Friend Units data/index.ts`、`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 22:12:00｜低地地块素材替换为 earth_low_2.png
+
+- 低地地块贴图由 `Art Materials/environment/tile-low-concrete.png` 替换为 `Art Materials/environment/earth_low_2.png`（用户提供）；`Game.tsx` 中 `lowTileArtUrl` 的 import 路径同步更新，`--art-environment-low` CSS 变量引用不变。
+- 同步更新 `Art Materials/README.md` 素材清单描述。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Art Materials/README.md`、`Change_Log.md`；旧素材 `tile-low-concrete.png` 保留未删除。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 22:08:00｜奶舞立绘整体放大约 30%
+
+- 奶舞立绘偏小：`.naiwu-sprite` 定位盒由 `left/right 8%`、`top -52%` 调整为 `left/right -5%`、`top -93%`（宽度约 +31%、高度约 +30%），底部 `bottom 16%` 保持脚踩格底；不改变 `transform`，与投掷动画无冲突。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 22:07:00｜奶舞技能更名【嘎JO扇】并启用正式图标
+
+- 奶舞技能名由占位「扇舞」改为【嘎JO扇】；技能图标由临时复用 `Art Materials/effects/shanzi.png` 改为正式图标 `Art Materials/skills/kachousen.png`（用户提供）。
+- 扇子投掷物贴图仍使用 `Art Materials/effects/shanzi.png`，不受影响。
+- 涉及：`Friend Units data/index.ts`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材（kachousen.png 为用户已放入）。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 22:04:00｜新增友方单位【奶舞】与虾/扇子投掷物机制
+
+- 新增高台范围攻击单位【奶舞】：费用 18 DP、HP 300/350/400、DEF 5/10/10、ATK 40/45/50、攻速 1.0（interval 1.0）、阻挡 0、只能站高地（`character_dep_area: ["high"]`）；远程单位默认优先对空（`character_atk_area: ["air", "ground"]`）。
+- 攻击范围：面前的九宫格（-x 方向延伸 3 列 × 上下各 1 行，共 9 格）+ 自身脚下 1 格，共 10 格；普通攻击投掷虾（`Art Materials/effects/spicy_shrimp.png`），命中单体造成 ATK 伤害。
+- 技能【扇舞】：普通攻击每命中 5 次充能，自动开启（empower 模式，同企鹅雪球）；下一次攻击改掷扇子（`Art Materials/effects/shanzi.png`），对落点 1.5×1.5 格方形范围（半边长 0.75 格）内所有可攻击敌人（对空对地）造成 250% ATK 的 AOE 伤害。
+- 机制：新增 `NaiwuProjectile` 投掷物类型（`empowered` 区分虾/扇子）与 `naiwuProjectiles` 状态、飞行/命中结算、渲染（虾/扇子两套贴图，`data-empowered` 切换）、效果 key 注册；奶舞接入方向性网格范围、远程弹道表现与 empower 技能条（5 攻充能 10 段 HUD），技能面板按钮同企鹅显示「自动释放」。
+- 素材：四方向立绘 `Art Materials/Friend Units/naiwu/`（naiwu_front/back/left/right.png，用户提供）；虾投掷物 `spicy_shrimp.png`、扇子投掷物 `shanzi.png`、技能图标暂复用 `shanzi.png`（用户后续可换 skills/ 下专门图标）。
+- 涉及：`Friend Units data/types.ts`、`Friend Units data/naiwu.ts`（新增）、`Friend Units data/index.ts`、`app/Game.tsx`、`Art Materials/Friend Units/friend-units.css`、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增音效。
+- 备注：`数值表/敌我数值表.xlsx` 暂未同步奶舞行，待后续手动补充。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 01:48:00｜牛牛立绘放大 30%（宽高同比例）
+
+- 勇敢牛牛立绘偏小：`.cow-sprite` 追加 `--melee-art-scale: 1.3`，经 `.friendly-melee-sprite` 的 `scale(var(--melee-art-scale, 1))` 统一放大，宽高同比 +30%；底部锚点（`transform-origin: 50% 88%`）保持脚踩格底，攻击/技能动画均沿用同一缩放变量，不会与撞击帧冲突。
+- 涉及：`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 01:43:00｜新增友方单位【勇敢牛牛】与稳重度/击退机制
+
+- 新增低地阻挡单位【勇敢牛牛】：费用 10 DP、HP/ATK/DEF/阻挡/攻速/升级费用数值暂时字面量照抄 soyo（未使用 spread/import 关联，后续再独立调整）；攻击范围为「自身格 + 面前一行 3 格（左中右）」共 4 格，仅对地，近战表现。
+- 技能【勇敢牛牛tm是个啥啊？】：25 秒充能（部署后需先充能 25 秒，初始 0 层）、手动开启，持续 10 秒；开启期间自身防御力 +10（`unitEffectiveDef` 增加牛牛技能加成），且每次攻击对稳重度低于 3 的敌人沿来路击退 1 格（`target.progress -= 1`，向下夹紧到 0）。
+- 新增敌军稳重度字段 `stability`：viola=4、说的道理-石=3、其余敌人（牛来/叮咚鸡/说的道理/大狗/揽佬）=2；击退仅作用于技能开启期间且稳重度 < 3 的目标。
+- 声波击退特效：CSS 临时占位（`.cow-sound-wave` 扩散圆环，`@keyframes cow-sound-wave`），技能开启期间攻击时触发，后续替换正式素材。
+- 素材：四方向立绘复用 `Art Materials/Friend Units/lajie/`（lajie_front/back/left/right.png）；技能图标 `Art Materials/skills/brave_cow.png`（用户已放入）。
+- 涉及：`Friend Units data/types.ts`、`Friend Units data/cow.ts`（新增）、`Friend Units data/index.ts`、`Enemy data/types.ts`、`Enemy data/{cowcome,dingdong,shuodedaoli,shuodedaoli-stone,viola,dagou,lanlao}.ts`、`app/Game.tsx`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增音效。
+- 备注：`数值表/敌我数值表.xlsx` 暂未同步牛牛行与稳重度列，待后续手动补充。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 00:52:00｜存档系统补充角色养成字段（EX_lv / skill_lv / Awakening_lv）
+
+- 存档中角色养成字段具体化（扁平命名）：`rolesProgress` 类型为 `Partial<Record<RoleGrowthKey, number>>`，key 为「角色名_字段名」，每角色各存 `EX_lv`（角色局外等级）、`skill_lv`（技能等级）、`Awakening_lv`（觉醒等级，0 = 未觉醒），如 `soyo_EX_lv`、`soyo_Awakening_lv`；`RoleGrowthField = "EX_lv" | "skill_lv" | "Awakening_lv"`，`RoleGrowthKey = \`${UnitKind}_${RoleGrowthField}\``。
+- 觉醒系统为后续开发预留（任务完成后获得加强版角色）。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 00:46:00｜存档系统：5 槽位、行动中心/首页双入口、二级页高斯模糊
+
+- 存档框架落地（战斗中不存档，存档保存关卡进度 + 角色养成数值）：
+  1. 数据层：`SaveSlotData`（version/savedAt/levelCode/rolesProgress）+ 5 个槽位 localStorage 读写（`abstract-tower-defence-save-0..4`）。
+  2. 行动中心右上角原「CHAPTER 01 · 灰港」文本替换为「存档」按钮，点击弹出存档二级页（5 行槽位，下方行动中心高斯模糊）：空槽直接保存、已占用槽位弹确认覆盖。
+  3. 首页「新游戏」下方新增「继续游戏」按钮（按钮序号顺延），进入读取页：点有存档的槽位弹确认「读取继续」，读取后进入该关卡战斗（按 levelCode 定位关卡；关卡不存在则提示并回选关页）。
+  4. `SaveScreen` 组件：save/load 双模式、ESC 关闭、时间戳格式化展示、确认对话框。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+## 2026-08-23
+
+### 15:45:00｜野猫预部署技能范围预览 + DP 8 + 复活 10s
+
+- 野猫预部署与选中时显示技能范围（3×3 九宫格）：新增 `catRangeAnchor`（同 elf 治疗范围的锚点机制），渲染 `CAT_MACHA_RANGE` 9 格预览；复用统一 `.skill-range-preview-cell` 绿色样式，无需新增 CSS。
+- 数值调整：神秘野猫部署费用 10 → 8 DP；复活冷却 15s → 10s（`CAT_RESPAWN_DURATION`）。
+- 数值表：`数值表/敌我数值表.xlsx` 野猫行部署费用改为 8，技能列复活冷却文案同步改为 10 秒。
+- 涉及：`app/Game.tsx`、`Friend Units data/index.ts`、`tests/rendered-html.test.mjs`、`数值表/敌我数值表.xlsx`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 15:35:00｜企鹅登场音效 + 立绘渲染统一重构 + 野猫立绘放大
+
+- 企鹅登场音效：新增 `penguinSpawnCue`（Battle 字段），部署凑企鹅时触发 `Sound Materials/咕咕嘎嘎.MP3`（用户已放入），复用 `useBattleEventAudio` 机制（含音量同步/暂停清理）。
+- 立绘渲染统一重构（根治"预部署无立绘"类 bug）：新增单一来源函数 `friendlySpriteNode(kind, direction)`，战斗内渲染、预部署预览、死亡特效三处共用同一套 sprite class；删除 `globals.css` 中整串 `.pending-* i.pending-tachie` 平行定位规则（tower/soyo/korea_army/elf/penguin/cat）。以后新增单位只需在 `friendlySpriteNode` 加分支 + 写一个 sprite class，不再两处手动同步。
+- 野猫立绘放大（方案 A，不改素材）：实测 cat 素材内容宽度占比仅 35%（左右大量透明边）；`.cat-sprite` 定位盒由 `left/right 12%` 放大为 `-6%`（盒宽 112%）、`top/bottom -48%/18%` 放大为 `-62%/30%`，补偿透明边导致的视觉偏小。
+- 涉及：`app/Game.tsx`、`app/globals.css`、`Art Materials/Friend Units/friend-units.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`；新增引用音效 `Sound Materials/咕咕嘎嘎.MP3`（用户提供）。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 15:18:00｜新增友方单位【神秘野猫】与复活机制
+
+- 新增快速复活增益单位【神秘野猫】：费用 10 DP、HP 100/100/100、DEF 20、阻挡 0、不攻击；最大部署量 1（同时只能 1 只在场）；死亡后待部署区卡片进入 15 秒复活冷却，冷却结束可重新部署。
+- 机制：登场 3 秒后自动献身——向以自身为中心的 3×3 九宫格内所有友方各投掷一个抹茶巴菲投掷物，命中后施加「抹茶巴菲」buff（下 3 次攻击攻击力 +100%）；投掷物全部命中后野猫才死亡。被敌人提前打死则不触发 buff（不自然释放）。
+- 技能条：登场后每秒 +1/3（`autoDeathTimer` 3→0 倒计时，HUD 按 `1 - timer/3` 显示进度）；技能按钮同奶妈/企鹅禁用显示"自动释放"。
+- 复活灰蒙版：野猫死亡后 `catRespawnTimer = 15`，待部署区野猫卡显示 `unit-card-respawn-veil`，灰蒙版从卡片顶部露出亮区、向下推进（`clip-path: inset(顶部裁切)`），满时全亮可重新部署；重新部署每次仍扣 10 DP。
+- 统一状态效果扩展：`StatusEffectId` 加 `macha`，`StatusEffect` 加 `charges`（次数型）；`tickStatusEffects` 区分计时型/次数型；新增 `statusEffectCharges`/`consumeMachaCharge`；攻击结算读 macha 剩余次数，>0 时伤害 ×2 并每攻消耗 1 次（即时/投射/溅射均生效）。
+- 素材：四视图立绘 `Art Materials/Friend Units/cat/`（cat_front/back/left/right.png）、技能图标 `Art Materials/skills/macha_parfait.png`、投掷物 `Art Materials/effects/macha_parfait_throw.png`；登场音效 `Sound Materials/抹茶巴菲.MP3`（用户待放入，代码已按约定文件名引用，`catSpawnCue` 触发）。
+- 数值表：`数值表/敌我数值表.xlsx` 我方 Sheet 新增神秘野猫行。
+- 涉及：`Friend Units data/types.ts`、`Friend Units data/cat.ts`（新增）、`Friend Units data/index.ts`、`app/Game.tsx`、`Art Materials/Friend Units/friend-units.css`、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`、`数值表/敌我数值表.xlsx`、`Change_Log.md`。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 04:11:00｜难度数值调整：一般 100% / 突袭 150% / 绝境 180%
+
+- 调整 `DIFFICULTY_MULTIPLIER`：一般作战 0.8→1（100%）、突袭作战 1→1.5（150%）、绝境作战 1.3→1.8（180%），HP 与攻击倍率同步。
+- 难度确认框描述由倍率动态生成，自动显示为 100%/150%/180%，无需额外改动；部署上限修正（一般 +1、突袭 0、绝境 -1）不变。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`（倍率断言同步）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 03:56:00｜统一状态效果（buff/debuff）架构 + 寒冰地块改 debuff 模式
+
+- 用户要求：寒冰地块减速由"每帧判定是否踩地块"改为 debuff 模式（地块给人上 buff，buff 减速人），并建立统一的敌我 buff 架构方便后续扩展（如奶妈坚毅 DEF+5）。
+- 改动（`app/Game.tsx`）：
+  1. 新增通用 `StatusEffect` 类型（`id: "slow" | "tenacity"`、`timer`、`strength`）与 `StatusEffectId`；`Enemy`/`Unit` 均改用 `statusEffects: StatusEffect[]` 承载，替换原有 `Enemy.slowTimer/slowStrength` 与 `Unit.defBuffTimer`。
+  2. 新增 `applyStatusEffect`（施加减速取更强：strength 越小越强，20% 不会覆盖 50%）、`statusEffectStrength`（查询强度）、`tickStatusEffects`（计时递减）。
+  3. 寒冰地块改为 debuff 模式：移动前给踩在冰地块上的敌人刷新一个短时（0.25s）50% 减速 buff，离开地块后自然过期，不再每帧硬判位置减速。
+  4. 敌人移动减速统一读 `statusEffectStrength(enemy.statusEffects, "slow", 1)`；普通攻击 20% 减速、强化对空 50% 减速均走 `applyStatusEffect`。
+  5. 奶妈坚毅改为 `applyStatusEffect(target, {id:"tenacity", timer, strength: TENACITY_DEF_BONUS})`，`unitEffectiveDef` 读 `statusEffects` 中的 tenacity。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`（断言同步）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 03:49:00｜凑企鹅普通攻击附加 20% 减速（支持多强度减速）
+
+- 用户要求：凑企鹅普通攻击命中目标造成 20% 减速，持续 1 秒（强化攻击地面为寒冰地块 50% 减速、空中为 50% 减速 1s，均不受影响）。
+- 改动：
+  1. `Enemy` 新增 `slowStrength` 字段（1=无减速、0.8=减速20%、0.5=减速50%）；此前 `slowTimer` 为布尔式（>0 即乘 0.5），现改为按强度缩放。
+  2. 新增 `applyEnemySlow(enemy, strength, duration)`：仅当新减速更强（strength 更小）或当前无减速时覆盖，避免 20% 覆盖掉已有的 50%。
+  3. 移动减速判定取更强一方：寒冰地块固定 50%，slowTimer 状态按 `slowStrength`。
+  4. 凑企鹅普通攻击命中（`empowered=false`）施加 `PENGUIN_NORMAL_SLOW`（0.8 强度 / 1 秒）；新增常量 `PENGUIN_NORMAL_SLOW = { multiplier: 0.8, duration: 1 }`。
+- 文案：企鹅 trait 与技能 description、数值表技能列补充"普通攻击命中减速 20% 持续 1 秒"。
+- 涉及：`app/Game.tsx`、`Friend Units data/penguin.ts`、`Friend Units data/index.ts`、`tests/rendered-html.test.mjs`、`数值表/敌我数值表.xlsx`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 03:37:00｜凑企鹅寒冰地块改为十字 5 格 + ice_block_effect 贴图
+
+- 用户要求：寒冰地块由 2×2 一片改为「爆炸落点 + 上下左右」共 5 个独立格子；特效改用 `Art Materials/effects/ice_block_effect.png`，半透明 70% 不透明度。
+- 改动（`app/Game.tsx`、`Friend Units data/penguin.ts`）：
+  1. `IceTile` 由 `{x,y,size}` 改为 `cells`（十字形 5 格坐标数组）；新增 `PENGUIN_ICE_CELLS` 常量（[0,0]/[1,0]/[-1,0]/[0,1]/[0,-1]），移除 `iceTileSize`。
+  2. 落地时按落点展开 5 格并裁剪出界；减速判定改为 `cells` 精确包含判断；渲染改为每个格子独立画一个 `ice-tile-effect`。
+  3. 特效素材注册为 `--art-effect-ice-block`；`.ice-tile-effect` 改为单格、`opacity: 0.7`、`background-size: 107% 107%` 放大裁掉素材四周约 3% 的透明边（素材实测内容约占 94%，边缘 28~41px 透明）。
+- 文案：企鹅 trait 与技能 description、数值表技能列由「2×2 寒冰地块」改为「落点及上下左右共 5 格寒冰地块」。
+- 涉及：`app/Game.tsx`、`Friend Units data/penguin.ts`、`Friend Units data/index.ts`、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`、`数值表/敌我数值表.xlsx`、`Change_Log.md`；素材 `ice_block_effect.png` 由用户放入 effects 目录。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 03:14:00｜修复凑企鹅预部署立绘缺失 + 雪球爆炸帧加速
+
+- 修复：凑企鹅预部署拖到格子上无立绘——`.pending-tachie` 按单位 kind 各设定位，缺 `.pending-penguin`，导致企鹅预部署立绘落入默认尺寸异常；补充 `.pending-penguin i.pending-tachie`（left 10%/right 10%/top -52%/bottom 16%，与战斗内 `.penguin-sprite` 一致）。
+- 调整：雪球命中爆炸特效每帧停留由 0.25s 改为 0.15s（3 帧共 0.45s），`SNOWBALL_BOOM_FRAME_DURATION` 0.25→0.15。
+- 涉及：`app/globals.css`、`app/Game.tsx`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 03:08:00｜凑企鹅改用雪球投射物与爆炸特效、更新技能图标
+
+- 技能图标：凑企鹅【寒冰投掷】由 healing_defence.png 顶替改为正式图标 `iceball_throw.png`。
+- 攻击表现：凑企鹅普通攻击与强化攻击**均投掷雪球**（`snowball.png` 贴图），命中敌人时炸开——新增 `SnowballBoom` 特效，逐帧播放 `snowball_boom1/2/3` 三张贴图，每帧 0.25s（共 0.75s）；不再走即时伤害结算与 attack-trace 弹道。
+- 强化攻击（empowered）在爆炸基础上保留原效果：命中地面额外生成 2×2 寒冰地块（2.5s 减速 50%），命中空中改为 200% ATK 对空 AOE（半径 1 格）+ 减速 50% 持续 1s；普通攻击仅单体 100% ATK + 爆炸。2×2 寒冰地块的 CSS 外观暂保留，待后续优化。
+- 美术：新增素材由用户放入 `Art Materials/effects/`（snowball.png、snowball_boom1/2/3.png）与 `Art Materials/skills/`（iceball_throw.png）；`effects.css` 新增 `.snowball-boom` 三帧贴图切换、`.ice-projectile` 改为雪球贴图。
+- 涉及：`Friend Units data/index.ts`（图标/文案"冰块"→"雪球"）、`app/Game.tsx`（SnowballBoom 类型/状态/渲染、雪球投射物 empower 化、shot 弹道排除 penguin）、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`、`Change_Log.md`。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 02:58:00｜凑企鹅改为优先对空 + 新增远程单位默认对空规则
+
+- 用户指出凑企鹅此前为优先对地（`character_atk_area: ["ground"]`），与"远程单位默认优先对空"的期望不符。
+- 改动：凑企鹅 `character_atk_area` 由 `["ground"]` 改为 `["air", "ground"]`（数组从左到右表示选敌优先级，同磁暴线圈）。
+- 规则：`AGENTS.md` 新增「单位数值」章节——远程单位（`atk_type: "ranged"`）的 `character_atk_area` 默认优先对空（`["air", "ground"]`），除非用户明确要求优先对地。
+- 涉及：`Friend Units data/index.ts`、`AGENTS.md`、`tests/rendered-html.test.mjs`（断言同步）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 02:45:00｜凑企鹅技能条修正：每下涨 1/3、3 下满格
+
+- 用户指出凑企鹅 3 次普攻触发强化，技能条应每下涨 1/3（3 下满格），而非当前 30% 满格。
+- 根因：技能条满格为 10 段（`segmentsPerCharge = 10`），渲染公式 `skillAttackProgress × (hudSegments / attacksPerCharge)`；凑企鹅误填 `hudSegments: 3`，导致满格只到 3 段（30%）。
+- 修复：凑企鹅 `hudSegments` 由 3 改为 10（语义为满格段数，非攻击次数），渲染变为 `progress × (10/3)`，第 1 下约 3.33 段（1/3）、第 2 下 6.67 段（2/3）、第 3 下 10 段（满格）。
+- 涉及：`Friend Units data/index.ts`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 02:40:00｜新增友方角色【凑企鹅】与可进入地块机制
+
+- 新增海陆范围攻击单位【凑企鹅】：HP 250/300/350、DEF 5/5/10、ATK 25/35/45、攻速固定 1.2 次/秒（interval 0.833）、阻挡 1、部署费用 20、升级费统一 40/80；远程攻击，攻击范围为面前 3×3 九宫格（含脚下）。
+- 可进入地块机制：`CharacterDeployArea` 由 `"high" | "low"` 扩展为 `"high" | "low" | "sea"`；`isValidPlacement` 移除"海面一律禁止部署"的硬编码，改为按格子地形分类（海面>高台>低地）+ 各单位 `character_dep_area` 判定。凑企鹅 `character_dep_area: ["high","low","sea"]` 可部署于高台/低地/海面；其余单位行为不变。
+- 技能【寒冰投掷】（被动强化，图标暂用 healing_defence.png 顶替）：普通攻击每命中 3 次，下一次攻击投掷冰块（`chargeMode: "empower"`）；命中地面目标造成 100% ATK 并在落点留下 2×2 寒冰地块（持续 2.5 秒，敌人经过减速 50%）；命中空中目标不产生地块，改为 200% ATK 对空 AOE（半径 1 格）并使命中空中单位减速 50% 持续 1 秒。新增 `IceTile`/`IceProjectile` 状态、敌人 `slowTimer` 减速字段、移动减速判定。
+- 美术：立绘四视图存放 `Art Materials/Friend Units/penguin/`（penguin_front/back/left/right.png）；寒冰地块与冰块投射物为 CSS 绘制（`friend-units.css`、`effects.css`），未新增贴图素材。
+- 数值表：`数值表/敌我数值表.xlsx` 我方 Sheet 新增凑企鹅行。
+- 涉及：`Friend Units data/types.ts`、`Friend Units data/penguin.ts`（新增）、`Friend Units data/index.ts`、`app/Game.tsx`、`Art Materials/Friend Units/friend-units.css`、`Art Materials/effects/effects.css`、`tests/rendered-html.test.mjs`、`数值表/敌我数值表.xlsx`、`Change_Log.md`。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 01:34:00｜燃烧瓶火焰改为每团独立存储与结算（同格可叠加）
+
+- 用户反馈：两个 viola 同出时，两个燃烧瓶烧同一格应按叠加伤害计算，不能按格子合并存储。
+- 改动（`app/Game.tsx`）：
+  1. `BurningTile` 增加独立 `id` 字段，每团火焰一个对象。
+  2. 燃烧瓶落地着火时不再 `find` 同格已有火焰刷新剩余时间，而是直接 `push` 新火焰（每团独立 `remaining`/`damageClock`）；同一格允许多团火焰并存。
+  3. 结算循环本就逐团独立结算（每团每秒按 40 伤害 × damageClock 累积），同格两团即 80/秒、三团 120/秒；落地冲击（50 点）本就每次独立结算，不受影响。
+  4. 特效渲染 key 由 `fire.x, fire.y` 改为 `fire.id`，避免同格多团火焰 key 冲突。
+- 用户同时在地图编辑器完成图3 route3 续画并导出新配置：route3 延长至 19 格、route5 调整、波次扩为 4 波（第4波含双 viola 同出）；`tests/rendered-html.test.mjs` 同步更新 map03 断言（redGates/blueGates 新格式、route3 至 [9,5]、双 viola 断言）。
+- 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动游戏素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 01:23:00｜地图编辑器修复：左侧路线筛选点击后无法继续绘制
+
+- 用户反馈（图3）：点击左侧「路线筛选」里的 route3 后，准备继续绘制已画一半的路线时无法落笔。
+- 根因：左侧筛选按钮点击只设置 `selectedRoute`（过滤显示），既不把该路线设为当前编辑路线（`activeRoute`），也不切换到「路线绘制」工具；此时点击格子仍走地形笔刷，路线无变化，用户误以为无法继续画。
+- 修复：点击左侧某条路线筛选按钮时，同步查找该路线索引并设置 `state.activeRoute`、`setTool("route")` 进入绘制模式，可直接从路径末点继续追加/点击末点撤销；点击「全部路线」时若正处于绘制模式则退回低地笔刷，恢复显示全部路线。
+- 涉及：`便利小工具/地图编辑器.html`（`renderRouteFilter`）；不参与 app 构建、未新增或移动游戏素材。
+- 验证：内联脚本 UTF-8 提取后 `node --check` 语法通过；交互由用户在浏览器中验收。
+
+## 2026-08-22
+
+### 13:47:00｜版本升级 1.3 → 1.4 并打包 Windows portable
+
+- package.json 版本号 1.3.0 → 1.4.0；electron-builder 的 productName / artifactName 同步更新为「抽象塔防demo v1.4」；`desktop/electron-main.cjs` 的 `APP_TITLE` 统一为 v1.4。
+- 执行 `npm run pack:win` 打包 Windows x64 portable（产物在 `release/抽象塔防demo v1.4.exe`，159.7 MB）；上一版 v1.3.exe 保留未删。
+- 涉及：`package.json`、`desktop/electron-main.cjs`、`Change_Log.md`；未新增或移动游戏素材。
+- 验证：vite desktop 构建通过，electron-builder 打包完成（exit 0），产物生成成功。
+
+### 01:21:00｜删除废弃的"图级成长"机制
+
+- 用户确认图级成长是废弃机制，直接删除，不再保留属性：
+  - `Enemy data/types.ts`：`EnemyStats` 移除 `hpPerMapLevel`、`speedPerMapLevel` 两个字段。
+  - 七个敌人数据文件（cowcome/dingdong/dagou/shuodedaoli/shuodedaoli-stone/viola/lanlao）删除对应字段行；敌人 HP/移速仅由 `baseHp`/`baseSpeed` + 难度倍率（一般 0.8/突袭 1/绝境 1.3）决定。
+  - `tests/rendered-html.test.mjs`：删除 4 条 `hpPerMapLevel`/`speedPerMapLevel` 断言（dagou、lanlao、viola、dingdong）。
+  - `数值表/敌我数值表.xlsx`：敌方 Sheet 删除「HP/图级」「移速/图级」两列（14 列→12 列），列宽重排；我方 Sheet 无图级列，不变。
+- 涉及：`Enemy data/*.ts`（7 个数据文件 + types.ts）、`tests/rendered-html.test.mjs`、`数值表/敌我数值表.xlsx`、`Change_Log.md`；未新增或移动游戏素材。
+- 验证：全仓搜索 `hpPerMapLevel|speedPerMapLevel` 无代码残留；ESLint 与 `node --test` 见下。
+
+### 01:18:00｜数值表 Excel 修正：攻速表头、数字类型、移速口径澄清
+
+- 用户反馈三点并逐一处理：
+  1. **攻速表头**：原「攻速(秒/次)」自相矛盾（攻速应为次/秒）。代码字段实为 `attackInterval`/`interval`（攻击间隔，单位秒/次），游戏 UI 中「攻速」显示为 `1/interval`。现改为「攻击间隔(s/次)」（敌方 1 列）与「攻击间隔1/2/3(s/次)」（我方 3 列），数值保持代码原值（如牛来 0.92s/次、磁暴 0.72s/次）。
+  2. **文本格式**：原生成脚本把所有单元格写成字符串；现纯数字单元格转为数字类型（int/float），文本列（名称/类型/技能/备注及"0(不攻击)""0(不可阻挡)"等混合文本）保持文本，Excel 中可排序/求和。
+  3. **说的道理移速 0**：核对代码 `shuodedaoli.ts`——基础移速 0.7（非 0），`speedPerMapLevel: 0` 表示不随图级成长（重型扭行单位设计），与牛来 0.04、大狗 0.039 等不同；表格无误，未改动数值。
+- 涉及：更新 `数值表/敌我数值表.xlsx`、`Change_Log.md`；未新增或移动游戏素材，不参与 app 构建。
+- 验证：openpyxl 读回核对表头、类型与内容；冻结首行/列宽/边框/表头样式保留。
+
+### 01:12:00｜敌我数值表由 CSV 改为 Excel（双 Sheet）
+
+- 应用户要求放弃 CSV（无格式），改用 Excel：删除 `数值表/敌方数值表.csv`、`数值表/我方数值表.csv`，生成 `数值表/敌我数值表.xlsx`。
+- xlsx 内含两个 Sheet：「敌方」（牛来/叮咚鸡/大狗/说的道理/说的道理-石/Viola/揽佬，14 列）与「我方」（磁暴线圈/soyo/一空输/精灵奶妈，20 列），内容与原 CSV 完全一致（含最新数值：磁暴 22 费、一空输 25 费独立数值、奶妈 ATK 36/46/60、升级费 Lv2=40/Lv3=80）。
+- 格式：表头加粗白字蓝底、全表细边框、列宽按内容自适应、冻结首行、末列技能/备注自动换行。
+- 涉及：新增 `数值表/敌我数值表.xlsx`，删除 `数值表/敌方数值表.csv`、`数值表/我方数值表.csv`，更新 `Change_Log.md`；未新增或移动游戏素材，不参与 app 构建。
+- 验证：用 openpyxl 读回核对两个 Sheet 的行列与单元格内容与 CSV 一致。
+
 ## 2026-08-21
+
+### 09:15:00｜生成敌我数值表 CSV
+
+- 在 `数值表/` 下生成两个 CSV（UTF-8 带 BOM，Excel 直接打开不乱码）：`敌方.csv`（牛来/叮咚鸡/大狗/说的道理/说的道理-石/Viola/揽佬 的 HP/ATK/DEF/移速/攻速/赏金/阻挡占用/技能）、`我方.csv`（磁暴线圈/soyo/一空输/精灵奶妈 的部署费用、Lv1~3 五维数值、升级费用、技能）。
+- 数值来源：`Enemy data/*.ts` 与 `Friend Units data/*.ts`（含本次费用统一与一空输解绑后的最新值）。
+- 涉及：新增 `数值表/敌方.csv`、`数值表/我方.csv`、`Change_Log.md`；未新增或移动游戏素材。
+- 验证：文件已生成并核对内容与代码一致。
+
+### 09:05:00｜一空输数值与 soyo 解绑
+
+- 一空输 `KOREA_ARMY_LEVEL_STATS` 不再 `...SOYO_LEVEL_STATS` 展开继承，改为独立显式数值：HP 150/200/250、ATK 30/50/70、DEF 5/10/10、阻挡 1、攻速 0.56/0.5/0.44（沿用原设计）、升级费 40/80（统一价）。
+- 涉及：`Friend Units data/korea_army.ts`（移除 soyo import）、`tests/rendered-html.test.mjs`（断言改为独立数值）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 08:58:00｜升级费用统一：Lv2 40 金币、Lv3 80 金币
+
+- 四个我方单位升级费用统一：升级 Lv2 需 40 金币、升级 Lv3 需 80 金币（原各自不同：tower 45/85、soyo 40/75、korea 继承 soyo、elf 45/85）；一空输因 `...SOYO_LEVEL_STATS` 展开自动跟随 soyo。
+- 涉及：`Friend Units data/tower.ts`、`soyo.ts`、`elf.ts`（korea_army 自动跟随）、`tests/rendered-html.test.mjs`（断言同步）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 08:50:00｜图1 更新为 12×8 配置（删越界地块）
+
+- 按用户编辑器导出的 FBFQ-01 配置替换 `map/op-01.ts`：`rows` 改为 8（12×8），删除 10 个越界坐标——highTiles 6 个（y=8/9/10）、seaTiles 3 个（`[7,8]/[6,9]/[5,10]`）、redGates 1 个（`[0,9]`）；红门变更为 `[0,3]/[0,6]`（route3/route4 起点），seaTiles 仅剩 `[9,3]`。
+- 4 条全局路线（route1~4）与 4 波出兵按用户配置保留；波次名沿用用户命名（第一波/第四波/第3波/第4波）。
+- 涉及：`map/op-01.ts`、`tests/rendered-html.test.mjs`（rows/sea/redGates/高台/路线/波次断言全部同步）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 08:38:00｜技能说明规则：不写描述性视觉特效
+
+- 约定技能 `description` 只写实际机制效果，不得写入描述性视觉特效（如"开启时泛起绿色辉光"），特效由 CSS/动画实现；规则已写入 `AGENTS.md`。
+- 清理现有文案：soyo【RiNG红茶】描述移除"开启时身体泛起淡绿色呼吸辉光"，仅保留"每 0.5 秒回复 20 点生命，持续 8 秒（共回复 320 HP）"。
+- 涉及：`AGENTS.md`、`Friend Units data/index.ts`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 08:30:00｜单位检视显示实时 DEF + 费用/奶妈ATK调整 + dev 监听修复
+
+- 点击场上单位后的检视面板 DEF 由基础值改为实时值（`unitEffectiveDef`，含奶妈【坚毅祝福】的 +5 防御），被奶过的单位 DEF 会如实 +5 显示。
+- 数值调整：磁暴线圈费用 25→22、一空输费用 28→25、精灵奶妈 ATK +6（Lv1 30→36、Lv2 40→46、Lv3 54→60）。
+- `vite.config.ts` dev server 增加 `host: true`（同时监听 IPv4/IPv6），避免浏览器把 localhost 解析为 127.0.0.1 时连不上。
+- 涉及：`app/Game.tsx`、`Friend Units data/index.ts`、`Friend Units data/elf.ts`、`vite.config.ts`、`tests/rendered-html.test.mjs`（DEF/elf 断言同步）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 07:55:00｜地图编辑器允许路线经过高台/海面
+
+- 移除绘制路线时"不能经过高台或海面格"的硬限制：空中路线（lanlao）需要飞越海面/高台（如图1 route4 经过 `(6,9)` 海面与 `(11,8)` 高台），一刀切禁止属于 bug；现允许任意绘制，地面路线是否避开由用户自行保证（游戏内地面敌人撞障碍会停）。
+- 涉及：`便利小工具/地图编辑器.html`、`Change_Log.md`；不参与 app 构建、未新增或移动游戏素材。
+- 验证：内嵌脚本 `new Function` 语法检查通过；按约定未调用浏览器，交互由用户浏览器直接打开验收。
+
+### 07:50:00｜用地图编辑器导出的 FBFQ-01 更新 OP-01
+
+- 用 `便利小工具/Map_Edit_Draw/FBFQ-01_20260822_0012.txt`（编辑器导出）替换 `map/op-01.ts`：先脚本校验通过（坐标/地块无重叠/红蓝门不在障碍/5 条全局路线正交相邻/4 波 49 只 spawn 引用有效），再执行替换。
+- 与旧版差异：第一波新增 `lanlao@3.45s（route1）`；第四波新增 `cowcome@0.5s`、`lanlao@0.5s（route2）`；其余波次一致（数值格式 2.0→2 等）。
+- 涉及：`map/op-01.ts`、`tests/rendered-html.test.mjs`（lanlao 计数 3→5、seaTiles/redGates/blueGates 与路线路径断言适配编辑器导出格式）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 07:25:00｜路线重构为全局复用
+
+- 路线由「波内局部」重构为「全局路线表」：`MapConfig.routes` 提升为地图级，所有波次共享；`MapWave` 去掉 `routes`，`spawn.route` 引用全局路线 id。`validateMap` 改为校验全局路线（id 唯一、path 非空/正交相邻）+ spawn 引用；`prepareMap` 保持不变。
+- op-01 去重：8 条路线合并为 5 条（route1 直路、route2 底部绕行、route3 上方地面、route4 空中、route5 上方B），第一波/第四波复用 route1、第二波/第三波复用 route2/route3；op-02（3 条）、op-03（5 条）同步提升为全局。
+- `app/Game.tsx` 所有 `wave.routes` 访问改为 `level.routes`；关卡预览路线按当前波 spawn 引用的路线过滤；糖果方向取当前波第一个 spawn 的路线；部署合法性改用 `level.red/blue` 判红蓝门。
+- 地图编辑器适配全局路线：新增「路线（全局）」面板独立管理路线，波次面板只含出兵；导出/导入/路线筛选/波次筛选均按全局 routes 处理（导入兼容旧格式）。
+- 涉及：`map/types.ts`、`map/index.ts`、`map/op-01.ts`、`map/op-02.ts`、`map/op-03.ts`、`app/Game.tsx`、`便利小工具/地图编辑器.html`、`map/README.md`、`tests/rendered-html.test.mjs`（断言同步）、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 生产构建通过。
+
+### 07:12:00｜地图编辑器路线筛选加宽 + 新增波次筛选
+
+- 路线筛选容器宽度 200px → 400px；其下方新增等宽（400px）的「波次筛选」容器（同样固定左侧 30px），列出「全部波次」+ 各波次按钮，点按切换；路线与波次筛选可叠加（地图红线与右侧波次列表同时满足两个筛选）。
+- 波次筛选选中值用波次索引，删除波次后自动重置失效选中。
+- 涉及：`便利小工具/地图编辑器.html`、`Change_Log.md`；不参与 app 构建、未新增或移动游戏素材。
+- 验证：内嵌脚本 `new Function` 语法检查通过；叠加筛选逻辑用 `map/op-01.ts` 数据验证（route+wave 组合、冲突组合返回空）。按约定未调用浏览器，交互由用户浏览器直接打开验收。
+
+### 07:05:00｜地图编辑器新增路线筛选容器
+
+- 页面左侧固定容器（`left: 30px`）新增「路线筛选」：列出地图中所有唯一路线 id + 「全部路线」按钮；点按某路线后，地图红线只显示该路线，右侧波次列表只显示包含该路线的波次（含跨波复用，如 route1 出现在多波时全部展示）；点「全部路线」恢复全量。
+- 波次列表改用真实索引渲染，删除/编辑波次不受筛选影响；新增波次默认路线 id 修正为 route1。
+- 涉及：`便利小工具/地图编辑器.html`、`Change_Log.md`；不参与 app 构建、未新增或移动游戏素材。
+- 验证：内嵌脚本 `new Function` 语法检查通过；筛选逻辑用 `map/op-01.ts` 数据验证（route1~route8 唯一 id，选中路线只显示对应波次）。按约定未调用浏览器，交互由用户浏览器直接打开验收。
+
+### 06:50:00｜版本升级 1.2 → 1.3 并打包 Windows portable
+
+- package.json 版本号 1.2.0 → 1.3.0；electron-builder 的 productName / artifactName 同步更新为「抽象塔防demo v1.3」；`desktop/electron-main.cjs` 的 `APP_TITLE` 由 v1.1（此前遗留）统一为 v1.3。
+- 执行 `npm run pack:win` 打包 Windows x64 portable（产物在 `release/抽象塔防demo v1.3.exe`）。
+- 涉及：`package.json`、`desktop/electron-main.cjs`、`Change_Log.md`。
+- 验证：打包结果见后台任务输出，产物由用户运行验收。
 
 ### 06:38:00｜BGM/音效不再参与倍速播放
 

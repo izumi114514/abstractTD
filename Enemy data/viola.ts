@@ -9,16 +9,16 @@ export const VIOLA_STATS = {
   blockCost: 1,
   def: 10,
   baseHp: 800,
-  hpPerMapLevel: 32,
   attack: 29,
   baseSpeed: 0.65,
-  speedPerMapLevel: 0.02,
   attackInterval: 1.05,
   attackAnimationDuration: 0.3,
   reward: 40,
   skillEveryAttacks: 0,
   skillDamageMultiplier: 1,
   skillAnimationDuration: 0,
+  stability: 4,
+  tier: "boss",
   portrait: violaPortraitUrl,
 } satisfies EnemyStats;
 

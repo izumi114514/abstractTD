@@ -25,6 +25,8 @@ test("server-renders the tower defense demo shell", async () => {
   assert.match(html, /ABSTRACT TOWER DEFENCE/);
   assert.match(html, /新游戏/);
   assert.match(html, /NEW OPERATION/);
+  assert.match(html, /继续游戏/);
+  assert.match(html, /CONTINUE/);
   assert.match(html, /资料库/);
   assert.match(html, /ARCHIVE/);
   assert.match(html, /设置/);
@@ -33,7 +35,7 @@ test("server-renders the tower defense demo shell", async () => {
 });
 
 test("contains two maps and all deployable unit classes", async () => {
-  const [game, combatTypes, mapTypes, mapIndex, map01, map02, map03, enemyTypes, cowcome, dingdong, shuodedaoli, shuodedaoliStone, viola, dagou, lanlao, effects, friendlyTypes, towerData, soyoData, koreaArmyData, elfData, friendlyIndex] = await Promise.all([
+  const [game, combatTypes, mapTypes, mapIndex, map01, map02, map03, enemyTypes, cowcome, dingdong, shuodedaoli, shuodedaoliStone, viola, dagou, lanlao, effects, friendlyTypes, towerData, soyoData, koreaArmyData, elfData, penguinData, catData, cowData, naiwuData, dafeiyuData, friendlyIndex] = await Promise.all([
     readFile(new URL("../app/Game.tsx", import.meta.url), "utf8"),
     readFile(new URL("../combat/types.ts", import.meta.url), "utf8"),
     readFile(new URL("../map/types.ts", import.meta.url), "utf8"),
@@ -55,6 +57,11 @@ test("contains two maps and all deployable unit classes", async () => {
     readFile(new URL("../Friend Units data/soyo.ts", import.meta.url), "utf8"),
     readFile(new URL("../Friend Units data/korea_army.ts", import.meta.url), "utf8"),
     readFile(new URL("../Friend Units data/elf.ts", import.meta.url), "utf8"),
+    readFile(new URL("../Friend Units data/penguin.ts", import.meta.url), "utf8"),
+    readFile(new URL("../Friend Units data/cat.ts", import.meta.url), "utf8"),
+    readFile(new URL("../Friend Units data/cow.ts", import.meta.url), "utf8"),
+    readFile(new URL("../Friend Units data/naiwu.ts", import.meta.url), "utf8"),
+    readFile(new URL("../Friend Units data/dafeiyu.ts", import.meta.url), "utf8"),
     readFile(new URL("../Friend Units data/index.ts", import.meta.url), "utf8"),
   ]);
   assert.match(map01, /code: "FBFQ-01"/);
@@ -63,9 +70,13 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(map02, /name: "FBFQ-02"/);
   assert.match(map03, /code: "FBFQ-03"/);
   assert.match(map03, /name: "FBFQ-03"/);
-  assert.match(map03, /redGates: \[\s*\[3, 0\], \[1, 3\],\s*\]/);
-  assert.match(map03, /blueGates: \[\s*\[9, 1\], \[9, 5\],\s*\]/);
+  assert.match(map03, /redGates: \[\s*\[3, 0\],\s*\[1, 3\],\s*\]/);
+  assert.match(map03, /blueGates: \[\s*\[9, 1\],\s*\[9, 5\],\s*\]/);
   assert.match(map03, /id: "route5"/);
+  assert.match(map03, /id: "route3"[\s\S]*?\[9, 5\]/);
+  assert.match(map03, /at: 6, enemy: "viola", route: "route1"/);
+  assert.match(map03, /at: 6, enemy: "viola", route: "route4"/);
+  assert.equal((map03.match(/enemy: "viola"/g) ?? []).length, 2);
   assert.match(mapIndex, /OP_03_CONFIG/);
   assert.match(map01, /waves:/);
   assert.match(map02, /waves:/);
@@ -73,22 +84,26 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(map02, /spawns:/);
   assert.match(map01, /enemy: "shuodedaoli_stone"/);
   assert.match(map01, /enemy: "lanlao"/);
-  assert.equal((map01.match(/enemy: "lanlao"/g) ?? []).length, 3);
+  assert.equal((map01.match(/enemy: "lanlao"/g) ?? []).length, 6);
   assert.doesNotMatch(map01, /\{ at: 1\.2, enemy: "lanlao" \}/);
-  assert.match(map01, /name: "第二波"[\s\S]*?\{ at: 2\.0, enemy: "lanlao", route: "route4" \}/);
-  const map01SecondWave = map01.match(/name: "第二波"([\s\S]*?)name: "第三波"/)?.[1] ?? "";
-  assert.equal((map01SecondWave.match(/enemy: "shuodedaoli"/g) ?? []).length, 2);
-  assert.match(map01SecondWave, /id: "route3"[\s\S]*?\[0, 9\], \[0, 10\], \[0, 11\][\s\S]*?\[3, 11\][\s\S]*?\[3, 7\][\s\S]*?\[11, 7\][\s\S]*?\[11, 3\]/);
-  assert.match(map01SecondWave, /id: "route4"[\s\S]*?\[0, 9\], \[1, 9\][\s\S]*?\[11, 9\][\s\S]*?\[11, 3\]/);
+  assert.match(map01, /name: "第3波"[\s\S]*?\{ at: 3, enemy: "lanlao", route: "route3" \}/);
+  assert.match(map01, /name: "第四波"[\s\S]*?\{ at: 0\.5, enemy: "lanlao", route: "route2" \}/);
+  assert.match(map01, /id: "route3"[\s\S]*?\[0, 6\],\s*\[1, 6\],\s*\[2, 6\][\s\S]*?\[6, 6\][\s\S]*?\[6, 4\][\s\S]*?\[10, 3\][\s\S]*?\[11, 3\]/);
+  assert.match(map01, /id: "route4"[\s\S]*?\[0, 6\],\s*\[1, 6\],\s*\[2, 6\][\s\S]*?\[3, 6\][\s\S]*?\[3, 3\][\s\S]*?\[11, 4\][\s\S]*?\[11, 3\]/);
   assert.doesNotMatch(map01, /enemy: "shuodedaoli-stone"/);
   assert.match(map01, /breakAfter: 2\.4/);
-  assert.match(map01, /breakAfter: 2\.8/);
   assert.match(map02, /breakAfter: 3\.0/);
   assert.match(mapTypes, /type EnemySpawn/);
   assert.match(mapTypes, /type MapWave/);
   assert.match(mapTypes, /at: number/);
   assert.match(mapTypes, /enemy: EnemyKind/);
   assert.match(mapTypes, /route: string/);
+  // 出怪可指定等阶（可选，缺省用敌人种类默认；仅程序判定用）
+  assert.match(mapTypes, /import type \{ EnemyKind, EnemyTier \} from "\.\.\/Enemy data\/types"/);
+  assert.match(mapTypes, /tier\?: EnemyTier/);
+  // 运行时敌人等阶：出怪指定则覆盖，否则用敌人种类默认
+  assert.match(game, /tier: scheduledSpawn\.tier \?\? ENEMY_STATS\[profile\.kind\]\.tier/);
+  assert.match(game, /tier: EnemyTier;/);
   assert.match(mapTypes, /type MapRoute/);
   assert.match(mapTypes, /path: readonly MapPoint\[\]/);
   assert.match(mapTypes, /routes: readonly MapRoute\[\]/);
@@ -103,21 +118,21 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(mapTypes, /red: ReadonlySet<string>/);
   assert.match(mapTypes, /blue: ReadonlySet<string>/);
   assert.match(mapTypes, /左下角为原点的 \[x, y\] 坐标/);
-  assert.match(map01, /cols: 12,\s*rows: 12,/);
+  assert.match(map01, /cols: 12,\s*rows: 8,/);
   assert.match(map02, /cols: 12,\s*rows: 7,/);
   assert.match(map01, /maxDeployments: 9/);
   assert.match(map02, /maxDeployments: 9/);
-  assert.match(map01, /seaTiles:\s*\[\s*\[5, 10\], \[6, 9\], \[7, 8\], \[9, 3\],\s*\]/);
+  assert.match(map01, /seaTiles:\s*\[\s*\[9, 3\],\s*\]/);
   assert.match(map02, /seaTiles: \[\]/);
-  assert.match(map01, /redGates:\s*\[\s*\[0, 3\], \[0, 9\],\s*\]/);
+  assert.match(map01, /redGates:\s*\[\s*\[0, 3\],\s*\[0, 6\],\s*\]/);
   assert.match(map01, /blueGates:\s*\[\s*\[11, 3\],\s*\]/);
   assert.match(map02, /redGates:\s*\[\s*\[0, 5\],\s*\]/);
   assert.match(map02, /blueGates:\s*\[\s*\[11, 4\],\s*\]/);
   const map01HighTiles = map01.match(/highTiles:\s*\[([\s\S]*?)\],\s*seaTiles:/)?.[1] ?? "";
   assert.doesNotMatch(map01HighTiles, /\[8, 3\]/);
   assert.match(map01HighTiles, /\[8, 6\]/);
-  assert.match(map01HighTiles, /\[8, 8\]/);
-  assert.match(map01HighTiles, /\[9, 8\]/);
+  assert.doesNotMatch(map01HighTiles, /\[8, 8\]/);
+  assert.doesNotMatch(map01HighTiles, /\[9, 8\]/);
   assert.match(map02, /path: \[\s*\[0, 5\], \[1, 5\]/);
   assert.match(mapIndex, /enemyCount: level\.waves\.reduce\(\(total, wave\) => total \+ wave\.spawns\.length, 0\)/);
   assert.match(mapIndex, /function assertMapPoint/);
@@ -149,17 +164,21 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /waveIndex: currentWave/);
   assert.match(game, /routePreview = 0/);
   assert.match(game, /enemyPath\(level, enemy\)/);
-  assert.match(game, /wave\.routes\.find\(\(route\) => route\.id === enemy\.routeId\)\?\.path/);
+  assert.match(game, /level\.routes\.find\(\(route\) => route\.id === enemy\.routeId\)\?\.path/);
   assert.match(game, /previewPaths\.flatMap\(\(previewPath, routeIndex\)/);
-  assert.match(game, /candidateWave\.routes\.some\(\(route\)/);
+  assert.match(game, /level\.routes\.some\(\(route\)/);
   assert.match(game, /WAVE \{battle\.currentWave \+ 1\}\/\{level\.waves\.length\}/);
   assert.match(friendlyIndex, /磁暴线圈/);
   assert.match(game, /from "\.\.\/Friend Units data"/);
-  assert.match(friendlyIndex, /name: "soyo"/);
+  assert.match(friendlyIndex, /name: "长期爽食"/);
+  assert.match(friendlyIndex, /healAmount: 40/);
+  assert.match(friendlyIndex, /共回复 640 HP/);
   assert.match(friendlyIndex, /name: "一空输"/);
   assert.match(friendlyIndex, /name: "精灵奶妈"/);
+  assert.match(friendlyIndex, /name: "凑企鹅"/);
   assert.match(friendlyIndex, /高台\/低地 · 治疗/);
-  assert.match(friendlyTypes, /type CharacterDeployArea = "high" \| "low"/);
+  assert.match(friendlyIndex, /海陆 · 范围攻击/);
+  assert.match(friendlyTypes, /type CharacterDeployArea = "high" \| "low" \| "sea"/);
   assert.match(combatTypes, /type CharacterAttackArea = "ground" \| "air"/);
   assert.match(combatTypes, /type AttackType = "melee" \| "ranged"/);
   assert.match(friendlyTypes, /import type \{ AttackType, CharacterAttackArea \} from "\.\.\/combat\/types"/);
@@ -170,14 +189,35 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(friendlyIndex, /soyo:\s*\{[\s\S]*?character_dep_area: \["low"\],[\s\S]*?atk_type: "melee",[\s\S]*?character_atk_area: \["ground"\]/);
   assert.match(friendlyIndex, /korea_army:\s*\{[\s\S]*?character_dep_area: \["low"\],[\s\S]*?atk_type: "ranged",[\s\S]*?character_atk_area: \["ground"\]/);
   assert.match(friendlyIndex, /elf:\s*\{[\s\S]*?character_dep_area: \["high", "low"\],[\s\S]*?atk_type: "ranged",[\s\S]*?character_atk_area: \["ground"\]/);
+  assert.match(friendlyIndex, /penguin:\s*\{[\s\S]*?character_dep_area: \["high", "low", "sea"\],[\s\S]*?atk_type: "ranged",[\s\S]*?character_atk_area: \["air", "ground"\]/);
+  assert.match(friendlyIndex, /name: "咕咕嘎嘎",\s*atk_type: "ranged"/);
   assert.match(friendlyIndex, /name: "闪电风暴",\s*atk_type: "ranged"/);
   assert.match(friendlyIndex, /name: "电棍过载",\s*atk_type: "ranged"/);
   assert.match(friendlyIndex, /satisfies Record<UnitKind, CharacterAreaConfig & Record<string, unknown>>/);
   assert.doesNotMatch(friendlyIndex, /deploymentTerrain/);
   assert.match(game, /onNewGame=\{\(\) => setScreen\("hub"\)\}/);
+  assert.match(game, /onContinue=\{\(\) => setSaveLoadOpen\(true\)\}/);
   assert.match(game, /className="hub-screen screen-enter"/);
   assert.match(game, /hub-empty-slot/);
   assert.match(game, /HUB_SECTIONS/);
+  assert.match(game, /hub-save-button/);
+  // 存档系统
+  assert.match(game, /const SAVE_SLOT_COUNT = 5/);
+  assert.match(game, /type SaveSlotData = \{/);
+  assert.match(game, /type RoleGrowthField = "EX_lv" \| "skill_lv" \| "Awakening_lv"/);
+  assert.match(game, /type RoleGrowthKey = `\$\{UnitKind\}_\$\{RoleGrowthField\}`/);
+  assert.match(game, /rolesProgress: Partial<Record<RoleGrowthKey, number>>/);
+  assert.match(game, /function readSaveSlot/);
+  assert.match(game, /function writeSaveSlot/);
+  assert.match(game, /function SaveScreen/);
+  assert.match(game, /save-overlay/);
+  assert.match(game, /save-backdrop/);
+  assert.match(game, /className=\{`save-slot \$\{/);
+  assert.match(game, /save-slot-filled/);
+  assert.match(game, /save-slot-empty/);
+  assert.match(game, /保存进度/);
+  assert.match(game, /读取存档/);
+  assert.match(game, /空存档位/);
   assert.match(game, /SH01\.png\?url/);
   assert.match(game, /monkey_stone\.png\?url/);
   assert.match(game, /wand\.png\?url/);
@@ -189,9 +229,13 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /拖拽移图/);
   assert.match(game, /className="inspector-info"/);
   assert.match(game, /UNIT INFO/);
-  assert.match(game, /function isUnitTerrainValid\(kind: UnitKind, isHigh: boolean\)/);
+  assert.match(game, /function isUnitTerrainValid\(kind: UnitKind, terrain: "high" \| "low" \| "sea"\)/);
   assert.match(game, /UNIT_DATA\[kind\]\.character_dep_area\.some\(\(area\) => area === terrain\)/);
-  assert.match(game, /return !isGate && isUnitTerrainValid\(kind, isHigh\)/);
+  assert.match(game, /return !isGate && isUnitTerrainValid\(kind, terrain\)/);
+  // 全部角色部署上限 1：同种角色已在场时禁止重复部署（参考野猫）
+  assert.match(game, /battle\.units\.some\(\(unit\) => unit\.kind === kind\)\) return false;/);
+  assert.match(game, /const kindOnField = battle\.units\.some\(\(unit\) => unit\.kind === kind\)/);
+  assert.match(game, /该角色已在场上，无法重复部署/);
   assert.match(game, /const valid = selectedKind && placementEnabled\s*\? isValidPlacement\(level, battle, selectedKind, x, y, maxDeployments\)\s*: false/s);
   assert.match(game, /battle\.units\.length >= maxDeployments/);
   assert.match(game, /已达到本地图最大部署量/);
@@ -222,11 +266,11 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /character_area === "air" \? 0\.6 : 0\.16/);
   assert.match(game, /unit\.hp <= 0 \|\| unit\.block <= 0\) continue;/);
   assert.match(game, /if \(!ENEMY_STATS\[enemy\.kind\]\.blockable\) continue/);
-  assert.match(friendlyTypes, /type UnitKind = "tower" \| "soyo" \| "korea_army" \| "elf"/);
+  assert.match(friendlyTypes, /type UnitKind = "tower" \| "soyo" \| "korea_army" \| "elf" \| "penguin" \| "cat" \| "cow" \| "naiwu" \| "dafeiyu"/);
   assert.match(game, /tile-high/);
   assert.match(game, /tile-low/);
   assert.match(game, /tile-sea/);
-  assert.match(game, /if \(level\.sea\.has\(keyOf\(x, y\)\)\) return false/);
+  assert.match(game, /const terrain = level\.sea\.has\(key\) \? "sea" : level\.high\.has\(key\) \? "high" : "low"/);
   assert.match(game, /tile-red-gate/);
   assert.match(game, /tile-blue-gate/);
   assert.match(game, /level\.red\.has\(key\)/);
@@ -319,23 +363,99 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.doesNotMatch(game, /className=\{`attack-range|range-tower/);
   assert.match(game, /attack-trace/);
   assert.match(soyoData, /\{ maxHp: 654, damage: 25, range: 1, interval: 0\.56, block: 2, def: 5, upgradeCost: 40/);
-  assert.match(soyoData, /\{ maxHp: 810, damage: 30, range: 1, interval: 0\.5, block: 3, def: 10, upgradeCost: 75/);
+  assert.match(soyoData, /\{ maxHp: 810, damage: 30, range: 1, interval: 0\.5, block: 3, def: 10, upgradeCost: 80/);
   assert.match(soyoData, /\{ maxHp: 1014, damage: 35, range: 1, interval: 0\.44, block: 3, def: 15, upgradeCost: null/);
   assert.match(soyoData, /SOYO_ATTACK_RANGE:[\s\S]*?\[0, 0\],[\s\S]*?\[-1, 0\]/);
-  assert.match(koreaArmyData, /1: \{ \.\.\.SOYO_LEVEL_STATS\[1\], maxHp: 150, damage: 30, range: 3, def: 5, block: 1 \}/);
-  assert.match(koreaArmyData, /2: \{ \.\.\.SOYO_LEVEL_STATS\[2\], maxHp: 200, damage: 50, range: 3, def: 10, block: 1 \}/);
-  assert.match(koreaArmyData, /3: \{ \.\.\.SOYO_LEVEL_STATS\[3\], maxHp: 250, damage: 70, range: 3, def: 10, block: 1 \}/);
+  assert.match(koreaArmyData, /1: \{ maxHp: 150, damage: 30, range: 3, interval: 0\.56, block: 1, def: 5, upgradeCost: 40 \}/);
+  assert.match(koreaArmyData, /2: \{ maxHp: 200, damage: 50, range: 3, interval: 0\.5, block: 1, def: 10, upgradeCost: 80 \}/);
+  assert.match(koreaArmyData, /3: \{ maxHp: 250, damage: 70, range: 3, interval: 0\.44, block: 1, def: 10, upgradeCost: null \}/);
   assert.match(koreaArmyData, /KOREA_ARMY_ATTACK_RANGE:[\s\S]*?\[0, 0\],[\s\S]*?\[-1, 0\],[\s\S]*?\[-2, 0\],[\s\S]*?\[-3, 0\]/);
   assert.match(game, /<i>生命恢复<\/i>\{FRIENDLY_HP_REGEN\}\/s/);
-  assert.match(towerData, /\{ maxHp: 260, damage: 32, range: 2, interval: 0\.72, block: 0, def: 5, upgradeCost: 45/);
-  assert.match(towerData, /\{ maxHp: 340, damage: 42, range: 2, interval: 0\.64, block: 0, def: 5, upgradeCost: 85/);
+  assert.match(towerData, /\{ maxHp: 260, damage: 32, range: 2, interval: 0\.72, block: 0, def: 5, upgradeCost: 40/);
+  assert.match(towerData, /\{ maxHp: 340, damage: 42, range: 2, interval: 0\.64, block: 0, def: 5, upgradeCost: 80/);
   assert.match(towerData, /\{ maxHp: 450, damage: 56, range: 2, interval: 0\.56, block: 0, def: 5, upgradeCost: null/);
   assert.match(towerData, /TOWER_ATTACK_RANGE:[\s\S]*?\[0, 0\],[\s\S]*?\[-2, 0\],[\s\S]*?\[-1, -1\],[\s\S]*?\[-1, 0\],[\s\S]*?\[-1, 1\],[\s\S]*?\[0, -2\],[\s\S]*?\[0, -1\],[\s\S]*?\[0, 1\],[\s\S]*?\[0, 2\],[\s\S]*?\[1, -1\],[\s\S]*?\[1, 0\],[\s\S]*?\[1, 1\],[\s\S]*?\[2, 0\]/);
-  assert.match(elfData, /\{ maxHp: 350, damage: 30, range: 0, interval: 1\.0, block: 1, def: 5, upgradeCost: 45/);
+  assert.match(elfData, /\{ maxHp: 350, damage: 36, range: 0, interval: 1\.0, block: 1, def: 5, upgradeCost: 40/);
   assert.match(elfData, /1: \{[^}]*healTargetCount: 1 \}/);
   assert.match(elfData, /2: \{[^}]*healTargetCount: 1 \}/);
   assert.match(elfData, /3: \{[^}]*healTargetCount: 2 \}/);
   assert.match(friendlyTypes, /healTargetCount\?: number/);
+  // 凑企鹅：数值 + 3×3 面前九宫格范围 + 寒冰技能常量
+  assert.match(penguinData, /1: \{ maxHp: 250, damage: 25, range: 2, interval: 0\.833, block: 1, def: 5, upgradeCost: 40 \}/);
+  assert.match(penguinData, /2: \{ maxHp: 300, damage: 35, range: 2, interval: 0\.833, block: 1, def: 5, upgradeCost: 80 \}/);
+  assert.match(penguinData, /3: \{ maxHp: 350, damage: 45, range: 2, interval: 0\.833, block: 1, def: 10, upgradeCost: null \}/);
+  assert.match(penguinData, /PENGUIN_ATTACK_RANGE:[\s\S]*?\[0, 0\],[\s\S]*?\[-2, 0\],[\s\S]*?\[-2, 1\],[\s\S]*?\[-2, -1\]/);
+  assert.match(penguinData, /attacksPerCharge: 3/);
+  assert.match(penguinData, /iceTileDuration: 2\.5/);
+  assert.match(penguinData, /PENGUIN_ICE_CELLS:[\s\S]*?\[0, 0\],[\s\S]*?\[1, 0\],[\s\S]*?\[-1, 0\],[\s\S]*?\[0, 1\],[\s\S]*?\[0, -1\]/);
+  assert.doesNotMatch(penguinData, /iceTileSize/);
+  assert.match(penguinData, /slowMultiplier: 0\.5/);
+  assert.match(penguinData, /airAoeDamageMultiplier: 2/);
+  assert.match(penguinData, /airSlowDuration: 1/);
+  assert.match(penguinData, /PENGUIN_NORMAL_SLOW = \{\s*multiplier: 0\.8,\s*duration: 1,\s*\}/);
+  // 神秘野猫：数值 + 抹茶巴菲技能常量 + 作用范围
+  assert.match(catData, /1: \{ maxHp: 100, damage: 0, range: 0, interval: 1, block: 0, def: 20, upgradeCost: null \}/);
+  assert.match(catData, /CAT_MACHA_SKILL = \{[\s\S]*?chargeDuration: 2,[\s\S]*?hudSegments: 2,[\s\S]*?empoweredAttacks: 3,[\s\S]*?damageMultiplier: 2,[\s\S]*?throwDuration: 0\.4,\s*\}/);
+  assert.match(catData, /CAT_MACHA_RANGE:[\s\S]*?\[0, 0\],[\s\S]*?\[1, 1\],[\s\S]*?\[-1, -1\]/);
+  assert.match(friendlyIndex, /name: "神秘野猫"/);
+  assert.match(friendlyIndex, /name: "抹茶巴菲"/);
+  assert.match(friendlyIndex, /cat: \{[\s\S]*?character_dep_area: \["low"\],[\s\S]*?cost: 8/);
+  assert.match(friendlyIndex, /macha_parfait\.png\?url/);
+  assert.match(friendlyIndex, /cat_front\.png\?url/);
+  assert.match(friendlyIndex, /cat_back\.png\?url/);
+  assert.match(friendlyIndex, /cat_left\.png\?url/);
+  assert.match(friendlyIndex, /cat_right\.png\?url/);
+  assert.match(friendlyIndex, /export \{ CAT_MACHA_RANGE, CAT_MACHA_SKILL \} from "\.\/cat"/);
+  // 勇敢牛牛：数值照抄 soyo + 脚下与面前 2 格范围（攻速 2/s）+ 3 攻充能 AOE/眩晕技能常量
+  assert.match(cowData, /1: \{ maxHp: 654, damage: 25, range: 2, interval: 0\.5, block: 2, def: 5, upgradeCost: 40 \}/);
+  assert.match(cowData, /2: \{ maxHp: 810, damage: 30, range: 2, interval: 0\.5, block: 3, def: 10, upgradeCost: 80 \}/);
+  assert.match(cowData, /3: \{ maxHp: 1014, damage: 35, range: 2, interval: 0\.5, block: 3, def: 15, upgradeCost: null \}/);
+  assert.match(cowData, /COW_ATTACK_RANGE:[\s\S]*?\[0, 0\],[\s\S]*?\[-1, 0\],[\s\S]*?\[-2, 0\]/);
+  assert.match(cowData, /COW_SKILL = \{[\s\S]*?attacksPerCharge: 3,[\s\S]*?aoeDamageMultiplier: 2\.5,[\s\S]*?stabilityThreshold: 3,[\s\S]*?stunDuration: 1,[\s\S]*?defBonus: 10,[\s\S]*?defBonusDuration: 3,[\s\S]*?hammerDuration: 0\.8,\s*\}/);
+  assert.match(friendlyIndex, /name: "勇敢牛牛"/);
+  assert.match(friendlyIndex, /name: "勇敢牛牛tm是个啥啊？"/);
+  assert.match(friendlyIndex, /cow: \{[\s\S]*?character_dep_area: \["low"\],[\s\S]*?cost: 10/);
+  assert.match(friendlyIndex, /brave_cow\.png\?url/);
+  assert.match(friendlyIndex, /lajie_front\.png\?url/);
+  assert.match(friendlyIndex, /lajie_back\.png\?url/);
+  assert.match(friendlyIndex, /lajie_left\.png\?url/);
+  assert.match(friendlyIndex, /lajie_right\.png\?url/);
+  assert.match(friendlyIndex, /export \{ COW_ATTACK_RANGE, COW_SKILL \} from "\.\/cow"/);
+  assert.match(friendlyIndex, /cow: \[COW_LEVEL_STATS\[1\], COW_LEVEL_STATS\[2\], COW_LEVEL_STATS\[3\]\]/);
+  // 奶舞：高台范围攻击 + 面前九宫格与自身脚下 + 虾投掷物 + 嘎JO扇（5 攻充能/250% AOE）
+  assert.match(naiwuData, /1: \{ maxHp: 300, damage: 30, range: 3, interval: 0\.5, block: 0, def: 5, upgradeCost: 40 \}/);
+  assert.match(naiwuData, /2: \{ maxHp: 350, damage: 35, range: 3, interval: 0\.5, block: 0, def: 10, upgradeCost: 80 \}/);
+  assert.match(naiwuData, /3: \{ maxHp: 400, damage: 45, range: 3, interval: 0\.5, block: 0, def: 10, upgradeCost: null \}/);
+  assert.match(naiwuData, /NAIWU_ATTACK_RANGE:[\s\S]*?\[-3, 1\],[\s\S]*?\[0, 0\]/);
+  assert.match(naiwuData, /NAIWU_SKILL = \{[\s\S]*?attacksPerCharge: 4,[\s\S]*?aoeHalfSize: 0\.75,[\s\S]*?aoeDamageMultiplier: 2\.5,[\s\S]*?throwDuration: 0\.45,\s*\}/);
+  assert.match(naiwuData, /NAIWU_AIR_DAMAGE_MULTIPLIER = 3\.0/);
+  assert.match(friendlyIndex, /name: "奶舞"/);
+  assert.match(friendlyIndex, /name: "嘎JO扇"/);
+  assert.match(friendlyIndex, /naiwu: \{[\s\S]*?character_dep_area: \["high"\],[\s\S]*?cost: 18/);
+  assert.match(friendlyIndex, /naiwu: \{[\s\S]*?attacksPerCharge: 4/);
+  assert.match(friendlyIndex, /naiwu_front\.png\?url/);
+  assert.match(friendlyIndex, /naiwu_back\.png\?url/);
+  assert.match(friendlyIndex, /naiwu_left\.png\?url/);
+  assert.match(friendlyIndex, /naiwu_right\.png\?url/);
+  assert.match(friendlyIndex, /kachousen\.png\?url/);
+  assert.match(friendlyIndex, /export \{ NAIWU_AIR_DAMAGE_MULTIPLIER, NAIWU_ATTACK_RANGE, NAIWU_SKILL \} from "\.\/naiwu"/);
+  assert.match(friendlyIndex, /naiwu: \[NAIWU_LEVEL_STATS\[1\], NAIWU_LEVEL_STATS\[2\], NAIWU_LEVEL_STATS\[3\]\]/);
+  // 大肥鱼：海陆阻挡 + 脚下与面前 1 格 + 我才没吃白饭（回 20 DP / 10s DEF+10 / 首次 5s 后续 20s 充能）
+  assert.match(dafeiyuData, /1: \{ maxHp: 250, damage: 20, range: 1, interval: 0\.667, block: 1, def: 5, upgradeCost: 40 \}/);
+  assert.match(dafeiyuData, /2: \{ maxHp: 300, damage: 25, range: 1, interval: 0\.667, block: 1, def: 10, upgradeCost: 80 \}/);
+  assert.match(dafeiyuData, /3: \{ maxHp: 350, damage: 30, range: 1, interval: 0\.667, block: 1, def: 10, upgradeCost: null \}/);
+  assert.match(dafeiyuData, /DAFEIYU_ATTACK_RANGE:[\s\S]*?\[0, 0\],[\s\S]*?\[-1, 0\]/);
+  assert.match(dafeiyuData, /DAFEIYU_SKILL = \{[\s\S]*?duration: 10,[\s\S]*?defBonus: 10,[\s\S]*?dpGain: 20,[\s\S]*?initialChargeInterval: 5,[\s\S]*?chargeInterval: 20,\s*\}/);
+  assert.match(friendlyIndex, /name: "大肥鱼"/);
+  assert.match(friendlyIndex, /name: "我才没吃白饭"/);
+  assert.match(friendlyIndex, /dafeiyu: \{[\s\S]*?character_dep_area: \["low", "sea"\],[\s\S]*?cost: 10/);
+  assert.match(friendlyIndex, /dafeiyu: \{[\s\S]*?dpGain: 20/);
+  assert.match(friendlyIndex, /ds_f\.png\?url/);
+  assert.match(friendlyIndex, /ds_b\.png\?url/);
+  assert.match(friendlyIndex, /ds_l\.png\?url/);
+  assert.match(friendlyIndex, /ds_r\.png\?url/);
+  assert.match(friendlyIndex, /export \{ DAFEIYU_ATTACK_RANGE, DAFEIYU_SKILL \} from "\.\/dafeiyu"/);
+  assert.match(friendlyIndex, /dafeiyu: \[DAFEIYU_LEVEL_STATS\[1\], DAFEIYU_LEVEL_STATS\[2\], DAFEIYU_LEVEL_STATS\[3\]\]/);
   assert.match(friendlyIndex, /ELF_DUAL_HEAL_DESCRIPTION/);
   assert.match(elfData, /ELF_HEAL_RANGE/);
   assert.match(elfData, /\[0, 0\]/);
@@ -352,11 +472,16 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(friendlyIndex, /ks_back\.png\?url/);
   assert.match(friendlyIndex, /ks_left\.png\?url/);
   assert.match(friendlyIndex, /ks_right\.png\?url/);
+  assert.match(friendlyIndex, /penguin_front\.png\?url/);
+  assert.match(friendlyIndex, /penguin_back\.png\?url/);
+  assert.match(friendlyIndex, /penguin_left\.png\?url/);
+  assert.match(friendlyIndex, /penguin_right\.png\?url/);
   assert.match(friendlyIndex, /soyo sprite\.png\?url/);
   assert.match(friendlyIndex, /export const SOYO_DIRECTION_SPRITE = soyoDirectionSpriteUrl/);
   assert.match(friendlyIndex, /export \{ SOYO_ATTACK_RANGE \} from "\.\/soyo"/);
   assert.match(friendlyIndex, /export \{ KOREA_ARMY_ATTACK_RANGE \} from "\.\/korea_army"/);
   assert.match(friendlyIndex, /export \{ TOWER_ATTACK_RANGE \} from "\.\/tower"/);
+  assert.match(friendlyIndex, /export \{ PENGUIN_ATTACK_RANGE, PENGUIN_ICE_CELLS, PENGUIN_ICE_SKILL, PENGUIN_NORMAL_SLOW \} from "\.\/penguin"/);
   assert.match(friendlyIndex, /tower: \{[\s\S]*?main_tachie: towerPortraitUrl,[\s\S]*?tachie_left: null,[\s\S]*?tachie_right: null,[\s\S]*?tachie_back: null,/);
   assert.match(friendlyIndex, /tachie_left: soyoDirectionSpriteUrl/);
   assert.match(friendlyIndex, /tachie_right: soyoDirectionSpriteUrl/);
@@ -415,7 +540,7 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(effects, /@keyframes unit-death-flash/);
   assert.match(game, /hp: Math\.round\(stats\.baseHp\)/);
   assert.match(game, /attack: Math\.round\(stats\.attack\)/);
-  assert.match(game, /const BLOCK_TRIGGER_DISTANCE = 0\.4/);
+  assert.match(game, /const BLOCK_TRIGGER_DISTANCE = 0\.5/);
   assert.match(game, /blockedByUnitId/);
   assert.match(game, /survivingUnits/);
   assert.match(game, /money \+= enemy\.reward/);
@@ -427,7 +552,8 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(friendlyIndex, /const UNIT_LEVEL_STATS/);
   assert.match(game, /FRIENDLY_HP_REGEN \* dt/);
   assert.match(game, /Math\.min\(unit\.maxHp, unit\.hp \+ restored\)/);
-  assert.match(game, /RiNG红茶/);
+  assert.match(friendlyIndex, /name: "苦来兮苦的守望者"/);
+  assert.match(friendlyIndex, /soyo_watching\.png\?url/);
   assert.match(game, /healInterval/);
   assert.match(game, /skillHealClock/);
   assert.match(game, /const TOWER_SPLASH_RADIUS = 1/);
@@ -435,7 +561,8 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /unit\.kind === "tower" && unit\.level >= 2/);
   assert.match(game, /TOWER_SPLASH_RADIUS \+ ENEMY_HITBOX_RADIUS \+ GEOMETRY_EPSILON/);
   assert.match(game, /splashDealt = applyEnemyDamage\(/);
-  assert.match(game, /applyEnemyDamage\(stats\.damage, target\.def\)/);
+  assert.match(game, /applyEnemyDamage\(baseDamage, target\.def\)/);
+  assert.match(game, /const baseDamage = stats\.damage \* machaMultiplier/);
   assert.match(game, /def: profile\.def/);
   assert.match(game, /enemy\.def \+= VIOLA_PHASE2\.defBonus/);
   assert.match(game, /className="attack-trace trace-tower trace-tower-splash"/);
@@ -459,13 +586,22 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /pendingDeployment/);
   assert.match(game, /确认部署/);
   assert.match(game, /className="battle-unit-panel"[\s\S]*?data-battle-hud="unit-inspector"[\s\S]*?data-animation-clock="realtime"[\s\S]*?aria-label="单位战术资料"/);
-  const deployDockMarkup = game.match(/<section className="deploy-dock"[\s\S]*?<\/section>/)?.[0] ?? "";
+  const deployDockMarkup = game.match(/<section\s+className="deploy-dock"[\s\S]*?<\/section>/)?.[0] ?? "";
   assert.ok(deployDockMarkup);
   assert.doesNotMatch(deployDockMarkup, /unit-inspector|PRE-DEPLOY \/\/ DATA|SELECTED \/\/ LV/);
+  // 待部署区：按 DP 升序（费用最小的在左）+ 按住左右拖动的横向滚动
+  assert.match(game, /\.sort\(\(a, b\) => UNIT_DATA\[a\]\.cost - UNIT_DATA\[b\]\.cost\)/);
+  assert.match(game, /ref=\{dockScrollRef\}/);
+  assert.match(game, /onPointerDown=\{beginDockScroll\}/);
+  assert.match(game, /const dockScrollRef = useRef<HTMLElement \| null>\(null\)/);
+  assert.match(game, /dock\.scrollLeft = dockDrag\.startScrollLeft - dx/);
+  assert.match(game, /dock\.scrollLeft = currentDrag\.startScrollLeft - \(event\.clientX - currentDrag\.startX\)/);
+  // 按住卡片拖动按方向区分：横向明显占优 = 滚动；纵向/斜向（拖向战场）= 部署拖拽
+  assert.match(game, /Math\.abs\(dx\) > Math\.abs\(dy\) \* 1\.5 && Math\.abs\(dx\) > 8/);
   assert.match(game, /data-grid-x/);
   assert.match(game, /<i>攻速<\/i>\{\(1 \/ selectedUnitStats\.interval\)\.toFixed\(2\)\}\/s/);
   assert.match(game, /<i>DEF<\/i>\{unitStats\(selectedKind\)\.def\}/);
-  assert.match(game, /<i>DEF<\/i>\{selectedUnitData\.def\}/);
+  assert.match(game, /<i>DEF<\/i>\{unitEffectiveDef\(selectedUnitData\)\}/);
   assert.match(game, /<i>攻击类型<\/i>\{attackTypeLabel\(UNIT_DATA\[selectedKind\]\.atk_type\)\}/);
   assert.match(game, /<i>攻击类型<\/i>\{attackTypeLabel\(UNIT_DATA\[selectedUnitData\.kind\]\.atk_type\)\}/);
   assert.match(game, /<i>攻击类型<\/i><b>\{attackTypeLabel\(selectedEnemyProfile\.attackType\)\}<\/b>/);
@@ -497,15 +633,75 @@ test("contains two maps and all deployable unit classes", async () => {
   }
   assert.match(shuodedaoliStone, /blockCost: 2/);
   assert.match(viola, /blockCost: 1/);
+  assert.match(enemyTypes, /stability: number/);
+  assert.match(viola, /stability: 4/);
+  assert.match(shuodedaoliStone, /stability: 3/);
+  assert.match(cowcome, /stability: 2/);
+  assert.match(dingdong, /stability: 2/);
+  assert.match(shuodedaoli, /stability: 2/);
+  assert.match(dagou, /stability: 2/);
+  assert.match(lanlao, /stability: 2/);
+  // 敌人等阶（仅程序判定，不对外显示）：杂兵/精英/BOSS
+  assert.match(enemyTypes, /type EnemyTier = "grunt" \| "elite" \| "boss"/);
+  assert.match(enemyTypes, /tier: EnemyTier/);
+  assert.match(viola, /tier: "boss"/);
+  assert.match(shuodedaoliStone, /tier: "grunt"/);
+  assert.match(shuodedaoli, /tier: "grunt"/);
+  assert.match(dingdong, /tier: "grunt"/);
+  assert.match(cowcome, /tier: "grunt"/);
+  assert.match(dagou, /tier: "grunt"/);
+  assert.match(lanlao, /tier: "grunt"/);
   assert.match(shuodedaoli, /def: 20/);
   assert.match(shuodedaoliStone, /def: 25/);
+  // 勇敢牛牛：5 攻充能 AOE（250%）+ 眩晕稳重度<3 敌人 + 释放后 DEF+10（3s）+ 立绘/声波节点
+  assert.match(game, /cowEmpowered =[\s\S]*?unit\.kind === "cow" &&[\s\S]*?skillAttackProgress >= COW_SKILL\.attacksPerCharge/);
+  assert.match(game, /const aoeDamage = baseDamage \* COW_SKILL\.aoeDamageMultiplier/);
+  assert.match(game, /ENEMY_STATS\[enemy\.kind\]\.stability < COW_SKILL\.stabilityThreshold/);
+  assert.match(game, /id: "stun",\s*timer: COW_SKILL\.stunDuration,\s*strength: 1/);
+  assert.match(game, /unit\.skillActiveTimer = COW_SKILL\.defBonusDuration/);
+  assert.match(game, /unit\.cowHammerTimer = COW_SKILL\.hammerDuration/);
+  assert.match(game, /unit\.kind === "cow" && \(unit\.skillActiveTimer \?\? 0\) > 0 \? COW_SKILL\.defBonus : 0/);
+  assert.match(game, /statusEffectStrength\(enemy\.statusEffects, "stun", 0\) > 0/);
+  assert.match(game, /className="friendly-melee-sprite cow-sprite"/);
+  assert.match(game, /className="cow-sound-wave"/);
+  // 牛牛强化攻击的锤子砸击特效（头上半透明锤子，0.5s 5 帧）
+  assert.match(game, /className="cow-hammer"/);
+  assert.match(game, /cowHammerTimer: number/);
+  assert.match(game, /hammer\.png\?url/);
+  assert.match(game, /--art-effect-hammer/);
+  // 奶舞：虾投掷物 + 嘎JO扇强化攻击（4 攻充能/250% 1.5×1.5 AOE）+ 被动打飞机专精（对空 300%）+ 立绘/投掷物节点
+  assert.match(game, /usesNaiwuProjectile = unit\.kind === "naiwu"/);
+  assert.match(game, /naiwuEmpowered =[\s\S]*?unit\.kind === "naiwu" &&[\s\S]*?skillAttackProgress >= NAIWU_SKILL\.attacksPerCharge/);
+  assert.match(game, /naiwuProjectiles\.push\(\{[\s\S]*?damage: baseDamage,[\s\S]*?empowered: naiwuEmpowered/);
+  assert.match(game, /projectile\.damage \* NAIWU_SKILL\.aoeDamageMultiplier \* airMultiplier/);
+  assert.match(game, /projectile\.targetArea === "air" \? NAIWU_AIR_DAMAGE_MULTIPLIER : 1/);
+  assert.match(game, /ENEMY_STATS\[enemy\.kind\]\.character_area === "air" \? NAIWU_AIR_DAMAGE_MULTIPLIER : 1/);
+  assert.match(game, /Math\.abs\(pos\.x - projectile\.toX\) > half \|\| Math\.abs\(pos\.y - projectile\.toY\) > half/);
+  assert.match(game, /className="naiwu-projectile"/);
+  assert.match(game, /data-empowered=\{projectile\.empowered \|\| undefined\}/);
+  assert.match(game, /battleEffectKey\("naiwu-projectile", projectile\.id\)/);
+  assert.match(game, /selectedUnitData\.kind === "naiwu"/);
+  assert.match(game, /spicy_shrimp\.png\?url/);
+  assert.match(game, /shanzi\.png\?url/);
+  assert.match(game, /--art-effect-naiwu-shrimp/);
+  assert.match(game, /--art-effect-naiwu-shanzi/);
+  // 大肥鱼：手动技能回 DP + 10s DEF buff + 首次 5s 后续 20s 充能 + 近战表现/立绘节点
+  assert.match(game, /unit\.kind === "dafeiyu" && \(unit\.skillActiveTimer \?\? 0\) > 0 \? DAFEIYU_SKILL\.defBonus : 0/);
+  // 大肥鱼技能自动开启：充能满自动释放（回 DP + 10 秒 DEF+10），无需手动点击
+  assert.match(game, /function castDafeiyuSkill\(unit: Unit\): Unit/);
+  assert.match(game, /unit\.kind === "dafeiyu" &&[\s\S]*?const castUnit = castDafeiyuSkill\(unit\)/);
+  assert.match(game, /unit\.kind === "dafeiyu" &&[\s\S]*?autoDpGain \+= DAFEIYU_SKILL\.dpGain/);
+  assert.match(game, /dp: Math\.min\(MAX_DP, dp \+ autoDpGain\)/);
+  assert.match(game, /【我才没吃白饭】充能满自动释放，无需手动开启/);
+  assert.match(game, /kind === "dafeiyu"\s*\?\s*DAFEIYU_SKILL\.initialChargeInterval/);
+  assert.match(game, /unit\.kind === "dafeiyu" \|\|/);
+  assert.match(game, /className="friendly-melee-sprite dafeiyu-sprite"/);
   assert.doesNotMatch(game, /baseHp: \d/);
   assert.match(dagou, /baseSpeed: 1\.8/);
   assert.match(game, /shuodedaoli_stone/);
   assert.match(shuodedaoliStone, /说的道理-石/);
   assert.match(game, /shuodedaoli-stone1\.png/);
   assert.match(game, /className="shuodedaoli-stone-sprite"/);
-  assert.match(dagou, /speedPerMapLevel: 0\.039/);
   assert.match(lanlao, /character_area: "air"/);
   assert.match(lanlao, /atk_type: null/);
   assert.match(lanlao, /blockable: false/);
@@ -514,7 +710,6 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(lanlao, /def: 5/);
   assert.match(lanlao, /attack: 0/);
   assert.match(lanlao, /baseSpeed: 1\.5/);
-  assert.match(lanlao, /speedPerMapLevel: 0\.039/);
   assert.match(lanlao, /attackInterval: 0/);
   assert.match(viola, /export const VIOLA_MOLOTOV = \{\s*name: "燃烧瓶",\s*atk_type: "ranged"/s);
   assert.match(lanlao, /lanlao_front\.png\?url/);
@@ -548,8 +743,8 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(shuodedaoli, /kind: "shuodedaoli"/);
   assert.match(game, /className="shuodedaoli-sprite"/);
   assert.doesNotMatch(game, /name: "重装机"|kind: "robot"/);
-  assert.match(game, /Art Materials\/environment\/tile-high-metal\.png\?url/);
-  assert.match(game, /Art Materials\/environment\/tile-low-concrete\.png\?url/);
+  assert.match(game, /Art Materials\/environment\/high_block_3d\.png\?url/);
+  assert.match(game, /Art Materials\/environment\/low_earth_block_3d\.png\?url/);
   assert.match(game, /Art Materials\/environment\/sea_main\.png\?url/);
   assert.match(game, /"--art-environment-sea": `url\("\$\{seaTileArtUrl\}"\)`/);
   assert.match(friendlyIndex, /Art Materials\/Friend Units\/tower\/magnetic storm coil\.png\?url/);
@@ -604,7 +799,7 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(enemyStyles, /var\(--art-enemy-viola\)/);
   assert.match(enemyStyles, /@keyframes viola-walk/);
   assert.match(enemyStyles, /@keyframes viola-throw/);
-  assert.match(enemyStyles, /content: "BOSS"/);
+  assert.doesNotMatch(enemyStyles, /content: "BOSS"/);
   assert.match(enemyStyles, /var\(--art-enemy-dagou-closed\)/);
   assert.match(enemyStyles, /var\(--art-enemy-dagou-open\)/);
   assert.match(enemyStyles, /@keyframes dagou-bite/);
@@ -671,14 +866,15 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /\.sort\(\(a, b\) => a\.other\.hp - b\.other\.hp \|\| a\.other\.id - b\.other\.id\)\s*\.slice\(0, stats\.healTargetCount \?\? 1\)/);
   assert.match(game, /for \(const healTarget of healTargets\) \{\s*heals\.push\(\{/s);
   assert.match(game, /amount: stats\.damage \* \(unit\.skillActiveTimer > 0 \? ELF_SKILL_HEAL_MULTIPLIER : 1\)/);
-  assert.match(game, /target\.defBuffTimer = TENACITY_BUFF_DURATION/);
+  assert.match(game, /applyStatusEffect\(target, \{\s*id: "tenacity",\s*timer: TENACITY_BUFF_DURATION,\s*strength: TENACITY_DEF_BONUS,\s*\}\)/);
   assert.match(game, /const ELF_SKILL_HEAL_MULTIPLIER = 2/);
   assert.match(game, /const TENACITY_DEF_BONUS = 5/);
   assert.match(game, /const TENACITY_BUFF_DURATION = 5/);
-  assert.match(game, /defBuffTimer: number/);
-  assert.match(game, /defBuffTimer: Math\.max\(0, unit\.defBuffTimer - dt\)/);
+  assert.match(game, /statusEffects: StatusEffect\[\]/);
+  assert.match(game, /statusEffects: tickStatusEffects\(unit\.statusEffects, dt\)/);
   assert.match(game, /unit\.kind === "elf" &&[\s\S]*?skillActiveTimer <= 0 &&[\s\S]*?skillCharges >= \(timeChargeSkill\.maxCharges \?\? 1\)/);
-  assert.match(game, /unitEffectiveDef = \(unit: \{ def: number; defBuffTimer: number \}\)/);
+  assert.match(game, /unitEffectiveDef = \(\s*unit: \{ def: number; statusEffects: StatusEffect\[\]; kind\?: UnitKind; skillActiveTimer\?: number \},?\s*\) =>/);
+  assert.match(game, /statusEffectStrength\(unit\.statusEffects, "tenacity", TENACITY_DEF_BONUS\)/);
   assert.match(game, /unitEffectiveDef\(unit\)/);
   assert.match(game, /【坚毅祝福】充能满自动释放/);
   assert.match(game, /healTargets\[0\]\.other\.x/);
@@ -692,7 +888,7 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /direction: focusedUnit\.direction/);
   assert.match(game, /className=\{`skill-range-preview-cell skill-range-preview-\$\{elfRangeAnchor\.mode\} elf-heal-shape-cell elf-heal-shape-\$\{elfRangeAnchor\.mode\}`\}/);
   assert.match(game, /data-range-mode=\{elfRangeAnchor\.mode\}/);
-  assert.equal((game.match(/skill-range-preview-cell skill-range-preview-/g) ?? []).length, 3);
+  assert.equal((game.match(/skill-range-preview-cell skill-range-preview-/g) ?? []).length, 4);
   assert.match(globals, /\.skill-range-preview-cell \{[^}]*background: rgba\(159, 232, 112, \.3\);[^}]*border: 2px solid rgba\(159, 232, 112, \.9\);[^}]*box-shadow: inset 0 0 14px rgba\(159, 232, 112, \.28\);/s);
   assert.match(globals, /\.skill-range-preview-selected \{[^}]*background: rgba\(159, 232, 112, \.24\);[^}]*border-color: rgba\(200, 255, 160, \.96\);/s);
   assert.doesNotMatch(globals, /\.(?:tower-attack|soyo-attack|elf-heal)-shape-(?:cell|selected) \{/);
@@ -766,7 +962,7 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /skillAttackProgress: 0/);
   assert.match(game, /skillActiveTimer: speedSkill\.duration/);
   assert.match(game, /攻速翻倍，持续 \$\{speedSkill\.duration\} 秒/);
-  assert.match(game, /disabled=\{selectedUnitData\.kind === "elf" \|\| selectedUnitData\.skillCharges <= 0 \|\| selectedUnitData\.skillActiveTimer > 0\}/);
+  assert.match(game, /disabled=\{selectedUnitData\.kind === "elf" \|\| selectedUnitData\.kind === "penguin" \|\| selectedUnitData\.kind === "cat" \|\| selectedUnitData\.kind === "naiwu" \|\| selectedUnitData\.kind === "cow" \|\| selectedUnitData\.kind === "dafeiyu" \|\| selectedUnitData\.skillCharges <= 0 \|\| selectedUnitData\.skillActiveTimer > 0\}/);
   assert.match(globals, /\.skill-charge-bar \{[^}]*left: calc\(50% - 44px\);[^}]*width: 88px;[^}]*height: 7\.8px;/s);
   assert.match(globals, /\.skill-charge-bar \.skill-charge-fill \{[^}]*linear-gradient\(90deg, #e3f4ff, #8fcbff\);[^}]*transition: width 300ms linear;/s);
   assert.doesNotMatch(globals, /skill-charge-breathe|--charge-glow/);
@@ -815,7 +1011,7 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(globals, /\.attack-effect-layer-back \.skill-lightning-ground \{ opacity: \.52; \}/);
   assert.match(globals, /\.attack-effect-layer-front \.skill-lightning-ground \{ opacity: \.76; \}/);
   assert.doesNotMatch(game, /const lockedX = Math\.floor\(locked\.x\)|pos\.x - \(strike\.x \+ 0\.5\)/);
-  assert.match(globals, /\.pending-unit-marker i\.pending-tachie/);
+  assert.doesNotMatch(globals, /\.pending-unit-marker i\.pending-tachie|\.pending-(?:tower|soyo|korea_army|elf|penguin|cat) i\.pending-tachie/);
   assert.match(globals, /@keyframes skill-range-preview-in/);
   assert.match(game, /TOWER_STORM_DESCRIPTION/);
   assert.match(game, /大雷暴/);
@@ -824,9 +1020,24 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(friendStyles, /@keyframes lightning-splash-flash/);
   assert.match(friendStyles, /\.soyo-sprite/);
   assert.match(friendStyles, /\.soyo-sprite[^}]*left: 17\.5%;[^}]*right: 17\.5%;[^}]*top: calc\(-50% \+ 10px\);[^}]*bottom: calc\(20% - 10px\)/s);
-  assert.match(globals, /\.pending-soyo i\.pending-tachie \{ left: 17\.5%; right: 17\.5%; top: -50%; bottom: 20%; \}/);
+  assert.match(friendStyles, /\.soyo-sprite \{[^}]*--melee-art-scale: 0\.9;/);
+  assert.match(friendStyles, /transform: scaleX\(-1\) scale\(var\(--melee-art-scale, 1\)\)/);
+  assert.match(friendStyles, /\.penguin-sprite \{[^}]*left: -2%;[^}]*right: -2%;[^}]*top: -93%;/s);
   assert.match(friendStyles, /\.korea-army-sprite \{[^}]*left: 8%;[^}]*right: 8%;[^}]*top: -55%;[^}]*bottom: 15%;[^}]*background-size: contain;/s);
-  assert.match(globals, /\.pending-korea_army i\.pending-tachie \{ left: 8%; right: 8%; top: -55%; bottom: 15%; \}/);
+  assert.match(friendStyles, /\.cow-sprite \{[^}]*--melee-art-scale: 1\.3;/);
+  assert.match(friendStyles, /\.cow-sound-wave::before/);
+  assert.match(friendStyles, /@keyframes cow-sound-wave/);
+  assert.match(friendStyles, /\.cow-hammer \{[^}]*var\(--art-effect-hammer\)[^}]*opacity: 0\.7;/s);
+  assert.match(friendStyles, /@keyframes cow-hammer-swing/);
+  assert.match(friendStyles, /cow-hammer-swing 800ms cubic-bezier/);
+  assert.match(friendStyles, /@keyframes cow-hammer-swing[\s\S]*?rotate\(0deg\)[\s\S]*?rotate\(var\(--hammer-dir\)\)/);
+  assert.match(friendStyles, /\.portrait-cow/);
+  assert.match(friendStyles, /\.naiwu-sprite \{[^}]*left: -5%;[^}]*right: -5%;[^}]*top: -93%;[^}]*bottom: 16%;/s);
+  assert.match(friendStyles, /@keyframes naiwu-throw/);
+  assert.match(friendStyles, /\.portrait-naiwu/);
+  assert.match(friendStyles, /\.dafeiyu-sprite \{[^}]*left: -5%;[^}]*right: -5%;[^}]*top: -93%;/s);
+  assert.match(friendStyles, /@keyframes dafeiyu-skill-breathe/);
+  assert.match(friendStyles, /\.portrait-dafeiyu/);
   assert.match(effects, /\.candy-projectile/);
   assert.match(effects, /@keyframes candy-spin/);
   assert.match(game, /sugar_pix\.png\.png/);
@@ -845,7 +1056,7 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(friendStyles, /@keyframes friendly-hit-impact/);
   assert.doesNotMatch(friendStyles, /\.trace-soyo/);
   assert.doesNotMatch(friendStyles, /@keyframes friendly-melee-strike \{[^}]*var\(--acid\)|@keyframes friendly-melee-strike \{[^}]*brightness/s);
-  assert.match(game, /\.filter\(\(unit\) => unit\.shotTimer > 0 && !isDirectionalGridAttackKind\(unit\.kind\)\)/);
+  assert.match(game, /\.filter\(\(unit\) => unit\.shotTimer > 0 && !isMeleeVisualKind\(unit\.kind\) && unit\.kind !== "penguin" && unit\.kind !== "naiwu"\)/);
   assert.match(game, /paocai\.png\?url/);
   assert.match(game, /type KimchiProjectile/);
   assert.match(game, /kimchiProjectiles: KimchiProjectile\[\]/);
@@ -867,13 +1078,15 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /target &&[\s\S]*?isEnemyTargetable\(target\) &&[\s\S]*?canCharacterTargetEnemy\(projectile\.sourceKind, target, projectile\.atk_type\)[\s\S]*?applyEnemyDamage\(projectile\.damage, target\.def\)/);
   assert.match(game, /target\.blockedByUnitId === unit\.id/);
   assert.match(game, /usesKimchiProjectile = unit\.kind === "korea_army" && !usesSelfBlockMelee/);
-  assert.match(game, /if \(!usesKimchiProjectile\) \{[\s\S]*?target\.hp = Math\.max\(0, target\.hp - dealt\)/);
+  assert.match(game, /if \(!usesKimchiProjectile && !usesIceProjectile && !usesNaiwuProjectile\) \{[\s\S]*?applyHit\(target, dealt\)/);
   assert.match(game, /attackVisualMode = usesSelfBlockMelee[\s\S]*?"melee"[\s\S]*?"ranged"/);
   assert.match(game, /kimchiProjectiles\.push\(\{[\s\S]*?duration: KIMCHI_PROJECTILE_DURATION/);
   assert.match(game, /unit-\$\{unit\.attackVisualMode\}-firing/);
   assert.match(effects, /\.paocai-projectile \{[^}]*var\(--art-effect-paocai\)/s);
   assert.match(effects, /\.paocai-projectile-buduiguo \{[^}]*var\(--art-effect-buduiguo\)/s);
   assert.match(effects, /\.paocai-projectile-wallet \{[^}]*var\(--art-effect-wallet\)/s);
+  assert.match(effects, /\.naiwu-projectile \{[^}]*var\(--art-effect-naiwu-shrimp\)/s);
+  assert.match(effects, /\.naiwu-projectile\[data-empowered\] \{ background-image: var\(--art-effect-naiwu-shanzi\); \}/);
   assert.match(friendStyles, /\.unit-korea_army\.unit-skill-active \{[^}]*--melee-art-scale: 1\.5;[^}]*rgba\(255,38,38,\.95\)/s);
   assert.doesNotMatch(friendStyles, /\.guard-body|\.guard-head|\.guard-shield|\.trace-guard/);
   assert.match(friendStyles, /\.friendly-unit-layer[^}]*inset: 0; pointer-events: none/s);
@@ -882,6 +1095,11 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(enemyStyles, /\.enemy-hp i[^}]*transition: width 300ms linear/s);
   assert.doesNotMatch(friendStyles, /\.friendly-hp::after/);
   assert.doesNotMatch(enemyStyles, /\.enemy-hp::after/);
+  // 眩晕 buff 星星：dizzy.png 两帧来回摆动（-30° ↔ +30°）
+  assert.match(game, /className="stun-star"/);
+  assert.match(game, /--art-effect-dizzy/);
+  assert.match(enemyStyles, /\.stun-star \{[^}]*var\(--art-effect-dizzy\)[^}]*rotate\(-30deg\);/s);
+  assert.match(enemyStyles, /@keyframes stun-star-sway[\s\S]*?rotate\(-30deg\)[\s\S]*?rotate\(30deg\)/);
   assert.doesNotMatch(globals, /\.battle-stage \{[^}]*perspective:/s);
   assert.match(globals, /\.battle-stage \{[^}]*--battle-grid-cell: 110px;[^}]*--battle-entity-cell: 90px;[^}]*--battle-grid-cols: 12;[^}]*--battle-grid-rows: 7;[^}]*--battle-map-viewport-width: 1346px;[^}]*--battle-map-viewport-height: 796px;[^}]*width: var\(--battle-map-viewport-width\);/s);
   assert.match(game, /function battleStageStyleFor/);
@@ -899,6 +1117,8 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(globals, /grid-template-rows: repeat\(var\(--mini-map-rows, 7\), 1fr\)/);
   assert.match(globals, /\.battle-stage \{[^}]*margin: 16px auto 0;/s);
   assert.doesNotMatch(globals, /battle-speed-|battle-slow-motion/);
+  assert.match(globals, /\.deploy-dock \{[^}]*justify-content: safe center;[^}]*overflow-x: auto;[^}]*scrollbar-width: none;[^}]*touch-action: none;/s);
+  assert.match(globals, /\.unit-card \{[^}]*flex: 0 0 auto;/s);
   assert.match(globals, /\.map-status-line \{[^}]*display: block;[^}]*margin-bottom: 10px;[^}]*font: 600 9px\/1/s);
   assert.doesNotMatch(globals, /\.map-status-line (?:p|i) \{/);
   assert.match(globals, /\.map-frame \{[^}]*width: var\(--battle-map-viewport-width\);[^}]*height: var\(--battle-map-viewport-height\);[^}]*overflow: hidden;/s);
@@ -1007,7 +1227,7 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /function transformRange/);
   assert.match(game, /function healRangeFor/);
   assert.match(game, /function directionalGridAttackRangeFor/);
-  assert.match(game, /kind === "soyo" \? SOYO_ATTACK_RANGE : KOREA_ARMY_ATTACK_RANGE/);
+  assert.match(game, /kind === "soyo"\s*\? SOYO_ATTACK_RANGE\s*: kind === "korea_army"\s*\? KOREA_ARMY_ATTACK_RANGE\s*: kind === "cow"\s*\? COW_ATTACK_RANGE\s*: kind === "naiwu"\s*\? NAIWU_ATTACK_RANGE\s*: kind === "dafeiyu"\s*\? DAFEIYU_ATTACK_RANGE\s*: PENGUIN_ATTACK_RANGE/);
   assert.match(game, /baseRange\.map\(\(offset\) => transformRange\(offset, direction \?\? "front"\)\)/);
   assert.match(game, /const gridAttackRange =[\s\S]*?unit\.kind === "tower"[\s\S]*?\? TOWER_ATTACK_RANGE[\s\S]*?isDirectionalGridAttackKind\(unit\.kind\)[\s\S]*?\? directionalGridAttackRangeFor\(unit\.kind, unit\.direction\)/);
   assert.match(game, /isEnemyBodyInGridRange\(pos, unit\.x, unit\.y, gridAttackRange\)/);
@@ -1015,7 +1235,7 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /className=\{`skill-range-preview-cell skill-range-preview-\$\{towerRangeAnchor\.mode\} tower-attack-shape-cell tower-attack-shape-\$\{towerRangeAnchor\.mode\}`\}/);
   assert.doesNotMatch(globals, /\.attack-range|\.range-tower/);
   assert.match(game, /className=\{`skill-range-preview-cell skill-range-preview-\$\{directionalGridRangeAnchor\.mode\} melee-attack-shape-cell melee-attack-shape-\$\{directionalGridRangeAnchor\.mode\}`\}/);
-  assert.match(game, /directionalTachieStyle\(unit\.kind, unit\.direction\)/);
+  assert.match(game, /friendlySpriteNode\(unit\.kind, unit\.direction\)/);
   assert.match(game, /data-facing=\{unit\.direction \?\? "front"\}/);
   assert.match(game, /direction: null/);
   assert.match(game, /dx !== 0 \|\| dy !== 0/);
@@ -1054,18 +1274,21 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /按住待部署角色所在格并拖动调整朝向/);
   assert.match(game, /pendingDeployment\.direction/);
   assert.match(game, /healRangeFor\(unit\.direction\)/);
-  assert.match(game, /className="pending-tachie"/);
+  assert.match(game, /friendlySpriteNode\(pendingDeployment\.kind, pendingDeployment\.direction\)/);
+  assert.match(game, /function friendlySpriteNode/);
   assert.match(game, /按住当前格拖动调整朝向/);
   assert.match(globals, /\.pending-unit-marker \{[^}]*width: var\(--battle-entity-cell\);[^}]*height: var\(--battle-entity-cell\);/s);
   assert.match(globals, /\.pending-unit-marker \{[^}]*transform: translate\(-50%, -50%\);/s);
   assert.doesNotMatch(globals, /pending-unit-billboard|--world-z-px|--map-billboard-tilt|preserve-3d|translateZ|rotateX\(var|rotateY/);
   assert.doesNotMatch(game, /pending-unit-billboard/);
-  assert.match(globals, /\.pending-soyo i\.pending-tachie \{ left: 17\.5%; right: 17\.5%; top: -50%; bottom: 20%; \}/);
   assert.doesNotMatch(globals, /\.pending-unit-marker \{[^}]*border-radius/s);
   assert.doesNotMatch(globals, /@keyframes pending-unit \{[^}]*scale\(/s);
   assert.match(game, /brief-toggle/);
   assert.match(game, /brief-collapsed/);
   assert.match(game, /setBriefOpen\(true\)/);
+  assert.match(game, /详细信息/);
+  assert.match(game, /点击场上的我方单位，查看该角色的详细属性与技能/);
+  assert.doesNotMatch(game, /阻止敌人进入蓝色防线/);
   assert.doesNotMatch(game, /legend-low|legend-high/);
   assert.match(game, /const ENEMY_HITBOX_RADIUS = 0\.25/);
   assert.match(game, /const TERRAIN_KNOCKBACK_DISTANCE = 0\.1/);
@@ -1097,8 +1320,12 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /let money = current\.money;/);
   assert.doesNotMatch(game, /current\.money \+ (?:dt|visualDt) \*/);
   assert.match(game, /candidate\.centerDistance <= BLOCK_TRIGGER_DISTANCE \+ GEOMETRY_EPSILON/);
-  assert.match(game, /const stopProgress = blocker\.pathIndex - BLOCK_TRIGGER_DISTANCE/);
-  assert.match(game, /enemy\.progress = stopProgress/);
+  assert.match(game, /const stopProgress = Math\.max\(0, blocker\.pathIndex - BLOCK_TRIGGER_DISTANCE\)/);
+  // 阻挡时敌人已在停点之后（部署在敌人所在格/身后）就地阻挡不后拉；未到停点则推进到停点
+  assert.match(game, /enemy\.progress = Math\.min\(stopProgress, enemy\.progress \+ moveSpeed \* dt\)/);
+  assert.match(game, /enemy\.progress = Math\.max\(stopProgress, enemy\.progress\)/);
+  // 碰撞体积前后对称：敌人略过阻挡者格中心（progress 最多超出 pathIndex 一个阻挡距离）仍可被接住
+  assert.match(game, /enemy\.progress <= candidate\.pathIndex \+ BLOCK_TRIGGER_DISTANCE \+ GEOMETRY_EPSILON/);
   assert.match(game, /CANDY_HIT_RADIUS \+ ENEMY_HITBOX_RADIUS \+ GEOMETRY_EPSILON/);
   assert.match(game, /isEnemyBodyInCircularRange\(pos, nextStrike\.x, nextStrike\.y, nextStrike\.radius\)/);
   assert.match(game, /胜利结算音效\.MP3/);
@@ -1140,8 +1367,11 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(globals, /\.pending-unit-marker \{[^}]*z-index: var\(--layer-deployment-preview, 950\);/s);
   assert.equal((game.match(/data-entity-layer=\{entityLayer\}/g) ?? []).length, 4);
   assert.equal((game.match(/zIndex: entityLayer/g) ?? []).length, 4);
-  assert.equal((game.match(/zIndex: battleEffectLayer\(/g) ?? []).length, 9);
-  assert.match(game, /zIndex: battleEffectLayer\(fire\.y, rows, position\)/);
+  assert.equal((game.match(/zIndex: battleEffectLayer\(/g) ?? []).length, 12);
+  // 地面持续特效（燃烧/寒冰地块）固定在地块层之上、实体立绘之下，不遮挡角色
+  assert.match(game, /zIndex: BATTLE_LAYERS\.entityBase - 1/);
+  assert.equal((game.match(/zIndex: BATTLE_LAYERS\.entityBase - 1/g) ?? []).length, 2);
+  assert.match(game, /zIndex: battleEffectLayer\(boom\.y, rows, position\)/);
   assert.match(game, /zIndex: battleEffectLayer\(visualY, rows, position\)/);
   assert.match(game, /zIndex: battleEffectLayer\(candy\.y, rows, position\)/);
   assert.match(game, /zIndex: battleEffectLayer\(unit\.y, rows, position\)/);
@@ -1206,7 +1436,9 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /className="unit-skill-note"/);
   assert.match(game, /UNIT SKILL/);
   assert.match(game, /selectedFriendly\.data\.skill\.name/);
-  assert.doesNotMatch(game, /UNIT_DATA\[selectedKind\]\.skill\.name/);
+  // 部署预览/已部署检视面板均显示技能说明（所有角色）
+  assert.match(game, /UNIT_DATA\[selectedKind\]\.skill\.name/);
+  assert.match(game, /UNIT_DATA\[selectedUnitData\.kind\]\.skill\.name/);
   assert.match(globals, /\.unit-skill-note \{[^}]*rgba\(215,255,63,\.3\);/s);
   assert.match(globals, /\.battle-unit-panel \.unit-inspector[^}]*min-height: 300px/s);
   assert.match(globals, /\.battle-unit-panel \.unit-inspector[^}]*font-family: "Microsoft YaHei", "微软雅黑", Arial, sans-serif/s);
@@ -1286,7 +1518,34 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /lanlaoSpawnCue/);
   assert.match(game, /violaSpawnCue/);
   assert.match(game, /gateBreachCue/);
-  assert.equal((game.match(/useBattleEventAudio\(/g) ?? []).length, 9);
+  assert.match(game, /catSpawnCue/);
+  assert.match(game, /penguinSpawnCue/);
+  assert.match(game, /naiwuFanCue/);
+  assert.match(game, /penguinDeathCue/);
+  assert.match(game, /penguinSkillCue/);
+  assert.match(game, /naiwuAttackCue/);
+  assert.match(game, /naiwuAttackCounter/);
+  assert.match(game, /dafeiyuSkillCue/);
+  assert.match(game, /naiwuFanAudioRef/);
+  assert.match(game, /penguinDeathAudioRef/);
+  assert.match(game, /penguinSkillAudioRef/);
+  assert.match(game, /naiwuAttackAudioRef/);
+  assert.match(game, /dafeiyuSkillAudioRef/);
+  assert.match(game, /Sound Materials\/嘎jo扇\.MP3\?url/);
+  assert.match(game, /Sound Materials\/咕咕嘎嘎失败\.MP3\?url/);
+  assert.match(game, /Sound Materials\/凑企鹅呃啊\.MP3\?url/);
+  assert.match(game, /Sound Materials\/嘎嘎滴辣虾\.MP3\?url/);
+  assert.match(game, /Sound Materials\/你才是大肥鱼1\.MP3\?url/);
+  assert.match(game, /Sound Materials\/破碎\.MP3\?url/);
+  assert.match(game, /cowSkillCue/);
+  assert.match(game, /cowSkillAudioRef/);
+  assert.match(game, /Sound Materials\/勇敢牛牛\.MP3\?url/);
+  assert.match(game, /cowSkillCue \+= 1/);
+  assert.match(game, /soyoSkillCue/);
+  assert.match(game, /soyoSkillAudioRef/);
+  assert.match(game, /Sound Materials\/春日影\.MP3\?url/);
+  assert.match(game, /soyoSkillCue: opened \? current\.soyoSkillCue \+ 1 : current\.soyoSkillCue/);
+  assert.equal((game.match(/useBattleEventAudio\(/g) ?? []).length, 19);
   assert.match(game, /if \(!battleActive \|\| phase === "paused" \|\| cue <= cueStateRef\.current\.lastCue\) return/);
   assert.match(game, /if \(!battleActive\) \{\s*cueStateRef\.current\.pausedByBattle = false;\s*audio\.pause\(\);\s*return;/s);
   assert.match(game, /if \(screen !== "battle" \|\| battle\.phase !== "playing"\) return/);
@@ -1331,8 +1590,13 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /setAnimationPlaybackRateSafely\(animation, playbackRate\)/);
   assert.doesNotMatch(effectsStyles, /@keyframes burning-flame|\.burning-tile-effect::before|\.burning-tile-effect::after/);
   assert.match(effectsStyles, /var\(--art-effect-mission-completed\)/);
+  assert.match(effectsStyles, /mission-completed-slide-in 1200ms cubic-bezier/);
   assert.match(effectsStyles, /@keyframes mission-completed-slide-in/);
   assert.match(effectsStyles, /translateX\(112vw\)/);
+  // 胜利结算延迟 1s：全部敌人清空后停留片刻再弹结算
+  assert.match(game, /const VICTORY_DELAY = 1;/);
+  assert.match(game, /victoryDelayTimer/);
+  assert.match(game, /victoryDelayTimer = victoryDelayTimer <= 0\s*\?\s*VICTORY_DELAY/);
   assert.match(game, /className="mission-completed-overlay"/);
   assert.match(game, /className="mission-completed-art"/);
   assert.match(game, /<small>点击继续下一步<\/small>/);
@@ -1340,12 +1604,69 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.doesNotMatch(game, /battle\.phase === "victory" \? "OPERATION COMPLETE"/);
   assert.match(game, /type MolotovProjectile/);
   assert.match(game, /type BurningTile/);
+  assert.match(game, /type IceTile/);
+  assert.match(game, /type IceProjectile/);
   assert.match(game, /molotovCooldown/);
   assert.match(game, /burningTiles: \[\]/);
   assert.match(game, /molotovs: \[\]/);
+  assert.match(game, /iceTiles: \[\]/);
+  assert.match(game, /iceProjectiles: \[\]/);
+  assert.match(game, /statusEffects: \[\]/);
   assert.match(game, /profile\.kind === "viola" \? VIOLA_MOLOTOV\.initialCooldown : 0/);
   assert.match(game, /damageTicks \* applyFriendlyDamage\(VIOLA_MOLOTOV\.burnDamagePerSecond, unitEffectiveDef\(unit\)\)/);
-  assert.match(game, /existingFire\.remaining = VIOLA_MOLOTOV\.burnDuration/);
+  assert.match(game, /burningTiles\.push\(\{[\s\S]*?id: effectId\.current\+\+,[\s\S]*?remaining: VIOLA_MOLOTOV\.burnDuration,/);
+  assert.doesNotMatch(game, /existingFire/);
+  // 凑企鹅：统一状态效果（减速）+ 寒冰地块 debuff + 雪球投射物 + 强化攻击
+  assert.match(game, /type StatusEffectId = "slow" \| "tenacity" \| "macha" \| "stun" \| "shield"/);
+  // 圣盾：BOSS 等阶敌人出场自带一次（抵挡一次伤害），所有伤害入口统一经 applyHit/damageEnemy 拦截；
+  // 圣盾破碎视为 buff 结束事件，触发盾碎音效 cue
+  assert.match(game, /function damageEnemy\(enemy: Enemy, damage: number\): EnemyHit[\s\S]*?shield\.charges = 0;[\s\S]*?return \{ damage: 0, blocked: true \};/);
+  assert.match(game, /const applyHit = \(enemy: Enemy, damage: number\) => \{[\s\S]*?if \(hit\.blocked\) shieldBreakCue \+= 1;[\s\S]*?enemy\.hp = Math\.max\(0, enemy\.hp - hit\.damage\);/);
+  assert.match(game, /shieldBreakCue/);
+  assert.match(game, /shieldBreakAudioRef/);
+  assert.match(game, /Sound Materials\/破碎\.MP3\?url/);
+  assert.match(game, /statusEffects:\s*\(scheduledSpawn\.tier \?\? ENEMY_STATS\[profile\.kind\]\.tier\) === "boss"[\s\S]*?id: "shield",\s*timer: 0,\s*charges: 1/);
+  assert.match(game, /className="enemy-shield"/);
+  assert.match(enemyStyles, /\.enemy-shield \{[^}]*border: 2px solid rgba\(255, 216, 132, \.85\);/s);
+  assert.match(enemyStyles, /@keyframes enemy-shield-pulse/);
+  assert.match(game, /function applyStatusEffect\(target: \{ statusEffects: StatusEffect\[\] \}, effect: StatusEffect\)/);
+  assert.match(game, /function statusEffectStrength/);
+  assert.match(game, /function tickStatusEffects/);
+  assert.match(game, /usesIceProjectile =[\s\S]*?unit\.kind === "penguin"[\s\S]*?skillAttackProgress >= PENGUIN_ICE_SKILL\.attacksPerCharge/);
+  assert.match(game, /PENGUIN_ICE_CELLS[\s\S]*?\.map\(\(\[dx, dy\]\) => \[landingX \+ dx, landingY \+ dy\][\s\S]*?\.filter\(\(\[cx, cy\]\) => cx >= 0 && cx < level\.cols && cy >= 0 && cy < level\.rows\)/);
+  assert.match(game, /iceTiles\.push\(\{[\s\S]*?cells,[\s\S]*?remaining: PENGUIN_ICE_SKILL\.iceTileDuration/);
+  assert.match(game, /applyStatusEffect\(enemy, \{\s*id: "slow",\s*timer: PENGUIN_ICE_SKILL\.airSlowDuration,\s*strength: PENGUIN_ICE_SKILL\.slowMultiplier,\s*\}\)/);
+  assert.match(game, /applyStatusEffect\(target, \{\s*id: "slow",\s*timer: PENGUIN_NORMAL_SLOW\.duration,\s*strength: PENGUIN_NORMAL_SLOW\.multiplier,\s*\}\)/);
+  assert.match(game, /ICE_TILE_SLOW_REFRESH_DURATION/);
+  assert.match(game, /tile\.cells\.some\(\(\[cx, cy\]\) => cx === gridX && cy === gridY\)/);
+  assert.match(game, /statusEffectStrength\(enemy\.statusEffects, "slow", 1\)/);
+  assert.match(game, /className="ice-tile-effect"/);
+  assert.match(game, /className="ice-projectile"/);
+  assert.match(game, /unit\.kind === "penguin"[\s\S]*?skillAttackProgress = Math\.min/);
+  assert.match(game, /const empowerChargeSkill = unitSkill\?\.chargeMode === "empower" \? unitSkill : null/);
+  // 神秘野猫：登场倒计时自动释放抹茶巴菲 + 复活冷却 + macha 强化消耗
+  assert.match(game, /const CAT_RESPAWN_DURATION = 10/);
+  assert.match(game, /type MachaThrow = \{[\s\S]*?targetId: number/);
+  assert.match(game, /machaThrows: \[\]/);
+  assert.match(game, /catRespawnTimer: 0/);
+  assert.match(game, /autoDeathTimer: kind === "cat" \? CAT_MACHA_SKILL\.chargeDuration : 0/);
+  assert.match(game, /pendingDeathAfterThrow: false/);
+  assert.match(game, /unit\.kind === "cat"[\s\S]*?CAT_MACHA_RANGE\.some/);
+  assert.match(game, /machaThrows\.push\(\{[\s\S]*?id: effectId\.current\+\+,[\s\S]*?targetId: target\.id/);
+  assert.match(game, /applyStatusEffect\(target, \{\s*id: "macha",\s*timer: 0,\s*charges: CAT_MACHA_SKILL\.empoweredAttacks,\s*\}\)/);
+  assert.match(game, /statusEffectCharges\(unit\.statusEffects, "macha"\)/);
+  assert.match(game, /consumeMachaCharge\(unit\.statusEffects\)/);
+  assert.match(game, /unit\.pendingDeathAfterThrow && machaThrows\.length === 0/);
+  assert.match(game, /className="unit-card-respawn-veil"/);
+  assert.match(game, /className="macha-throw"/);
+  assert.match(game, /className="cat-sprite"/);
+  assert.match(friendStyles, /\.cat-sprite \{[^}]*left: -23%;[^}]*right: -23%;[^}]*top: -102%;[^}]*bottom: 30%;/s);
+  assert.match(game, /unit\.kind === "cat"[\s\S]*?autoDeathTimer \/ CAT_MACHA_SKILL\.chargeDuration/);
+  // 野猫预部署技能范围预览（3×3 九宫格）
+  assert.match(game, /const catRangeAnchor =/);
+  assert.match(game, /pendingDeployment\?\.kind === "cat"/);
+  assert.match(game, /CAT_MACHA_RANGE\.map\(\(\[xOffset, yOffset\], index\) =>/);
+  assert.match(game, /className=\{`skill-range-preview-cell skill-range-preview-\$\{catRangeAnchor\.mode\} cat-macha-shape-cell cat-macha-shape-\$\{catRangeAnchor\.mode\}`\}/);
   assert.match(game, /Math\.hypot\(unit\.x - position\.x, unit\.y - position\.y\) <= VIOLA_MOLOTOV\.range/);
   assert.match(game, /highGround: level\.high\.has\(keyOf\(unit\.x, unit\.y\)\)/);
   assert.match(game, /className="molotov-projectile"/);
@@ -1363,7 +1684,6 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.doesNotMatch(burningTileMarkup, /<i|<b|<\/span>/);
   assert.match(game, /const visualY = y \+ Math\.sin\(Math\.PI \* progress\) \* 0\.72/);
   assert.match(viola, /baseHp: 800/);
-  assert.match(viola, /hpPerMapLevel: 32/);
   assert.match(viola, /impactDamage: 50/);
   assert.match(viola, /VIOLA_PHASE2/);
   assert.match(viola, /transformingDuration: 5/);
@@ -1379,7 +1699,7 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.doesNotMatch(game, /violaTransforming/);
   assert.match(game, /enemy\.maxHp \+= VIOLA_PHASE2\.hpBonus/);
   assert.match(game, /function isEnemyTargetable\(enemy: Enemy\) \{\s*return enemy\.hp > 0 && !\(enemy\.kind === "viola" && enemy\.phase === 1\);\s*\}/s);
-  assert.equal((game.match(/!isEnemyTargetable\(enemy\)/g) ?? []).length, 4);
+  assert.equal((game.match(/!isEnemyTargetable\(enemy\)/g) ?? []).length, 7);
   assert.match(game, /\.filter\(\s*\(enemy\) =>\s*enemy\.id !== target\.id &&\s*isEnemyTargetable\(enemy\) &&\s*canCharacterTargetEnemy\(unit\.kind, enemy\),\s*\)/s);
   assert.match(game, /const CANDY_ATTACK = \{ atk_type: "ranged", damage: 100 \} as const/);
   assert.match(game, /atk_type: CANDY_ATTACK\.atk_type/);
@@ -1406,7 +1726,6 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(viola, /可锁定高台/);
   assert.match(dingdong, /skillName: "袋鼠击"/);
   assert.match(dingdong, /baseHp: 250/);
-  assert.match(dingdong, /hpPerMapLevel: 25/);
   assert.match(dingdong, /attack: 14/);
   assert.match(dingdong, /attackInterval: 0\.625/);
   assert.match(dingdong, /skillEveryAttacks: 3/);
@@ -1417,8 +1736,9 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /damage \*= enemyStats\.skillDamageMultiplier/);
   assert.match(game, /hp: Math\.round\(profile\.hp \* hp\)/);
   assert.match(game, /DIFFICULTY_MULTIPLIER\[difficulty\]/);
-  assert.match(game, /normal: \{ hp: 0\.8, attack: 0\.8 \}/);
-  assert.match(game, /hopeless: \{ hp: 1\.3, attack: 1\.3 \}/);
+  assert.match(game, /normal: \{ hp: 1, attack: 1 \}/);
+  assert.match(game, /strike: \{ hp: 1\.5, attack: 1\.5 \}/);
+  assert.match(game, /hopeless: \{ hp: 1\.8, attack: 1\.8 \}/);
   assert.match(game, /DIFFICULTY_DEPLOYMENT_MODIFIER: Record<Difficulty, number>[\s\S]*?normal: 1,[\s\S]*?strike: 0,[\s\S]*?hopeless: -1/);
   assert.match(game, /一般作战/);
   assert.match(game, /突袭作战/);

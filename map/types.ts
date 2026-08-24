@@ -1,4 +1,4 @@
-import type { EnemyKind } from "../Enemy data/types";
+import type { EnemyKind, EnemyTier } from "../Enemy data/types";
 
 /** 左下角为原点的 [x, y] 坐标；X 向右、Y 向上，每格逻辑长度为 1。 */
 export type MapPoint = readonly [number, number];
@@ -7,12 +7,14 @@ export type EnemySpawn = {
   /** 本波路线预览结束后的相对出场时间（秒）。 */
   at: number;
   enemy: EnemyKind;
-  /** 本次出怪使用当前波次 routes 中的哪条具名路线。 */
+  /** 本次出怪使用的全局路线 id（引用 MapConfig.routes）。 */
   route: string;
+  /** 可选：强制指定本只敌人的等阶（杂兵/精英/BOSS）；缺省则用敌人种类默认。仅程序判定用，不对外显示。 */
+  tier?: EnemyTier;
 };
 
 export type MapRoute = {
-  /** 波次内唯一且稳定的路线标识，供 EnemySpawn.route 引用。 */
+  /** 地图内唯一且稳定的路线标识，供 EnemySpawn.route 引用。 */
   id: string;
   path: readonly MapPoint[];
 };
@@ -22,8 +24,6 @@ export type MapWave = {
   name: string;
   /** 本波全部敌人被消灭后，进入下一波路线预告前的整备时间（秒）。 */
   breakAfter: number;
-  /** 本波可用的具名路线；允许同一波敌人从不同入口、按不同路径推进。 */
-  routes: readonly MapRoute[];
   /** 本波的出怪顺序、相对时间与路线分配。 */
   spawns: readonly EnemySpawn[];
 };
@@ -47,6 +47,8 @@ export type MapConfig = {
   redGates: readonly MapPoint[];
   /** 蓝门地块：敌人终点（路线终点），到达扣除生命。 */
   blueGates: readonly MapPoint[];
+  /** 全局路线表：所有波次共享，spawn 通过 id 引用。 */
+  routes: readonly MapRoute[];
   waves: readonly MapWave[];
 };
 

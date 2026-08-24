@@ -14,14 +14,45 @@ import koreaArmyFrontUrl from "../Art Materials/Friend Units/korea_army/ks_front
 import koreaArmyBackUrl from "../Art Materials/Friend Units/korea_army/ks_back.png?url";
 import koreaArmyLeftUrl from "../Art Materials/Friend Units/korea_army/ks_left.png?url";
 import koreaArmyRightUrl from "../Art Materials/Friend Units/korea_army/ks_right.png?url";
+import penguinFrontUrl from "../Art Materials/Friend Units/penguin/penguin_front.png?url";
+import penguinBackUrl from "../Art Materials/Friend Units/penguin/penguin_back.png?url";
+import penguinLeftUrl from "../Art Materials/Friend Units/penguin/penguin_left.png?url";
+import penguinRightUrl from "../Art Materials/Friend Units/penguin/penguin_right.png?url";
+import catFrontUrl from "../Art Materials/Friend Units/cat/cat_front.png?url";
+import catBackUrl from "../Art Materials/Friend Units/cat/cat_back.png?url";
+import catLeftUrl from "../Art Materials/Friend Units/cat/cat_left.png?url";
+import catRightUrl from "../Art Materials/Friend Units/cat/cat_right.png?url";
+import cowFrontUrl from "../Art Materials/Friend Units/lajie/lajie_front.png?url";
+import cowBackUrl from "../Art Materials/Friend Units/lajie/lajie_back.png?url";
+import cowLeftUrl from "../Art Materials/Friend Units/lajie/lajie_left.png?url";
+import cowRightUrl from "../Art Materials/Friend Units/lajie/lajie_right.png?url";
+import naiwuFrontUrl from "../Art Materials/Friend Units/naiwu/naiwu_front.png?url";
+import naiwuBackUrl from "../Art Materials/Friend Units/naiwu/naiwu_back.png?url";
+import naiwuLeftUrl from "../Art Materials/Friend Units/naiwu/naiwu_left.png?url";
+import naiwuRightUrl from "../Art Materials/Friend Units/naiwu/naiwu_right.png?url";
+import dafeiyuFrontUrl from "../Art Materials/Friend Units/dafeiyu/ds_f.png?url";
+import dafeiyuBackUrl from "../Art Materials/Friend Units/dafeiyu/ds_b.png?url";
+import dafeiyuLeftUrl from "../Art Materials/Friend Units/dafeiyu/ds_l.png?url";
+import dafeiyuRightUrl from "../Art Materials/Friend Units/dafeiyu/ds_r.png?url";
 import towerSkillIconUrl from "../Art Materials/skills/lightening.png?url";
 import koreaArmySkillIconUrl from "../Art Materials/skills/diangun.png?url";
-import soyoBlackteaIconUrl from "../Art Materials/skills/soyo_blacktea.png?url";
+import soyoWatchingIconUrl from "../Art Materials/skills/soyo_watching.png?url";
 import healingDefenceIconUrl from "../Art Materials/skills/healing_defence.png?url";
+import iceballThrowIconUrl from "../Art Materials/skills/iceball_throw.png?url";
+import machaParfaitIconUrl from "../Art Materials/skills/macha_parfait.png?url";
+import braveCowIconUrl from "../Art Materials/skills/brave_cow.png?url";
+import naiwuKachousenIconUrl from "../Art Materials/skills/kachousen.png?url";
+// 大肥鱼技能图标暂未制作，先用一空输电棍图标占位，后续用户提供正式图标后替换。
+import dafeiyuSkillIconUrl from "../Art Materials/skills/diangun.png?url";
 import { TOWER_LEVEL_STATS } from "./tower";
 import { SOYO_LEVEL_STATS } from "./soyo";
 import { KOREA_ARMY_LEVEL_STATS } from "./korea_army";
 import { ELF_DUAL_HEAL_DESCRIPTION, ELF_LEVEL_STATS } from "./elf";
+import { PENGUIN_LEVEL_STATS } from "./penguin";
+import { CAT_LEVEL_STATS } from "./cat";
+import { COW_LEVEL_STATS } from "./cow";
+import { NAIWU_LEVEL_STATS } from "./naiwu";
+import { DAFEIYU_LEVEL_STATS } from "./dafeiyu";
 
 export type {
   CharacterAreaConfig,
@@ -37,6 +68,11 @@ export { ELF_DUAL_HEAL_DESCRIPTION, ELF_HEAL_RANGE } from "./elf";
 export { KOREA_ARMY_ATTACK_RANGE } from "./korea_army";
 export { SOYO_ATTACK_RANGE } from "./soyo";
 export { TOWER_ATTACK_RANGE } from "./tower";
+export { PENGUIN_ATTACK_RANGE, PENGUIN_ICE_CELLS, PENGUIN_ICE_SKILL, PENGUIN_NORMAL_SLOW } from "./penguin";
+export { CAT_MACHA_RANGE, CAT_MACHA_SKILL } from "./cat";
+export { COW_ATTACK_RANGE, COW_SKILL } from "./cow";
+export { NAIWU_AIR_DAMAGE_MULTIPLIER, NAIWU_ATTACK_RANGE, NAIWU_SKILL } from "./naiwu";
+export { DAFEIYU_ATTACK_RANGE, DAFEIYU_SKILL } from "./dafeiyu";
 
 // soyo 四方向横排精灵图：正面、背面、朝左、朝右。
 export const SOYO_DIRECTION_SPRITE = soyoDirectionSpriteUrl;
@@ -54,7 +90,7 @@ export const UNIT_DATA = {
     character_dep_area: ["high"],
     atk_type: "ranged",
     character_atk_area: ["air", "ground"],
-    cost: 25,
+    cost: 22,
     icon: "⚡",
     main_tachie: towerPortraitUrl,
     tachie_left: null,
@@ -78,7 +114,7 @@ export const UNIT_DATA = {
     },
   },
   soyo: {
-    name: "soyo",
+    name: "长期爽食",
     role: "低地 · 阻挡",
     character_dep_area: ["low"],
     atk_type: "melee",
@@ -89,15 +125,15 @@ export const UNIT_DATA = {
     tachie_left: soyoDirectionSpriteUrl,
     tachie_right: soyoDirectionSpriteUrl,
     tachie_back: soyoDirectionSpriteUrl,
-    trait: "低地阻挡单位，攻击自身脚下与部署朝向正前方 1 格；可以拦住多名敌人并持续反击，拥有自然回血，适合长期站场。技能【RiNG红茶】开启后持续回复自身生命。",
+    trait: "低地阻挡单位，攻击自身脚下与部署朝向正前方 1 格；可以拦住多名敌人并持续反击，拥有自然回血，适合长期站场。技能【苦来兮苦的守望者】开启后持续回复自身生命。",
     skill: {
-      name: "RiNG红茶",
+      name: "苦来兮苦的守望者",
       atk_type: "melee",
-      icon: soyoBlackteaIconUrl,
-      description: "开启后每 0.5 秒回复自身 20 点生命，持续 8 秒（共回复 320 HP）；开启时身体泛起淡绿色呼吸辉光。",
+      icon: soyoWatchingIconUrl,
+      description: "手动开启：每 20 秒充能 1 次（开局自带 1 次）；开启后每 0.5 秒回复自身 40 点生命，持续 8 秒（共回复 640 HP）。",
       duration: 8,
       healInterval: 0.5,
-      healAmount: 20,
+      healAmount: 40,
       maxCharges: 1,
       initialCharges: 1,
       chargeMode: "time",
@@ -110,7 +146,7 @@ export const UNIT_DATA = {
     character_dep_area: ["low"],
     atk_type: "ranged",
     character_atk_area: ["ground"],
-    cost: 28,
+    cost: 25,
     icon: "空",
     main_tachie: koreaArmyFrontUrl,
     tachie_left: koreaArmyLeftUrl,
@@ -156,6 +192,133 @@ export const UNIT_DATA = {
       chargeInterval: 15,
     },
   },
+  penguin: {
+    name: "凑企鹅",
+    role: "海陆 · 范围攻击",
+    character_dep_area: ["high", "low", "sea"],
+    atk_type: "ranged",
+    character_atk_area: ["air", "ground"],
+    cost: 20,
+    icon: "企",
+    main_tachie: penguinFrontUrl,
+    tachie_left: penguinLeftUrl,
+    tachie_right: penguinRightUrl,
+    tachie_back: penguinBackUrl,
+    trait: "可部署在高台、低地与海面的范围攻击单位，阻挡 1 名敌人；攻击面前 3×3 九宫格（含脚下），投掷雪球攻击，命中附带减速。普通攻击每命中 3 次，下一次攻击投掷强化雪球：命中地面目标在落点及上下左右留下寒冰地块减速敌人，命中空中目标则造成对空范围伤害并减速。",
+    skill: {
+      name: "咕咕嘎嘎",
+      atk_type: "ranged",
+      icon: iceballThrowIconUrl,
+      description: "普通攻击命中使目标减速 20% 持续 1 秒；每命中 3 次，下一次攻击投掷强化雪球：命中地面目标时在落点及上下左右共 5 格留下寒冰地块，持续 2.5 秒，敌人经过减速 50%；命中空中目标时不产生地块，改为造成 200% ATK 的对空范围伤害，并使其减速 50% 持续 1 秒。",
+      chargeMode: "empower",
+      attacksPerCharge: 3,
+      hudSegments: 10,
+      maxCharges: 1,
+      initialCharges: 0,
+    },
+  },
+  cat: {
+    name: "神秘野猫",
+    role: "快速复活 · 增益",
+    character_dep_area: ["low"],
+    atk_type: "melee",
+    character_atk_area: ["ground"],
+    cost: 8,
+    icon: "猫",
+    main_tachie: catFrontUrl,
+    tachie_left: catLeftUrl,
+    tachie_right: catRightUrl,
+    tachie_back: catBackUrl,
+    trait: "快速复活的增益单位，不攻击敌人、不阻挡，登场 2 秒后自动献身：给以自身为中心的 3×3 九宫格内所有友方投掷抹茶巴菲，使其下 3 次攻击攻击力 +100%。死亡后待部署区进入复活冷却，冷却结束可重新部署。",
+    skill: {
+      name: "抹茶巴菲",
+      atk_type: "ranged",
+      icon: machaParfaitIconUrl,
+      description: "登场 2 秒后自动释放：向以自身为中心的 3×3 九宫格内所有友方投掷抹茶巴菲，命中的友方下 3 次攻击攻击力 +100%。释放完成后自身死亡。",
+      chargeMode: "auto",
+      chargeInterval: 2,
+      maxCharges: 1,
+      initialCharges: 0,
+    },
+  },
+  cow: {
+    name: "勇敢牛牛",
+    role: "低地 · 阻挡",
+    character_dep_area: ["low"],
+    atk_type: "melee",
+    character_atk_area: ["ground"],
+    cost: 10,
+    icon: "牛",
+    main_tachie: cowFrontUrl,
+    tachie_left: cowLeftUrl,
+    tachie_right: cowRightUrl,
+    tachie_back: cowBackUrl,
+    trait: "低地阻挡单位，攻击自身脚下与面前 2 格；可以拦住多名敌人并持续反击。技能【勇敢牛牛tm是个啥啊？】普通攻击每命中 3 次，下一次攻击对攻击范围内所有敌人造成 250% ATK 的 AOE 伤害，将稳重度低于 3 的敌人眩晕 1 秒，并使自己获得防御力 +10 持续 3 秒。",
+    skill: {
+      name: "勇敢牛牛tm是个啥啊？",
+      atk_type: "melee",
+      icon: braveCowIconUrl,
+      description: "自动开启：普通攻击每次积攒 1 点进度，3 次攻击充满；下一次攻击对攻击范围（自身格与面前 2 格）内所有敌人造成 250% ATK 的 AOE 伤害，并将稳重度低于 3 的敌人眩晕 1 秒；释放后自身防御力 +10，持续 3 秒。",
+      chargeMode: "empower",
+      attacksPerCharge: 3,
+      hudSegments: 10,
+      maxCharges: 1,
+      initialCharges: 0,
+    },
+  },
+  naiwu: {
+    name: "奶舞",
+    role: "高台 · 范围攻击",
+    character_dep_area: ["high"],
+    atk_type: "ranged",
+    character_atk_area: ["air", "ground"],
+    cost: 18,
+    icon: "奶",
+    main_tachie: naiwuFrontUrl,
+    tachie_left: naiwuLeftUrl,
+    tachie_right: naiwuRightUrl,
+    tachie_back: naiwuBackUrl,
+    trait: "高台范围攻击单位，不阻挡敌人；攻击面前三列三行的九宫格及自身脚下，投掷虾攻击，可攻击地面与空中目标，范围中有空中目标时优先锁定空中。被动【打飞机专精】：对空中目标造成的伤害提升至 300%。普通攻击每命中 4 次，下一次攻击改掷扇子，对落点 1.5×1.5 格范围造成 250% ATK 的 AOE 伤害。",
+    skill: {
+      name: "嘎JO扇",
+      atk_type: "ranged",
+      icon: naiwuKachousenIconUrl,
+      description: "自动开启：普通攻击每次积攒 1 点进度，4 次攻击充满；下一次攻击改掷扇子，对落点 1.5×1.5 格范围内所有敌人造成 250% ATK 的 AOE 伤害。被动【打飞机专精】：对空中目标造成的伤害提升至 300%。",
+      chargeMode: "empower",
+      attacksPerCharge: 4,
+      hudSegments: 10,
+      maxCharges: 1,
+      initialCharges: 0,
+    },
+  },
+  dafeiyu: {
+    name: "大肥鱼",
+    role: "海陆 · 阻挡",
+    character_dep_area: ["low", "sea"],
+    atk_type: "melee",
+    character_atk_area: ["ground"],
+    cost: 10,
+    icon: "鱼",
+    main_tachie: dafeiyuFrontUrl,
+    tachie_left: dafeiyuLeftUrl,
+    tachie_right: dafeiyuRightUrl,
+    tachie_back: dafeiyuBackUrl,
+    trait: "海陆阻挡单位，仅对地，攻击自身脚下与面前 1 格；可以拦住敌人并持续反击。技能【我才没吃白饭】手动开启：立即回复 20 DP，并持续 10 秒获得防御力 +10。",
+    skill: {
+      name: "我才没吃白饭",
+      atk_type: "melee",
+      icon: dafeiyuSkillIconUrl,
+      description: "手动开启：初始充能 5 秒，之后每 20 秒回满；开启后立即回复 20 DP，并持续 10 秒获得防御力 +10。",
+      duration: 10,
+      defBonus: 10,
+      dpGain: 20,
+      chargeInterval: 20,
+      initialChargeInterval: 5,
+      maxCharges: 1,
+      initialCharges: 0,
+      chargeMode: "time",
+    },
+  },
 } as const satisfies Record<UnitKind, CharacterAreaConfig & Record<string, unknown>>;
 
 export const UNIT_LEVEL_STATS: Record<UnitKind, readonly UnitCombatStats[]> = {
@@ -163,4 +326,9 @@ export const UNIT_LEVEL_STATS: Record<UnitKind, readonly UnitCombatStats[]> = {
   soyo: [SOYO_LEVEL_STATS[1], SOYO_LEVEL_STATS[2], SOYO_LEVEL_STATS[3]],
   korea_army: [KOREA_ARMY_LEVEL_STATS[1], KOREA_ARMY_LEVEL_STATS[2], KOREA_ARMY_LEVEL_STATS[3]],
   elf: [ELF_LEVEL_STATS[1], ELF_LEVEL_STATS[2], ELF_LEVEL_STATS[3]],
+  penguin: [PENGUIN_LEVEL_STATS[1], PENGUIN_LEVEL_STATS[2], PENGUIN_LEVEL_STATS[3]],
+  cat: [CAT_LEVEL_STATS[1], CAT_LEVEL_STATS[2], CAT_LEVEL_STATS[3]],
+  cow: [COW_LEVEL_STATS[1], COW_LEVEL_STATS[2], COW_LEVEL_STATS[3]],
+  naiwu: [NAIWU_LEVEL_STATS[1], NAIWU_LEVEL_STATS[2], NAIWU_LEVEL_STATS[3]],
+  dafeiyu: [DAFEIYU_LEVEL_STATS[1], DAFEIYU_LEVEL_STATS[2], DAFEIYU_LEVEL_STATS[3]],
 };

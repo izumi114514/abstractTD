@@ -10,10 +10,8 @@ export const DINGDONG_STATS = {
   blockCost: 1,
   def: 10,
   baseHp: 250,
-  hpPerMapLevel: 25,
   attack: 14,
   baseSpeed: 1,
-  speedPerMapLevel: 0.04,
   // 攻速 1.6/s（interval = 1 / 1.6）
   attackInterval: 0.625,
   attackAnimationDuration: 0.3,
@@ -21,6 +19,8 @@ export const DINGDONG_STATS = {
   skillEveryAttacks: 3,
   skillDamageMultiplier: 3,
   skillAnimationDuration: 0.6,
+  stability: 2,
+  tier: "grunt",
   portrait: dingdongPortraitUrl,
 } satisfies EnemyStats;
 

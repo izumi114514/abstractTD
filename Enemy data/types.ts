@@ -9,6 +9,9 @@ export type EnemyKind =
   | "dagou"
   | "lanlao";
 
+/** 敌人等阶：杂兵 / 精英 / BOSS。仅程序判定用，不对外显示。 */
+export type EnemyTier = "grunt" | "elite" | "boss";
+
 export type EnemyStats = {
   variant: number;
   /** 普通攻击类别；不攻击的单位为 null。 */
@@ -21,16 +24,18 @@ export type EnemyStats = {
   blockCost: number;
   def: number;
   baseHp: number;
-  hpPerMapLevel: number;
   attack: number;
   baseSpeed: number;
-  speedPerMapLevel: number;
   attackInterval: number;
   attackAnimationDuration: number;
   reward: number;
   skillEveryAttacks: number;
   skillDamageMultiplier: number;
   skillAnimationDuration: number;
+  /** 稳重度：勇敢牛牛技能开启期间，每次攻击将稳重度低于 3 的敌人击退 1 格。 */
+  stability: number;
+  /** 等阶（杂兵/精英/BOSS）：仅程序判定用，不对外显示。 */
+  tier: EnemyTier;
   portrait: string;
 };
 

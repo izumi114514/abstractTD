@@ -9,16 +9,16 @@ export const COWCOME_STATS = {
   blockCost: 1,
   def: 10,
   baseHp: 100,
-  hpPerMapLevel: 16,
   attack: 22,
   baseSpeed: 1,
-  speedPerMapLevel: 0.04,
   attackInterval: 0.92,
   attackAnimationDuration: 0.3,
   reward: 10,
   skillEveryAttacks: 0,
   skillDamageMultiplier: 1,
   skillAnimationDuration: 0,
+  stability: 2,
+  tier: "grunt",
   portrait: cowcomePortraitUrl,
 } satisfies EnemyStats;
 

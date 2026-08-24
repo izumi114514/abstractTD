@@ -41,6 +41,15 @@ import lighteningEffectArtUrl from "../Art Materials/effects/lightening_effect_0
 import sugarPixArtUrl from "../Art Materials/effects/sugar_pix.png.png?url";
 import missionCompletedArtUrl from "../Art Materials/effects/mission completed.png?url";
 import upgradePromptArtUrl from "../Art Materials/effects/upgrade-prompt.png?url";
+import snowballArtUrl from "../Art Materials/effects/snowball.png?url";
+import snowballBoom1ArtUrl from "../Art Materials/effects/snowball_boom1.png?url";
+import snowballBoom2ArtUrl from "../Art Materials/effects/snowball_boom2.png?url";
+import snowballBoom3ArtUrl from "../Art Materials/effects/snowball_boom3.png?url";
+import spicyShrimpArtUrl from "../Art Materials/effects/spicy_shrimp.png?url";
+import shanziArtUrl from "../Art Materials/effects/shanzi.png?url";
+import dizzyArtUrl from "../Art Materials/effects/dizzy.png?url";
+import hammerArtUrl from "../Art Materials/effects/hammer.png?url";
+import iceBlockEffectArtUrl from "../Art Materials/effects/ice_block_effect.png?url";
 import shopHime1Url from "../Art Materials/Other Units/SH01.png?url";
 import shopHime2Url from "../Art Materials/Other Units/SH02.png?url";
 import shopHime3Url from "../Art Materials/Other Units/SH03.png?url";
@@ -53,8 +62,8 @@ import soyoFight1Url from "../Art Materials/Friend Units/soyo/soyo_fight_fixed_0
 import soyoFight2Url from "../Art Materials/Friend Units/soyo/soyo_fight_fixed_02.png?url";
 import soyoFight3Url from "../Art Materials/Friend Units/soyo/soyo_fight_fixed_03.png?url";
 import soyoFight4Url from "../Art Materials/Friend Units/soyo/soyo_fight_fixed_04.png?url";
-import highTileArtUrl from "../Art Materials/environment/tile-high-metal.png?url";
-import lowTileArtUrl from "../Art Materials/environment/tile-low-concrete.png?url";
+import highTileArtUrl from "../Art Materials/environment/high_block_3d.png?url";
+import lowTileArtUrl from "../Art Materials/environment/low_earth_block_3d.png?url";
 import seaTileArtUrl from "../Art Materials/environment/sea_main.png?url";
 import coinArtUrl from "../Art Materials/ui/coin.png?url";
 import anonSugarLaughArtUrl from "../Art Materials/Friend Units/anon/anon_sugar_laugh.png?url";
@@ -72,13 +81,37 @@ import defeatAudioUrl from "../Sound Materials/失败音效.MP3?url";
 import deploymentErrorAudioUrl from "../Sound Materials/错误提示.MP3?url";
 import koreaArmyOverdriveAudioUrl from "../Sound Materials/一秒6棍.MP3?url";
 import coinDropAudioUrl from "../Sound Materials/金币掉落.MP3?url";
-import { ENEMY_BLUEPRINTS, ENEMY_STATS, VIOLA_MOLOTOV, VIOLA_PHASE2, type EnemyKind } from "../Enemy data";
+import catSpawnAudioUrl from "../Sound Materials/抹茶巴菲.MP3?url";
+import penguinSpawnAudioUrl from "../Sound Materials/咕咕嘎嘎.MP3?url";
+import penguinDeathAudioUrl from "../Sound Materials/咕咕嘎嘎失败.MP3?url";
+import penguinSkillAudioUrl from "../Sound Materials/凑企鹅呃啊.MP3?url";
+import naiwuFanAudioUrl from "../Sound Materials/嘎jo扇.MP3?url";
+import naiwuAttackAudioUrl from "../Sound Materials/嘎嘎滴辣虾.MP3?url";
+import dafeiyuSkillAudioUrl from "../Sound Materials/你才是大肥鱼1.MP3?url";
+import shieldBreakAudioUrl from "../Sound Materials/破碎.MP3?url";
+import cowSkillAudioUrl from "../Sound Materials/勇敢牛牛.MP3?url";
+import soyoSkillAudioUrl from "../Sound Materials/春日影.MP3?url";
+import machaParfaitThrowArtUrl from "../Art Materials/effects/macha_parfait_throw.png?url";
+import { ENEMY_BLUEPRINTS, ENEMY_STATS, VIOLA_MOLOTOV, VIOLA_PHASE2, type EnemyKind, type EnemyTier } from "../Enemy data";
 import {
+  CAT_MACHA_RANGE,
+  CAT_MACHA_SKILL,
+  COW_ATTACK_RANGE,
+  COW_SKILL,
+  DAFEIYU_ATTACK_RANGE,
+  DAFEIYU_SKILL,
+  NAIWU_AIR_DAMAGE_MULTIPLIER,
+  NAIWU_ATTACK_RANGE,
+  NAIWU_SKILL,
   ELF_DUAL_HEAL_DESCRIPTION,
   ELF_HEAL_RANGE,
   FRIENDLY_DEF,
   FRIENDLY_HP_REGEN,
   KOREA_ARMY_ATTACK_RANGE,
+  PENGUIN_ATTACK_RANGE,
+  PENGUIN_ICE_CELLS,
+  PENGUIN_ICE_SKILL,
+  PENGUIN_NORMAL_SLOW,
   SOYO_ATTACK_RANGE,
   SOYO_DIRECTION_SPRITE,
   TOWER_ATTACK_RANGE,
@@ -106,9 +139,9 @@ type Screen = "menu" | "hub" | "settings" | "audio-settings" | "display-settings
 type Phase = "ready" | "playing" | "paused" | "victory" | "defeat";
 type Difficulty = "normal" | "strike" | "hopeless";
 const DIFFICULTY_MULTIPLIER: Record<Difficulty, { hp: number; attack: number }> = {
-  normal: { hp: 0.8, attack: 0.8 },
-  strike: { hp: 1, attack: 1 },
-  hopeless: { hp: 1.3, attack: 1.3 },
+  normal: { hp: 1, attack: 1 },
+  strike: { hp: 1.5, attack: 1.5 },
+  hopeless: { hp: 1.8, attack: 1.8 },
 };
 // 各难度对部署上限的修正（叠加在地图 maxDeployments 上）：一般 +1、突袭不变、绝境 -1
 const DIFFICULTY_DEPLOYMENT_MODIFIER: Record<Difficulty, number> = {
@@ -147,11 +180,77 @@ type MolotovProjectile = {
   duration: number;
 };
 type BurningTile = {
+  /** 每团火焰的独立 id；同一格允许存在多团火焰，各自独立计时与结算。 */
+  id: number;
   x: number;
   y: number;
   atk_type: AttackType;
   remaining: number;
   damageClock: number;
+};
+
+/** 凑企鹅的寒冰地块：爆炸点 + 上下左右共 5 个独立格子，敌人经过减速 50%。 */
+type IceTile = {
+  id: number;
+  /** 覆盖的格子坐标列表（十字形 5 格）。 */
+  cells: ReadonlyArray<readonly [number, number]>;
+  remaining: number;
+};
+
+/** 凑企鹅投掷的雪球投射物（普通攻击与强化攻击共用）。 */
+type IceProjectile = {
+  id: number;
+  sourceKind: UnitKind;
+  targetId: number;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  remaining: number;
+  duration: number;
+  damage: number;
+  /** 目标所在空间（ground/air）。 */
+  targetArea: CharacterAttackArea;
+  /** 是否为强化攻击：true 时命中地面额外生成寒冰地块、命中空中改为 200% AOE + 减速。 */
+  empowered: boolean;
+};
+
+/** 奶舞投掷物：普通攻击为虾（单体），强化攻击为扇子（落点 1.5×1.5 格 AOE）。 */
+type NaiwuProjectile = {
+  id: number;
+  sourceKind: UnitKind;
+  targetId: number;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  remaining: number;
+  duration: number;
+  damage: number;
+  /** 目标所在空间（ground/air）。 */
+  targetArea: CharacterAttackArea;
+  /** 是否为强化攻击：true 时改掷扇子，命中对落点 1.5×1.5 格范围造成 250% ATK AOE。 */
+  empowered: boolean;
+};
+
+/** 雪球命中后的爆炸特效：3 帧逐张播放（每帧 0.15s）。 */
+type SnowballBoom = {
+  id: number;
+  x: number;
+  y: number;
+  remaining: number;
+};
+
+/** 野猫抹茶巴菲投掷物：飞向友方单位，命中后施加 macha 强化。 */
+type MachaThrow = {
+  id: number;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  targetId: number;
+  remaining: number;
+  duration: number;
 };
 
 type CandyProjectile = {
@@ -203,9 +302,25 @@ type SkillStrike = {
   radius: number;
 };
 
+/** 状态效果稳定标识：slow=减速、tenacity=坚毅（防御加成）、macha=抹茶巴菲（下N次攻击强化）、stun=眩晕（定身）、shield=圣盾（抵挡一次伤害）。 */
+type StatusEffectId = "slow" | "tenacity" | "macha" | "stun" | "shield";
+
+/** 通用状态效果（敌我双方共用）。 */
+type StatusEffect = {
+  id: StatusEffectId;
+  /** 剩余持续时间（秒）；计时型效果使用。 */
+  timer: number;
+  /** 数值强度（可选）：slow=减速系数（越小越强，1=无减速）；tenacity=防御加成。 */
+  strength?: number;
+  /** 剩余次数（可选）：次数型效果使用，如 macha=剩余强化攻击次数，减到 0 移除。 */
+  charges?: number;
+};
+
 type Enemy = {
   id: number;
   kind: EnemyKind;
+  /** 等阶（杂兵/精英/BOSS）：出怪可覆盖，默认取敌人种类；仅程序判定用。 */
+  tier: EnemyTier;
   waveIndex: number;
   routeId: string;
   progress: number;
@@ -237,6 +352,8 @@ type Enemy = {
   hitNumbers: { id: number; value: number; timer: number }[];
   /** 个体防御力（默认 ENEMY_DEF；viola 二阶段额外 +10） */
   def: number;
+  /** 状态效果列表（减速、寒冰等，统一由 statusEffects 承载）。 */
+  statusEffects: StatusEffect[];
 };
 
 type KimchiProjectile = {
@@ -293,14 +410,22 @@ type Unit = {
   /** 技能可用次数、攻击充能进度、定时充能与主动效果剩余时间 */
   skillCharges: number;
   skillAttackProgress: number;
+  /** 牛牛释放强化攻击时的锤子砸击动画剩余时间（秒）；0 = 无 */
+  cowHammerTimer: number;
+  /** 奶舞普通攻击计数（每 10 次普攻触发一次普通攻击音效） */
+  naiwuAttackCounter: number;
   skillChargeTimer: number;
   skillActiveTimer: number;
   /** 技能名浮现剩余时间（开启技能时置 3s，头上显示技能名） */
   skillNameTimer: number;
   /** 持续回复技能：距下一次回复的剩余秒数（RiNG红茶等） */
   skillHealClock: number;
-  /** 坚毅 buff 剩余秒数（>0 时防御力 +5，由奶妈技能赋予） */
-  defBuffTimer: number;
+  /** 状态效果列表（坚毅等，统一由 statusEffects 承载）。 */
+  statusEffects: StatusEffect[];
+  /** 野猫专用：登场后自动释放抹茶巴菲并死亡的剩余时间（秒）；非野猫恒 0。 */
+  autoDeathTimer: number;
+  /** 野猫专用：投掷物已发射但未全部命中前的等待标记（>0 表示待投掷确认后死亡）。 */
+  pendingDeathAfterThrow: boolean;
   /** 最近一次普通攻击的表现类型；只在 shotTimer > 0 时参与样式。 */
   attackVisualMode: "none" | "melee" | "ranged";
   /** 部署朝向（决定使用哪张立绘与范围朝向；null = 无朝向，用正视图立绘） */
@@ -330,6 +455,24 @@ type Battle = {
   shuodedaoliSpawnCue: number;
   lanlaoSpawnCue: number;
   gateBreachCue: number;
+  catSpawnCue: number;
+  penguinSpawnCue: number;
+  /** 奶舞嘎JO扇释放音效 cue（投掷扇子的那一次攻击触发） */
+  naiwuFanCue: number;
+  /** 凑企鹅死亡音效 cue */
+  penguinDeathCue: number;
+  /** 凑企鹅技能【咕咕嘎嘎】释放音效 cue（投掷强化雪球时触发） */
+  penguinSkillCue: number;
+  /** 奶舞普通攻击音效 cue（每 10 次普通攻击触发一次） */
+  naiwuAttackCue: number;
+  /** 大肥鱼技能【我才没吃白饭】释放语音 cue */
+  dafeiyuSkillCue: number;
+  /** 圣盾破碎（buff 结束）音效 cue */
+  shieldBreakCue: number;
+  /** 牛牛技能【勇敢牛牛tm是个啥啊？】释放音效 cue（强化攻击 AOE 时触发） */
+  cowSkillCue: number;
+  /** 长期爽食技能【苦来兮苦的守望者】开启音效 cue */
+  soyoSkillCue: number;
   currentWave: number;
   spawnedInWave: number;
   spawnClock: number;
@@ -339,10 +482,19 @@ type Battle = {
   enemies: Enemy[];
   molotovs: MolotovProjectile[];
   burningTiles: BurningTile[];
+  iceTiles: IceTile[];
+  iceProjectiles: IceProjectile[];
+  snowballBooms: SnowballBoom[];
+  naiwuProjectiles: NaiwuProjectile[];
   candies: CandyProjectile[];
   heals: HealProjectile[];
   kimchiProjectiles: KimchiProjectile[];
   skillStrikes: SkillStrike[];
+  machaThrows: MachaThrow[];
+  /** 野猫复活冷却剩余秒数（>0 时待部署区的野猫卡显示灰蒙版，无法部署）。 */
+  catRespawnTimer: number;
+  /** 胜利结算延迟倒计时（秒）：>0 时表示已满足胜利条件、等待弹结算。 */
+  victoryDelayTimer: number;
   /** 死亡特效中的单位：立绘保留 0.3s，快速闪两道白光后消失 */
   dying: DyingEntity[];
 };
@@ -385,11 +537,22 @@ const nextGameSpeed = (current: GameSpeed) =>
 const TACTICAL_INSPECTION_PLAYBACK_RATE = 0.1;
 const ROUTE_PREVIEW_DURATION = 1.45;
 const KIMCHI_PROJECTILE_DURATION = 0.42;
-const BLOCK_TRIGGER_DISTANCE = 0.4;
+// 凑企鹅雪球飞行时间（秒）
+const ICE_PROJECTILE_DURATION = 0.5;
+// 雪球命中爆炸特效：3 帧逐帧播放（每帧 0.15s）
+const SNOWBALL_BOOM_FRAME_DURATION = 0.15;
+const SNOWBALL_BOOM_DURATION = SNOWBALL_BOOM_FRAME_DURATION * 3;
+// 寒冰地块减速：以 debuff 形式每帧刷新到该剩余时长（离开地块后很快消失）。
+const ICE_TILE_SLOW_REFRESH_DURATION = 0.25;
+// 野猫复活冷却（秒）：死亡后待部署区卡片进入灰蒙版，冷却结束可重新部署。
+const CAT_RESPAWN_DURATION = 10;
+// 胜利结算延迟（秒）：最后一个敌人死亡后停留片刻再弹 mission completed
+const VICTORY_DELAY = 1;
+const BLOCK_TRIGGER_DISTANCE = 0.5;
 const TERRAIN_KNOCKBACK_DISTANCE = 0.1;
 const ENEMY_BLOCK_OFFSET_STEP_PX = 2;
 const ENEMY_BLOCK_OFFSET_MAX_PX = 20;
-// 怪物受击碰撞体以中心向外 0.25 格计算；阻挡另按敌我中心距离 0.4 格触发。
+// 怪物受击碰撞体以中心向外 0.25 格计算；阻挡另按敌我中心距离 0.5 格触发。
 const ENEMY_HITBOX_RADIUS = 0.25;
 const GEOMETRY_EPSILON = 0.000001;
 const CANDY_ATTACK = { atk_type: "ranged", damage: 100 } as const;
@@ -411,16 +574,163 @@ const DAMAGE_NUMBER_DURATION = 1;
 const SKILL_NAME_LABEL_DURATION = 3;
 // 单位死亡特效时长：立绘闪烁两道白光后消失
 const UNIT_DEATH_FLASH_DURATION = 0.5;
+/**
+ * 执行大肥鱼【我才没吃白饭】的「开启技能」动作：消耗 1 层充能、进入 10 秒生效期（DEF+10）、
+ * 头顶浮现技能名；DP 增加是开启动作的结果，由调用方在开启后统一并入（手动/自动开启共用同一动作，
+ * 后续调整充能速度或开启效果只需改这一处，不会出现自动开启与手动开启逻辑分叉）。
+ */
+function castDafeiyuSkill(unit: Unit): Unit {
+  const skill = UNIT_DATA.dafeiyu.skill as { chargeInterval: number; duration: number };
+  return {
+    ...unit,
+    skillCharges: Math.max(0, unit.skillCharges - 1),
+    skillChargeTimer: skill.chargeInterval,
+    skillActiveTimer: skill.duration,
+    skillNameTimer: SKILL_NAME_LABEL_DURATION,
+  };
+}
 const applyEnemyDamage = (atk: number, def: number = ENEMY_DEF) =>
   Math.max(8, atk - (Number.isFinite(def) ? def : ENEMY_DEF));
+/** 对敌人结算伤害的结果：damage=实际应扣伤害；blocked=本次伤害是否被 buff（圣盾）抵挡。 */
+type EnemyHit = { damage: number; blocked: boolean };
+
+/**
+ * 对敌人结算伤害：所有对敌方 hp 的扣血入口统一走这里。
+ * 若带圣盾（shield，次数型）则抵挡本次伤害并消耗圣盾，返回 blocked=true（即 buff 结束事件：圣盾破碎），
+ * 调用方（updater 内 applyHit）据此触发盾碎音效等事件。
+ */
+function damageEnemy(enemy: Enemy, damage: number): EnemyHit {
+  const shield = enemy.statusEffects.find((effect) => effect.id === "shield");
+  if (shield && (shield.charges ?? 0) > 0) {
+    shield.charges = 0;
+    return { damage: 0, blocked: true };
+  }
+  return { damage, blocked: false };
+}
 // 我方防御力：敌方对我方造成伤害时同样按 ATK - DEF 结算（下限 8）；数值见 Friend Units data/
 const applyFriendlyDamage = (atk: number, def: number = FRIENDLY_DEF) =>
   Math.max(8, atk - def);
-// 单位有效防御：坚毅 buff 生效期间防御 +5（奶妈技能【坚毅祝福】）
-const unitEffectiveDef = (unit: { def: number; defBuffTimer: number }) =>
-  unit.def + (unit.defBuffTimer > 0 ? TENACITY_DEF_BONUS : 0);
+// 单位有效防御：坚毅 buff 生效期间防御 +5（奶妈技能【坚毅祝福】）；勇敢牛牛/大肥鱼技能开启期间防御 +10。
+const unitEffectiveDef = (
+  unit: { def: number; statusEffects: StatusEffect[]; kind?: UnitKind; skillActiveTimer?: number },
+) =>
+  unit.def +
+  statusEffectStrength(unit.statusEffects, "tenacity", TENACITY_DEF_BONUS) +
+  (unit.kind === "cow" && (unit.skillActiveTimer ?? 0) > 0 ? COW_SKILL.defBonus : 0) +
+  (unit.kind === "dafeiyu" && (unit.skillActiveTimer ?? 0) > 0 ? DAFEIYU_SKILL.defBonus : 0);
+
+// 查询某状态效果的强度：找到返回 strength，未找到返回默认值。
+function statusEffectStrength(
+  effects: readonly StatusEffect[],
+  id: StatusEffectId,
+  fallback = 0,
+): number {
+  const effect = effects.find((item) => item.id === id);
+  return effect ? (effect.strength ?? fallback) : fallback;
+}
+
+// 查询次数型效果的剩余次数。
+function statusEffectCharges(effects: readonly StatusEffect[], id: StatusEffectId): number {
+  return effects.find((item) => item.id === id)?.charges ?? 0;
+}
+
+// 消耗次数型效果 1 次，减到 0 移除；返回新数组。
+function consumeMachaCharge(effects: readonly StatusEffect[]): StatusEffect[] {
+  return effects
+    .map((effect) => {
+      if (effect.id !== "macha" || effect.charges === undefined) return effect;
+      return { ...effect, charges: Math.max(0, effect.charges - 1) };
+    })
+    .filter((effect) => effect.charges === undefined || effect.charges > 0);
+}
+
+// 状态效果计时递减：计时型到期移除；次数型（带 charges）不受时间影响、保留。
+function tickStatusEffects(effects: readonly StatusEffect[], dt: number): StatusEffect[] {
+  return effects
+    .map((effect) => ({
+      ...effect,
+      timer: effect.charges !== undefined ? effect.timer : Math.max(0, effect.timer - dt),
+    }))
+    .filter((effect) => effect.charges !== undefined || effect.timer > 0);
+}
+
+/**
+ * 施加/刷新状态效果（敌我双方通用）。
+ * 对减速（slow）：strength 越小减速越强，仅当新效果更强（或当前无该效果）时覆盖，
+ * 否则保留原强度并刷新持续时间；这样 20% 减速不会覆盖已有的 50% 减速。
+ * 对其他效果（如 tenacity）：直接覆盖/刷新，保持数值来源单一。
+ */
+function applyStatusEffect(target: { statusEffects: StatusEffect[] }, effect: StatusEffect) {
+  const existing = target.statusEffects.find((item) => item.id === effect.id);
+  if (!existing) {
+    target.statusEffects.push({ ...effect });
+    return;
+  }
+  // 次数型效果（如 macha）：直接刷新剩余次数与时长。
+  if (effect.charges !== undefined || existing.charges !== undefined) {
+    existing.charges = effect.charges;
+    existing.timer = effect.timer;
+    return;
+  }
+  const isStronger = effect.strength !== undefined && existing.strength !== undefined
+    ? effect.strength < existing.strength
+    : false;
+  if (existing.strength === undefined || isStronger) {
+    existing.strength = effect.strength;
+  }
+  existing.timer = effect.timer;
+}
 const AUDIO_SETTINGS_STORAGE_KEY = "border-protocol-audio-settings";
 const DISPLAY_SETTINGS_STORAGE_KEY = "abstract-tower-defence-display-resolution";
+
+// ---------- 存档系统 ----------
+const SAVE_SLOT_COUNT = 5;
+const SAVE_SLOT_KEY_PREFIX = "abstract-tower-defence-save-";
+const SAVE_DATA_VERSION = 1;
+
+/** 角色局外养成的字段名（与局内三级独立）。 */
+type RoleGrowthField = "EX_lv" | "skill_lv" | "Awakening_lv";
+
+/** 角色养成数值键：扁平命名「角色名_字段名」，如 soyo_EX_lv、soyo_Awakening_lv。 */
+type RoleGrowthKey = `${UnitKind}_${RoleGrowthField}`;
+
+/** 单个存档槽位的数据。关卡进度 + 角色养成数值共同构成一份存档。 */
+type SaveSlotData = {
+  version: number;
+  /** 存档时间戳（毫秒）。 */
+  savedAt: number;
+  /** 关卡进度：当前进行到的关卡 code。 */
+  levelCode: string;
+  /** 角色养成数值：key 为「角色名_字段名」（如 soyo_EX_lv、penguin_Awakening_lv），每角色各存 EX_lv / skill_lv / Awakening_lv。 */
+  rolesProgress: Partial<Record<RoleGrowthKey, number>>;
+};
+
+function saveSlotKey(slot: number) {
+  return `${SAVE_SLOT_KEY_PREFIX}${slot}`;
+}
+
+function readSaveSlot(slot: number): SaveSlotData | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.localStorage.getItem(saveSlotKey(slot));
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as SaveSlotData;
+    if (!parsed || typeof parsed !== "object" || typeof parsed.levelCode !== "string") return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeSaveSlot(slot: number, data: SaveSlotData) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(saveSlotKey(slot), JSON.stringify(data));
+}
+
+function readAllSaveSlots(): Array<SaveSlotData | null> {
+  return Array.from({ length: SAVE_SLOT_COUNT }, (_, slot) => readSaveSlot(slot));
+}
+
 const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   master: 30,
   bgm: 36,
@@ -453,6 +763,10 @@ function setAudioPlaybackRateSafely(audio: HTMLAudioElement, playbackRate: numbe
 const SHUODEDAOLI_VOLUME_SCALE = 0.6;
 // 叮咚鸡语音单独音量倍率：降为角色音量的 80%
 const DINGDONG_VOLUME_SCALE = 0.8;
+// 勇敢牛牛技能语音单独音量倍率：降为角色音量的 30%（先 50%，用户要求再调小）
+const COW_SKILL_VOLUME_SCALE = 0.3;
+// 一空输电棍过载循环音效单独音量倍率：调大为角色音量的 120%
+const KOREA_ARMY_SKILL_VOLUME_SCALE = 1.2;
 const DEFAULT_DISPLAY_RESOLUTION: DisplayResolution = "1920x1080";
 const DISPLAY_RESOLUTIONS: Array<{
   id: DisplayResolution;
@@ -737,6 +1051,16 @@ const BATTLE_ART_STYLE = {
   "--art-effect-sugar-pix": `url("${sugarPixArtUrl}")`,
   "--art-effect-mission-completed": `url("${missionCompletedArtUrl}")`,
   "--art-effect-upgrade-prompt": `url("${upgradePromptArtUrl}")`,
+  "--art-effect-snowball": `url("${snowballArtUrl}")`,
+  "--art-effect-snowball-boom-1": `url("${snowballBoom1ArtUrl}")`,
+  "--art-effect-snowball-boom-2": `url("${snowballBoom2ArtUrl}")`,
+  "--art-effect-snowball-boom-3": `url("${snowballBoom3ArtUrl}")`,
+  "--art-effect-naiwu-shrimp": `url("${spicyShrimpArtUrl}")`,
+  "--art-effect-naiwu-shanzi": `url("${shanziArtUrl}")`,
+  "--art-effect-dizzy": `url("${dizzyArtUrl}")`,
+  "--art-effect-hammer": `url("${hammerArtUrl}")`,
+  "--art-effect-ice-block": `url("${iceBlockEffectArtUrl}")`,
+  "--art-effect-macha-parfait": `url("${machaParfaitThrowArtUrl}")`,
   "--art-friend-anon": `url("${anonSugarLaughArtUrl}")`,
   "--art-ui-coin": `url("${coinArtUrl}")`,
   "--art-ui-wand": `url("${wandArtUrl}")`,
@@ -994,17 +1318,33 @@ function healRangeFor(direction: UnitDirection | null): ReadonlyArray<readonly [
   return ELF_HEAL_RANGE.map((offset) => transformRange(offset, direction));
 }
 
-type DirectionalGridAttackKind = Extract<UnitKind, "soyo" | "korea_army">;
+type DirectionalGridAttackKind = Extract<UnitKind, "soyo" | "korea_army" | "penguin" | "cow" | "naiwu" | "dafeiyu">;
 
 function isDirectionalGridAttackKind(kind: UnitKind): kind is DirectionalGridAttackKind {
-  return kind === "soyo" || kind === "korea_army";
+  return kind === "soyo" || kind === "korea_army" || kind === "penguin" || kind === "cow" || kind === "naiwu" || kind === "dafeiyu";
+}
+
+/** 近战表现单位（soyo/korea/牛牛/大肥鱼）：用撞击动画与近战立绘；企鹅/奶舞虽是网格范围但走远程弹道表现。 */
+function isMeleeVisualKind(kind: UnitKind): boolean {
+  return kind === "soyo" || kind === "korea_army" || kind === "cow" || kind === "dafeiyu";
 }
 
 function directionalGridAttackRangeFor(
   kind: DirectionalGridAttackKind,
   direction: UnitDirection | null,
 ): ReadonlyArray<readonly [number, number]> {
-  const baseRange = kind === "soyo" ? SOYO_ATTACK_RANGE : KOREA_ARMY_ATTACK_RANGE;
+  const baseRange =
+    kind === "soyo"
+      ? SOYO_ATTACK_RANGE
+      : kind === "korea_army"
+        ? KOREA_ARMY_ATTACK_RANGE
+        : kind === "cow"
+          ? COW_ATTACK_RANGE
+          : kind === "naiwu"
+            ? NAIWU_ATTACK_RANGE
+            : kind === "dafeiyu"
+              ? DAFEIYU_ATTACK_RANGE
+              : PENGUIN_ATTACK_RANGE;
   return baseRange.map((offset) => transformRange(offset, direction ?? "front"));
 }
 
@@ -1052,6 +1392,16 @@ function freshBattle(level: Level): Battle {
     shuodedaoliSpawnCue: 0,
     lanlaoSpawnCue: 0,
     gateBreachCue: 0,
+    catSpawnCue: 0,
+    penguinSpawnCue: 0,
+    naiwuFanCue: 0,
+    penguinDeathCue: 0,
+    penguinSkillCue: 0,
+    naiwuAttackCue: 0,
+    dafeiyuSkillCue: 0,
+    shieldBreakCue: 0,
+    cowSkillCue: 0,
+    soyoSkillCue: 0,
     currentWave: 0,
     spawnedInWave: 0,
     spawnClock: 0,
@@ -1061,10 +1411,17 @@ function freshBattle(level: Level): Battle {
     enemies: [],
     molotovs: [],
     burningTiles: [],
+    iceTiles: [],
+    iceProjectiles: [],
+    snowballBooms: [],
+    naiwuProjectiles: [],
     candies: [],
     heals: [],
     kimchiProjectiles: [],
     skillStrikes: [],
+    machaThrows: [],
+    catRespawnTimer: 0,
+    victoryDelayTimer: 0,
     dying: [],
   };
 }
@@ -1117,8 +1474,7 @@ function terrainCollisionProgress(
 }
 
 function enemyPath(level: Level, enemy: Enemy) {
-  const wave = level.waves[enemy.waveIndex] ?? level.waves[0];
-  return wave.routes.find((route) => route.id === enemy.routeId)?.path ?? wave.routes[0].path;
+  return level.routes.find((route) => route.id === enemy.routeId)?.path ?? level.routes[0].path;
 }
 
 /** 四视图方向由当前路径线段推导；逻辑 Y 向上对应背面，Y 向下对应正面。 */
@@ -1174,6 +1530,14 @@ function enemyDyingSprite(kind: EnemyKind, phase: number): ReactNode {
 
 /** 死亡特效：按友方种类渲染对应立绘节点（含朝向视图）。 */
 function friendlyDyingSprite(kind: UnitKind, direction: UnitDirection | null): ReactNode {
+  return friendlySpriteNode(kind, direction);
+}
+
+/**
+ * 友方单位立绘节点（单一来源）：战斗内渲染、预部署预览、死亡特效三处共用。
+ * 各单位的立绘定位样式由 friend-units.css 的 sprite class 统一维护，新增单位只需在此加一个分支。
+ */
+function friendlySpriteNode(kind: UnitKind, direction: UnitDirection | null): ReactNode {
   if (kind === "tower") {
     return (
       <>
@@ -1184,6 +1548,26 @@ function friendlyDyingSprite(kind: UnitKind, direction: UnitDirection | null): R
   }
   if (kind === "elf") {
     return <i className="elf-sprite" style={directionalTachieStyle(kind, direction)} />;
+  }
+  if (kind === "penguin") {
+    return <i className="penguin-sprite" style={directionalTachieStyle(kind, direction)} />;
+  }
+  if (kind === "cat") {
+    return <i className="cat-sprite" style={directionalTachieStyle(kind, direction)} />;
+  }
+  if (kind === "naiwu") {
+    return <i className="naiwu-sprite" style={directionalTachieStyle(kind, direction)} />;
+  }
+  if (kind === "dafeiyu") {
+    return <i className="friendly-melee-sprite dafeiyu-sprite" style={directionalTachieStyle(kind, direction)} />;
+  }
+  if (kind === "cow") {
+    return (
+      <>
+        <i className="friendly-melee-sprite cow-sprite" style={directionalTachieStyle(kind, direction)} />
+        <i className="cow-sound-wave" />
+      </>
+    );
   }
   return (
     <i
@@ -1197,8 +1581,7 @@ function canDeployDuring(phase: Phase) {
   return phase === "playing" || phase === "paused";
 }
 
-function isUnitTerrainValid(kind: UnitKind, isHigh: boolean) {
-  const terrain = isHigh ? "high" : "low";
+function isUnitTerrainValid(kind: UnitKind, terrain: "high" | "low" | "sea") {
   return UNIT_DATA[kind].character_dep_area.some((area) => area === terrain);
 }
 
@@ -1206,7 +1589,12 @@ function deploymentTerrainPrompt(kind: UnitKind) {
   const areas = UNIT_DATA[kind].character_dep_area;
   const supportsHigh = areas.some((area) => area === "high");
   const supportsLow = areas.some((area) => area === "low");
-  return supportsHigh && supportsLow ? "高台或低地" : supportsHigh ? "高台" : "低地";
+  const supportsSea = areas.some((area) => area === "sea");
+  if (supportsHigh && supportsLow && supportsSea) return "高台、低地或海面";
+  if (supportsHigh && supportsLow) return "高台或低地";
+  if (supportsHigh) return "高台";
+  if (supportsSea) return "海面";
+  return "低地";
 }
 
 function canAttackTypeTargetArea(
@@ -1272,27 +1660,24 @@ function isValidPlacement(
   if (!canDeployDuring(battle.phase)) return false;
   if (battle.dp < UNIT_DATA[kind].cost) return false;
   if (battle.units.length >= maxDeployments) return false;
+  // 每个角色同屏最多部署 1 个（参考野猫：不允许重复部署同一种角色）
+  if (battle.units.some((unit) => unit.kind === kind)) return false;
   if (x < 0 || x >= level.cols || y < 0 || y >= level.rows) return false;
   if (battle.units.some((unit) => unit.x === x && unit.y === y)) return false;
   // 死亡动画中的单位仍暂时占用格子：动画期间不可部署重叠（单位已判定死亡，不参与战斗）
   if (battle.dying.some((d) => d.x === x && d.y === y)) return false;
 
-  if (level.sea.has(keyOf(x, y))) return false;
-  const isHigh = level.high.has(keyOf(x, y));
-  const isGate = level.waves.some((wave) => wave.routes.some((route) => {
-    const start = route.path[0];
-    const end = route.path[route.path.length - 1];
-    return (x === start[0] && y === start[1]) || (x === end[0] && y === end[1]);
-  }));
+  const key = keyOf(x, y);
+  const isGate = level.red.has(key) || level.blue.has(key);
+  // 地块分类：海面 > 高台 > 低地；可部署地块由各单位 character_dep_area 决定。
+  const terrain = level.sea.has(key) ? "sea" : level.high.has(key) ? "high" : "low";
 
-  return !isGate && isUnitTerrainValid(kind, isHigh);
+  return !isGate && isUnitTerrainValid(kind, terrain);
 }
 
 function MiniMap({ level }: { level: Level }) {
   const pathSet = useMemo(
-    () => new Set(level.waves.flatMap((wave) =>
-      wave.routes.flatMap((route) => route.path.map(([x, y]) => keyOf(x, y))),
-    )),
+    () => new Set(level.routes.flatMap((route) => route.path.map(([x, y]) => keyOf(x, y)))),
     [level],
   );
 
@@ -1341,11 +1726,16 @@ const HUB_SECTIONS: ReadonlyArray<{
 function HubScreen({
   onEnterBattle,
   onBack,
+  currentLevelCode,
+  onLoad,
 }: {
   onEnterBattle: () => void;
   onBack: () => void;
+  currentLevelCode: string;
+  onLoad: (levelCode: string) => void;
 }) {
   const [view, setView] = useState<"shop" | "characters" | null>(null);
+  const [saveOpen, setSaveOpen] = useState(false);
 
   if (view) {
     const section = HUB_SECTIONS.find((s) => s.id === view)!;
@@ -1421,7 +1811,9 @@ function HubScreen({
           <p>OPERATION HUB</p>
           <h1>行动中心</h1>
         </div>
-        <span className="chapter-label">CHAPTER 01 · 灰港</span>
+        <button className="hub-save-button" onClick={() => setSaveOpen(true)}>
+          存档
+        </button>
       </header>
       <section className="hub-section-list" aria-label="行动板块">
         {HUB_SECTIONS.map((section, index) => (
@@ -1439,16 +1831,185 @@ function HubScreen({
           </button>
         ))}
       </section>
+      {saveOpen && (
+        <SaveScreen
+          mode="save"
+          currentLevelCode={currentLevelCode}
+          onClose={() => setSaveOpen(false)}
+          onLoad={onLoad}
+        />
+      )}
     </main>
+  );
+}
+
+type SaveMode = "save" | "load";
+
+function formatSaveTime(timestamp: number) {
+  const date = new Date(timestamp);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/**
+ * 存档二级页面：5 行槽位，保存/读取双模式。
+ * save 模式（行动中心进入）：点击空槽保存当前进度，点击有存档槽位弹确认覆盖；
+ * load 模式（首页继续游戏进入）：点击有存档槽位弹确认读取。
+ * 由调用方在自身 screen 之上渲染，遮罩层对下方内容施加高斯模糊。
+ */
+function SaveScreen({
+  mode,
+  currentLevelCode,
+  onClose,
+  onLoad,
+}: {
+  mode: SaveMode;
+  currentLevelCode: string;
+  onClose: () => void;
+  onLoad: (levelCode: string) => void;
+}) {
+  const [slots, setSlots] = useState<Array<SaveSlotData | null>>(() => readAllSaveSlots());
+  const [confirming, setConfirming] = useState<{ slot: number; action: "save" | "load" } | null>(null);
+
+  const close = useCallback(() => {
+    setConfirming(null);
+    onClose();
+  }, [onClose]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (confirming) setConfirming(null);
+        else close();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [close, confirming]);
+
+  const commitSave = useCallback(
+    (slot: number) => {
+      writeSaveSlot(slot, {
+        version: SAVE_DATA_VERSION,
+        savedAt: Date.now(),
+        levelCode: currentLevelCode,
+        rolesProgress: {},
+      });
+      setSlots(readAllSaveSlots());
+      setConfirming(null);
+    },
+    [currentLevelCode],
+  );
+
+  const commitLoad = (slot: number) => {
+    const data = readSaveSlot(slot);
+    setConfirming(null);
+    if (data) onLoad(data.levelCode);
+  };
+
+  const handleSlotClick = (slot: number) => {
+    const existing = slots[slot];
+    if (mode === "save") {
+      if (existing) {
+        setConfirming({ slot, action: "save" });
+      } else {
+        commitSave(slot);
+      }
+    } else {
+      if (existing) {
+        setConfirming({ slot, action: "load" });
+      }
+    }
+  };
+
+  return (
+    <section className="save-overlay" role="dialog" aria-modal="true" aria-label={mode === "save" ? "保存进度" : "读取存档"}>
+      <button className="save-backdrop" onClick={close} aria-label="关闭存档页面" />
+      <div className="save-panel">
+        <header className="save-header">
+          <div>
+            <p>SAVE DATA</p>
+            <h1>{mode === "save" ? "保存进度" : "读取存档"}</h1>
+          </div>
+          <span className="chapter-label">5 SLOTS</span>
+        </header>
+        <p className="save-hint">
+          {mode === "save"
+            ? "选择一个存档位保存当前关卡进度；已占用槽位需确认后覆盖。"
+            : "选择一个存档位读取并继续游戏；读取会覆盖当前进度。"}
+        </p>
+        <div className="save-slot-list" aria-label="存档槽位">
+          {slots.map((data, slot) => (
+            <button
+              key={slot}
+              className={`save-slot ${data ? "save-slot-filled" : "save-slot-empty"} ${
+                mode === "load" && !data ? "save-slot-disabled" : ""
+              }`}
+              onClick={() => handleSlotClick(slot)}
+              disabled={mode === "load" && !data}
+              aria-label={`存档位 ${slot + 1}${data ? `，关卡 ${data.levelCode}` : "，空"}`}
+            >
+              <span className="save-slot-index">{String(slot + 1).padStart(2, "0")}</span>
+              <span className="save-slot-copy">
+                {data ? (
+                  <>
+                    <strong>{data.levelCode}</strong>
+                    <small>{formatSaveTime(data.savedAt)}</small>
+                  </>
+                ) : (
+                  <>
+                    <strong>空存档位</strong>
+                    <small>EMPTY SLOT</small>
+                  </>
+                )}
+              </span>
+              <span className="save-slot-action" aria-hidden="true">
+                {mode === "save" ? (data ? "覆盖" : "保存") : "读取"} →
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {confirming && (
+          <div className="save-confirm" role="alertdialog" aria-label="确认操作">
+            <p>
+              {confirming.action === "save"
+                ? `确认覆盖存档位 ${confirming.slot + 1}？原存档将被替换。`
+                : `确认读取存档位 ${confirming.slot + 1}？当前未保存的进度将丢失。`}
+            </p>
+            <div className="save-confirm-actions">
+              <button
+                className="save-confirm-cancel"
+                onClick={() => setConfirming(null)}
+              >
+                取消
+              </button>
+              <button
+                className="save-confirm-ok"
+                onClick={() =>
+                  confirming.action === "save"
+                    ? commitSave(confirming.slot)
+                    : commitLoad(confirming.slot)
+                }
+              >
+                {confirming.action === "save" ? "覆盖保存" : "读取继续"}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
 function MainMenu({
   onNewGame,
+  onContinue,
   onSettings,
   onArchive,
 }: {
   onNewGame: () => void;
+  onContinue: () => void;
   onSettings: () => void;
   onArchive: () => void;
 }) {
@@ -1478,8 +2039,16 @@ function MainMenu({
           </span>
           <span className="button-arrow" aria-hidden="true">→</span>
         </button>
-        <button className="new-game-button" onClick={onArchive}>
+        <button className="new-game-button" onClick={onContinue}>
           <span className="button-index">02</span>
+          <span className="button-copy">
+            <strong>继续游戏</strong>
+            <small>CONTINUE</small>
+          </span>
+          <span className="button-arrow" aria-hidden="true">→</span>
+        </button>
+        <button className="new-game-button" onClick={onArchive}>
+          <span className="button-index">03</span>
           <span className="button-copy">
             <strong>资料库</strong>
             <small>ARCHIVE</small>
@@ -1487,7 +2056,7 @@ function MainMenu({
           <span className="button-arrow" aria-hidden="true">→</span>
         </button>
         <button className="new-game-button" onClick={onSettings}>
-          <span className="button-index">03</span>
+          <span className="button-index">04</span>
           <span className="button-copy">
             <strong>设置</strong>
             <small>SETTINGS</small>
@@ -1634,7 +2203,7 @@ function ArchiveScreen({ onBack }: { onBack: () => void }) {
                 {selectedFriendly.stats.map((stats, index) => (
                   <span key={index}>
                     <i>Lv.{index + 1}</i>
-                    <b>HP {stats.maxHp} / ATK {stats.damage} / 阻挡 {stats.block}</b>
+                    <b>HP {stats.maxHp} / ATK {stats.damage} / 攻速 {(1 / stats.interval).toFixed(2)}/s / 阻挡 {stats.block}</b>
                   </span>
                 ))}
               </div>
@@ -2127,14 +2696,19 @@ const battleEffectKey = (kind: string, ...parts: Array<string | number>) =>
 
 function activeBattleEffectKeys(battle: Battle) {
   return [
-    ...battle.burningTiles.map((fire) => battleEffectKey("burning", fire.x, fire.y)),
+    ...battle.burningTiles.map((fire) => battleEffectKey("burning", fire.id)),
+    ...battle.iceTiles.map((tile) => battleEffectKey("ice-tile", tile.id)),
     ...battle.molotovs.map((projectile) => battleEffectKey("molotov", projectile.id)),
     ...battle.candies.map((candy) => battleEffectKey("candy", candy.id)),
     ...battle.heals.map((heal) => battleEffectKey("heal", heal.id)),
+    ...battle.machaThrows.map((proj) => battleEffectKey("macha", proj.id)),
     ...battle.kimchiProjectiles.map((projectile) => battleEffectKey("kimchi", projectile.id)),
+    ...battle.iceProjectiles.map((projectile) => battleEffectKey("ice-projectile", projectile.id)),
+    ...battle.snowballBooms.map((boom) => battleEffectKey("snowball-boom", boom.id)),
+    ...battle.naiwuProjectiles.map((projectile) => battleEffectKey("naiwu-projectile", projectile.id)),
     ...battle.skillStrikes.map((strike) => battleEffectKey("skill-strike", strike.id)),
     ...battle.units
-      .filter((unit) => unit.shotTimer > 0 && !isDirectionalGridAttackKind(unit.kind))
+      .filter((unit) => unit.shotTimer > 0 && !isMeleeVisualKind(unit.kind) && unit.kind !== "penguin" && unit.kind !== "naiwu")
       .map((unit) => battleEffectKey("shot", unit.id)),
     ...battle.enemies
       .filter((enemy) => enemy.kind === "dingdong" && enemy.skillTimer > 0)
@@ -2239,7 +2813,7 @@ function BattleEffectLayer({
       aria-hidden="true"
     >
       {battle.burningTiles.map((fire) => {
-        const effectKey = battleEffectKey("burning", fire.x, fire.y);
+        const effectKey = battleEffectKey("burning", fire.id);
         return effectVisible(effectKey) ? (
           <span
             key={effectKey}
@@ -2247,10 +2821,92 @@ function BattleEffectLayer({
             style={{
               left: `${worldLeftPercent(fire.x, cols)}%`,
               top: `${worldTopPercent(fire.y, rows)}%`,
-              zIndex: battleEffectLayer(fire.y, rows, position),
+              // 地面持续特效：固定在地块层之上、所有实体立绘之下（不遮挡角色）
+              zIndex: BATTLE_LAYERS.entityBase - 1,
             }}
           />
         ) : null;
+      })}
+      {battle.iceTiles.map((tile) => {
+        const effectKey = battleEffectKey("ice-tile", tile.id);
+        if (!effectVisible(effectKey)) return null;
+        return tile.cells.map(([cx, cy], index) => (
+          <span
+            key={`${effectKey}-${index}`}
+            className="ice-tile-effect"
+            style={{
+              left: `${worldLeftPercent(cx, cols)}%`,
+              top: `${worldTopPercent(cy, rows)}%`,
+              // 地面持续特效：固定在地块层之上、所有实体立绘之下（不遮挡角色）
+              zIndex: BATTLE_LAYERS.entityBase - 1,
+            }}
+          />
+        ));
+      })}
+      {battle.iceProjectiles.map((projectile) => {
+        const effectKey = battleEffectKey("ice-projectile", projectile.id);
+        if (!effectVisible(effectKey)) return null;
+        const progress = 1 - projectile.remaining / projectile.duration;
+        const x = projectile.fromX + (projectile.toX - projectile.fromX) * progress;
+        const y = projectile.fromY + (projectile.toY - projectile.fromY) * progress;
+        const visualY = y + Math.sin(Math.PI * progress) * 0.34;
+        return (
+          <span
+            key={effectKey}
+            className="ice-projectile"
+            data-progress={progress.toFixed(3)}
+            style={{
+              left: `${worldLeftPercent(x, cols)}%`,
+              top: `${worldTopPercent(visualY, rows)}%`,
+              zIndex: battleEffectLayer(visualY, rows, position),
+              transform: `translate(-50%, -50%) rotate(${progress * 180}deg)`,
+            }}
+          />
+        );
+      })}
+      {battle.snowballBooms.map((boom) => {
+        const effectKey = battleEffectKey("snowball-boom", boom.id);
+        if (!effectVisible(effectKey)) return null;
+        // 3 帧逐张播放：剩余时间越长帧序号越小（0→boom1，1→boom2，2→boom3）
+        const elapsed = SNOWBALL_BOOM_DURATION - boom.remaining;
+        const frameIndex = Math.min(
+          2,
+          Math.floor(elapsed / SNOWBALL_BOOM_FRAME_DURATION),
+        );
+        return (
+          <span
+            key={effectKey}
+            className="snowball-boom"
+            data-boom-frame={frameIndex + 1}
+            style={{
+              left: `${worldLeftPercent(boom.x, cols)}%`,
+              top: `${worldTopPercent(boom.y, rows)}%`,
+              zIndex: battleEffectLayer(boom.y, rows, position),
+            }}
+          />
+        );
+      })}
+      {battle.naiwuProjectiles.map((projectile) => {
+        const effectKey = battleEffectKey("naiwu-projectile", projectile.id);
+        if (!effectVisible(effectKey)) return null;
+        const progress = 1 - projectile.remaining / projectile.duration;
+        const x = projectile.fromX + (projectile.toX - projectile.fromX) * progress;
+        const y = projectile.fromY + (projectile.toY - projectile.fromY) * progress;
+        const visualY = y + Math.sin(Math.PI * progress) * 0.34;
+        return (
+          <span
+            key={effectKey}
+            className="naiwu-projectile"
+            data-empowered={projectile.empowered || undefined}
+            data-progress={progress.toFixed(3)}
+            style={{
+              left: `${worldLeftPercent(x, cols)}%`,
+              top: `${worldTopPercent(visualY, rows)}%`,
+              zIndex: battleEffectLayer(visualY, rows, position),
+              transform: `translate(-50%, -50%) rotate(${progress * 360}deg)`,
+            }}
+          />
+        );
       })}
       {battle.molotovs.map((projectile) => {
         const effectKey = battleEffectKey("molotov", projectile.id);
@@ -2306,6 +2962,27 @@ function BattleEffectLayer({
           />
         );
       })}
+      {battle.machaThrows.map((proj) => {
+        const effectKey = battleEffectKey("macha", proj.id);
+        if (!effectVisible(effectKey)) return null;
+        const progress = 1 - proj.remaining / proj.duration;
+        const x = proj.fromX + (proj.toX - proj.fromX) * progress;
+        const y = proj.fromY + (proj.toY - proj.fromY) * progress;
+        const visualY = y + Math.sin(Math.PI * progress) * 0.22;
+        return (
+          <span
+            key={effectKey}
+            className="macha-throw"
+            data-progress={progress.toFixed(3)}
+            style={{
+              left: `${worldLeftPercent(x, cols)}%`,
+              top: `${worldTopPercent(visualY, rows)}%`,
+              zIndex: battleEffectLayer(visualY, rows, position),
+              transform: `translate(-50%, -50%) rotate(${progress * 180}deg)`,
+            }}
+          />
+        );
+      })}
       {battle.kimchiProjectiles.map((projectile) => {
         const effectKey = battleEffectKey("kimchi", projectile.id);
         if (!effectVisible(effectKey)) return null;
@@ -2349,7 +3026,7 @@ function BattleEffectLayer({
         ) : null;
       })}
       {battle.units
-        .filter((unit) => unit.shotTimer > 0 && !isDirectionalGridAttackKind(unit.kind))
+        .filter((unit) => unit.shotTimer > 0 && !isMeleeVisualKind(unit.kind) && unit.kind !== "penguin" && unit.kind !== "naiwu")
         .map((unit) => {
           const effectKey = battleEffectKey("shot", unit.id);
           if (!effectVisible(effectKey)) return null;
@@ -2474,14 +3151,14 @@ function GameMap({
   onBlueGateClick: () => void;
 }) {
   const pathSet = useMemo(
-    () => new Set(level.waves.flatMap((wave) =>
-      wave.routes.flatMap((route) => route.path.map(([x, y]) => keyOf(x, y))),
-    )),
+    () => new Set(level.routes.flatMap((route) => route.path.map(([x, y]) => keyOf(x, y)))),
     [level],
   );
-  const previewPaths = (level.waves[battle.currentWave] ?? level.waves[0]).routes.map(
-    (route) => route.path,
-  );
+  const previewPaths = useMemo(() => {
+    const wave = level.waves[battle.currentWave] ?? level.waves[0];
+    const routeIds = new Set(wave.spawns.map((spawn) => spawn.route));
+    return level.routes.filter((route) => routeIds.has(route.id)).map((route) => route.path);
+  }, [level, battle.currentWave]);
   const focusedUnit = battle.units.find((unit) => unit.id === selectedUnit);
   const towerRangeAnchor =
     pendingDeployment?.kind === "tower"
@@ -2514,6 +3191,15 @@ function GameMap({
               direction: focusedUnit.direction,
               mode: "selected" as const,
             }
+          : null;
+  // 野猫抹茶巴菲作用范围（3×3 九宫格）：预部署时跟随落点，已部署时跟随当前选中的野猫。
+  const catRangeAnchor =
+    pendingDeployment?.kind === "cat"
+      ? { x: pendingDeployment.x, y: pendingDeployment.y, mode: "pending" as const }
+      : dragCell && selectedKind === "cat"
+        ? { x: dragCell.x, y: dragCell.y, mode: "drag" as const }
+        : focusedUnit?.kind === "cat"
+          ? { x: focusedUnit.x, y: focusedUnit.y, mode: "selected" as const }
           : null;
   const directionalGridRangeAnchor =
     pendingDeployment && isDirectionalGridAttackKind(pendingDeployment.kind)
@@ -2865,6 +3551,25 @@ function GameMap({
             );
           })}
 
+        {catRangeAnchor &&
+          CAT_MACHA_RANGE.map(([xOffset, yOffset], index) => {
+            const x = catRangeAnchor.x + xOffset;
+            const y = catRangeAnchor.y + yOffset;
+            if (x < 0 || x >= level.cols || y < 0 || y >= level.rows) return null;
+            return (
+              <span
+                key={`cat-macha-shape-${index}`}
+                className={`skill-range-preview-cell skill-range-preview-${catRangeAnchor.mode} cat-macha-shape-cell cat-macha-shape-${catRangeAnchor.mode}`}
+                data-range-mode={catRangeAnchor.mode}
+                style={{
+                  left: `${worldLeftPercent(x, level.cols)}%`,
+                  top: `${worldTopPercent(y, level.rows)}%`,
+                }}
+                aria-hidden="true"
+              />
+            );
+          })}
+
         {pendingDeployment && (
           <>
             <div
@@ -2876,10 +3581,9 @@ function GameMap({
               }}
               aria-hidden="true"
             >
-              <i
-                className="pending-tachie"
-                style={directionalTachieStyle(pendingDeployment.kind, pendingDeployment.direction)}
-              />
+              <span className={`unit unit-${pendingDeployment.kind}`}>
+                {friendlySpriteNode(pendingDeployment.kind, pendingDeployment.direction)}
+              </span>
             </div>
           </>
         )}
@@ -2918,6 +3622,12 @@ function GameMap({
                   zIndex: entityLayer,
                 }}
               >
+                {statusEffectStrength(enemy.statusEffects, "stun", 0) > 0 && (
+                  <i className="stun-star" />
+                )}
+                {statusEffectCharges(enemy.statusEffects, "shield") > 0 && (
+                  <i className="enemy-shield" />
+                )}
                 {enemy.kind === "cowcome" ? (
                   <i className="cowcome-sprite" />
                 ) : enemy.kind === "dingdong" ? (
@@ -2972,30 +3682,15 @@ function GameMap({
                 }}
               >
                 <span
-                  className={`unit unit-${unit.kind} unit-level-${unit.level} ${isDirectionalGridAttackKind(unit.kind) ? "unit-melee" : ""} ${unit.skillActiveTimer > 0 ? "unit-skill-active" : ""} ${unit.shotTimer > 0 ? `unit-firing unit-${unit.attackVisualMode}-firing` : ""} ${
+                  className={`unit unit-${unit.kind} unit-level-${unit.level} ${isMeleeVisualKind(unit.kind) ? "unit-melee" : ""} ${unit.skillActiveTimer > 0 ? "unit-skill-active" : ""} ${unit.shotTimer > 0 ? `unit-firing unit-${unit.attackVisualMode}-firing` : ""} ${
                     unit.hitTimer > 0 ? "unit-hit" : ""
                   } ${unit.healTimer > 0 ? "unit-heal" : ""}`}
                   data-facing={unit.direction ?? "front"}
                 >
-                  {unit.kind === "tower" ? (
-                    <>
-                      <i
-                        className="magnetic-storm-coil"
-                        style={directionalTachieStyle(unit.kind, unit.direction)}
-                      />
-                      <i className="coil-charge" />
-                    </>
-                  ) : unit.kind === "elf" ? (
-                    <i
-                      className="elf-sprite"
-                      style={directionalTachieStyle(unit.kind, unit.direction)}
-                    />
-                  ) : isDirectionalGridAttackKind(unit.kind) ? (
-                    <i
-                      className={`friendly-melee-sprite ${unit.kind === "soyo" ? "soyo-sprite" : "korea-army-sprite"}`}
-                      style={directionalTachieStyle(unit.kind, unit.direction)}
-                    />
-                  ) : null}
+                  {friendlySpriteNode(unit.kind, unit.direction)}
+                  {unit.kind === "cow" && unit.cowHammerTimer > 0 && (
+                    <i className="cow-hammer" data-dir={unit.direction ?? "front"} />
+                  )}
                 </span>
               </span>
             );
@@ -3052,6 +3747,7 @@ function GameMap({
             const upgradeCost = unitStats(unit.kind, unit.level).upgradeCost;
             const canUpgrade = upgradeCost !== null && battle.money >= upgradeCost;
             const attackChargeSkill = unitSkill?.chargeMode === "attack" ? unitSkill : null;
+            const empowerChargeSkill = unitSkill?.chargeMode === "empower" ? unitSkill : null;
             const timeChargeSkill = unitSkill?.chargeMode === "time" ? unitSkill : null;
             // 技能条（血条式）：tier1 橙色（第 1 次充能）、tier2 绿色（第 2 次充能）覆盖在橙色上
             const segmentsPerCharge = 10;
@@ -3067,7 +3763,8 @@ function GameMap({
             let tier2Filled = 0;
             // 绿层（第 2 次）与紫层（第 3 次）只对储存上限达标的单位出现
             const hasTier2 = (timeChargeSkill?.maxCharges ?? 1) >= 2;
-            if (unit.skillActiveTimer > 0) {
+            // empower 单位即使 skillActiveTimer > 0（如牛牛释放后的 DEF buff 计时）也优先显示攻击充能进度
+            if (unit.skillActiveTimer > 0 && !empowerChargeSkill) {
               // 开启中：消耗最新充好的一层（绿优先，10 格自然回落到 0）；剩余次数保持橙色满格
               if (unit.skillCharges >= 1 && hasTier2) {
                 tier1Filled = segmentsPerCharge;
@@ -3090,6 +3787,12 @@ function GameMap({
             } else if (attackChargeSkill) {
               tier1Filled = unit.skillAttackProgress *
                 (attackChargeSkill.hudSegments / attackChargeSkill.attacksPerCharge);
+            } else if (empowerChargeSkill) {
+              tier1Filled = unit.skillAttackProgress *
+                (empowerChargeSkill.hudSegments / empowerChargeSkill.attacksPerCharge);
+            } else if (unit.kind === "cat") {
+              // 野猫：登场倒计时，每秒 +1/3 技能条，满格后自动释放。
+              tier1Filled = (1 - unit.autoDeathTimer / CAT_MACHA_SKILL.chargeDuration) * segmentsPerCharge;
             }
             return (
               <span
@@ -3241,6 +3944,7 @@ export function Game() {
   const battleScreenRef = useRef<HTMLElement | null>(null);
   const [pendingDeployment, setPendingDeployment] = useState<PendingDeployment | null>(null);
   const [settingsReturnTo, setSettingsReturnTo] = useState<"menu" | "battle">("menu");
+  const [saveLoadOpen, setSaveLoadOpen] = useState(false);
   const [briefOpen, setBriefOpen] = useState(true);
   const [draggingKind, setDraggingKind] = useState<UnitKind | null>(null);
   const [dragCell, setDragCell] = useState<DragCell | null>(null);
@@ -3264,6 +3968,16 @@ export function Game() {
   const dingdongSpawnAudioRef = useRef<HTMLAudioElement | null>(null);
   const shuodedaoliSpawnAudioRef = useRef<HTMLAudioElement | null>(null);
   const lanlaoSpawnAudioRef = useRef<HTMLAudioElement | null>(null);
+  const catSpawnAudioRef = useRef<HTMLAudioElement | null>(null);
+  const penguinSpawnAudioRef = useRef<HTMLAudioElement | null>(null);
+  const naiwuFanAudioRef = useRef<HTMLAudioElement | null>(null);
+  const penguinDeathAudioRef = useRef<HTMLAudioElement | null>(null);
+  const penguinSkillAudioRef = useRef<HTMLAudioElement | null>(null);
+  const naiwuAttackAudioRef = useRef<HTMLAudioElement | null>(null);
+  const dafeiyuSkillAudioRef = useRef<HTMLAudioElement | null>(null);
+  const shieldBreakAudioRef = useRef<HTMLAudioElement | null>(null);
+  const cowSkillAudioRef = useRef<HTMLAudioElement | null>(null);
+  const soyoSkillAudioRef = useRef<HTMLAudioElement | null>(null);
   const battleBgmAudioRef = useRef<HTMLAudioElement | null>(null);
   const victoryAudioRef = useRef<HTMLAudioElement | null>(null);
   const defeatAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -3278,6 +3992,16 @@ export function Game() {
   const dingdongSpawnAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
   const shuodedaoliSpawnAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
   const lanlaoSpawnAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
+  const catSpawnAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
+  const penguinSpawnAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
+  const naiwuFanAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
+  const penguinDeathAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
+  const penguinSkillAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
+  const naiwuAttackAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
+  const dafeiyuSkillAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
+  const shieldBreakAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
+  const cowSkillAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
+  const soyoSkillAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
   const gateBreachAudioCueStateRef = useRef<BattleAudioCueState>({ lastCue: 0, pausedByBattle: false });
   const battleRef = useRef(battle);
   const levelRef = useRef(level);
@@ -3289,6 +4013,9 @@ export function Game() {
   const latestDragPointerRef = useRef<{ clientX: number; clientY: number } | null>(null);
   const lastDragCellKeyRef = useRef<string | null>(null);
   const suppressCardClickRef = useRef(false);
+  // 底部待部署区：横向按住拖动的滚动容器与指针状态
+  const dockScrollRef = useRef<HTMLElement | null>(null);
+  const dockDragRef = useRef<{ pointerId: number; startX: number; startScrollLeft: number } | null>(null);
 
   const stopBattleAudio = useCallback(() => {
     [
@@ -3301,6 +4028,8 @@ export function Game() {
       dingdongSpawnAudioRef.current,
       shuodedaoliSpawnAudioRef.current,
       lanlaoSpawnAudioRef.current,
+      catSpawnAudioRef.current,
+      penguinSpawnAudioRef.current,
       battleBgmAudioRef.current,
       victoryAudioRef.current,
       defeatAudioRef.current,
@@ -3345,6 +4074,16 @@ export function Game() {
     const dingdongSpawnAudio = new Audio(dingdongSpawnAudioUrl);
     const shuodedaoliSpawnAudio = new Audio(shuodedaoliSpawnAudioUrl);
     const lanlaoSpawnAudio = new Audio(lanlaoSpawnAudioUrl);
+    const catSpawnAudio = new Audio(catSpawnAudioUrl);
+    const penguinSpawnAudio = new Audio(penguinSpawnAudioUrl);
+    const naiwuFanAudio = new Audio(naiwuFanAudioUrl);
+    const penguinDeathAudio = new Audio(penguinDeathAudioUrl);
+    const penguinSkillAudio = new Audio(penguinSkillAudioUrl);
+    const naiwuAttackAudio = new Audio(naiwuAttackAudioUrl);
+    const dafeiyuSkillAudio = new Audio(dafeiyuSkillAudioUrl);
+    const shieldBreakAudio = new Audio(shieldBreakAudioUrl);
+    const cowSkillAudio = new Audio(cowSkillAudioUrl);
+    const soyoSkillAudio = new Audio(soyoSkillAudioUrl);
     const battleBgmAudio = new Audio(BGM_TRACKS[DEFAULT_AUDIO_SETTINGS.bgmTrack] ?? "");
     const victoryAudio = new Audio(victoryJingleAudioUrl);
     const defeatAudio = new Audio(defeatAudioUrl);
@@ -3359,6 +4098,16 @@ export function Game() {
     dingdongSpawnAudio.preload = "auto";
     shuodedaoliSpawnAudio.preload = "auto";
     lanlaoSpawnAudio.preload = "auto";
+    catSpawnAudio.preload = "auto";
+    penguinSpawnAudio.preload = "auto";
+    naiwuFanAudio.preload = "auto";
+    penguinDeathAudio.preload = "auto";
+    penguinSkillAudio.preload = "auto";
+    naiwuAttackAudio.preload = "auto";
+    dafeiyuSkillAudio.preload = "auto";
+    shieldBreakAudio.preload = "auto";
+    cowSkillAudio.preload = "auto";
+    soyoSkillAudio.preload = "auto";
     battleBgmAudio.preload = "auto";
     victoryAudio.preload = "auto";
     defeatAudio.preload = "auto";
@@ -3378,9 +4127,23 @@ export function Game() {
       cowComeSpawnAudio,
       cowComeDeathAudio,
       lanlaoSpawnAudio,
+      catSpawnAudio,
+      penguinSpawnAudio,
+      naiwuFanAudio,
+      penguinDeathAudio,
+      penguinSkillAudio,
+      naiwuAttackAudio,
+      dafeiyuSkillAudio,
+      shieldBreakAudio,
+      soyoSkillAudio,
     ].forEach((audio) => {
       audio.volume = mixedAudioVolume(DEFAULT_AUDIO_SETTINGS.character, DEFAULT_AUDIO_SETTINGS.master);
     });
+    cowSkillAudio.volume = mixedAudioVolume(
+      DEFAULT_AUDIO_SETTINGS.character,
+      DEFAULT_AUDIO_SETTINGS.master,
+      COW_SKILL_VOLUME_SCALE,
+    );
     dingdongSpawnAudio.volume = mixedAudioVolume(
       DEFAULT_AUDIO_SETTINGS.character,
       DEFAULT_AUDIO_SETTINGS.master,
@@ -3405,6 +4168,16 @@ export function Game() {
     dingdongSpawnAudioRef.current = dingdongSpawnAudio;
     shuodedaoliSpawnAudioRef.current = shuodedaoliSpawnAudio;
     lanlaoSpawnAudioRef.current = lanlaoSpawnAudio;
+    catSpawnAudioRef.current = catSpawnAudio;
+    penguinSpawnAudioRef.current = penguinSpawnAudio;
+    naiwuFanAudioRef.current = naiwuFanAudio;
+    penguinDeathAudioRef.current = penguinDeathAudio;
+    penguinSkillAudioRef.current = penguinSkillAudio;
+    naiwuAttackAudioRef.current = naiwuAttackAudio;
+    dafeiyuSkillAudioRef.current = dafeiyuSkillAudio;
+    shieldBreakAudioRef.current = shieldBreakAudio;
+    cowSkillAudioRef.current = cowSkillAudio;
+    soyoSkillAudioRef.current = soyoSkillAudio;
     battleBgmAudioRef.current = battleBgmAudio;
     victoryAudioRef.current = victoryAudio;
     defeatAudioRef.current = defeatAudio;
@@ -3423,6 +4196,16 @@ export function Game() {
       dingdongSpawnAudio.pause();
       shuodedaoliSpawnAudio.pause();
       lanlaoSpawnAudio.pause();
+      catSpawnAudio.pause();
+      penguinSpawnAudio.pause();
+      naiwuFanAudio.pause();
+      penguinDeathAudio.pause();
+      penguinSkillAudio.pause();
+      naiwuAttackAudio.pause();
+      dafeiyuSkillAudio.pause();
+      shieldBreakAudio.pause();
+      cowSkillAudio.pause();
+      soyoSkillAudio.pause();
       battleBgmAudio.pause();
       battleBgmAudio.currentTime = 0;
       victoryAudio.pause();
@@ -3470,6 +4253,9 @@ export function Game() {
       cowComeSpawnAudioRef.current,
       cowComeDeathAudioRef.current,
       lanlaoSpawnAudioRef.current,
+      catSpawnAudioRef.current,
+      penguinSpawnAudioRef.current,
+      soyoSkillAudioRef.current,
     ].forEach((audio) => {
       if (audio) audio.volume = mixedAudioVolume(audioSettings.character, audioSettings.master);
     });
@@ -3485,6 +4271,13 @@ export function Game() {
         audioSettings.character,
         audioSettings.master,
         SHUODEDAOLI_VOLUME_SCALE,
+      );
+    }
+    if (cowSkillAudioRef.current) {
+      cowSkillAudioRef.current.volume = mixedAudioVolume(
+        audioSettings.character,
+        audioSettings.master,
+        COW_SKILL_VOLUME_SCALE,
       );
     }
   }, [audioSettings]);
@@ -3679,6 +4472,106 @@ export function Game() {
     setNotice,
   );
   useBattleEventAudio(
+    catSpawnAudioRef,
+    battle.catSpawnCue,
+    battle.phase,
+    screen === "battle",
+    catSpawnAudioCueStateRef,
+    "野猫已登场；语音被浏览器的自动播放策略拦截",
+    "野猫登场语音继续播放失败，请检查浏览器声音权限",
+    setNotice,
+  );
+  useBattleEventAudio(
+    penguinSpawnAudioRef,
+    battle.penguinSpawnCue,
+    battle.phase,
+    screen === "battle",
+    penguinSpawnAudioCueStateRef,
+    "凑企鹅已登场；语音被浏览器的自动播放策略拦截",
+    "凑企鹅登场语音继续播放失败，请检查浏览器声音权限",
+    setNotice,
+  );
+  useBattleEventAudio(
+    naiwuFanAudioRef,
+    battle.naiwuFanCue,
+    battle.phase,
+    screen === "battle",
+    naiwuFanAudioCueStateRef,
+    "嘎JO扇语音被浏览器的自动播放策略拦截",
+    "嘎JO扇语音继续播放失败，请检查浏览器声音权限",
+    setNotice,
+  );
+  useBattleEventAudio(
+    penguinDeathAudioRef,
+    battle.penguinDeathCue,
+    battle.phase,
+    screen === "battle",
+    penguinDeathAudioCueStateRef,
+    "凑企鹅死亡语音被浏览器的自动播放策略拦截",
+    "凑企鹅死亡语音继续播放失败，请检查浏览器声音权限",
+    setNotice,
+  );
+  useBattleEventAudio(
+    penguinSkillAudioRef,
+    battle.penguinSkillCue,
+    battle.phase,
+    screen === "battle",
+    penguinSkillAudioCueStateRef,
+    "凑企鹅技能语音被浏览器的自动播放策略拦截",
+    "凑企鹅技能语音继续播放失败，请检查浏览器声音权限",
+    setNotice,
+  );
+  useBattleEventAudio(
+    naiwuAttackAudioRef,
+    battle.naiwuAttackCue,
+    battle.phase,
+    screen === "battle",
+    naiwuAttackAudioCueStateRef,
+    "奶舞普通攻击语音被浏览器的自动播放策略拦截",
+    "奶舞普通攻击语音继续播放失败，请检查浏览器声音权限",
+    setNotice,
+  );
+  useBattleEventAudio(
+    dafeiyuSkillAudioRef,
+    battle.dafeiyuSkillCue,
+    battle.phase,
+    screen === "battle",
+    dafeiyuSkillAudioCueStateRef,
+    "大肥鱼技能语音被浏览器的自动播放策略拦截",
+    "大肥鱼技能语音继续播放失败，请检查浏览器声音权限",
+    setNotice,
+  );
+  useBattleEventAudio(
+    shieldBreakAudioRef,
+    battle.shieldBreakCue,
+    battle.phase,
+    screen === "battle",
+    shieldBreakAudioCueStateRef,
+    "圣盾破碎音效被浏览器的自动播放策略拦截",
+    "圣盾破碎音效继续播放失败，请检查浏览器声音权限",
+    setNotice,
+  );
+  useBattleEventAudio(
+    cowSkillAudioRef,
+    battle.cowSkillCue,
+    battle.phase,
+    screen === "battle",
+    cowSkillAudioCueStateRef,
+    "勇敢牛牛技能音效被浏览器的自动播放策略拦截",
+    "勇敢牛牛技能音效继续播放失败，请检查浏览器声音权限",
+    setNotice,
+  );
+  useBattleEventAudio(
+    soyoSkillAudioRef,
+    battle.soyoSkillCue,
+    battle.phase,
+    screen === "battle",
+    soyoSkillAudioCueStateRef,
+    "长期爽食技能音效被浏览器的自动播放策略拦截",
+    "长期爽食技能音效继续播放失败，请检查浏览器声音权限",
+    setNotice,
+  );
+  useBattleEventAudio(
     guardianCryAudioRef,
     battle.gateBreachCue,
     battle.phase,
@@ -3749,7 +4642,11 @@ export function Game() {
         audio.loop = true;
         audioByUnit.set(unitId, audio);
       }
-      audio.volume = mixedAudioVolume(audioSettings.character, audioSettings.master);
+      audio.volume = mixedAudioVolume(
+        audioSettings.character,
+        audioSettings.master,
+        KOREA_ARMY_SKILL_VOLUME_SCALE,
+      );
       setAudioPlaybackRateSafely(audio, 1);
 
       if (battle.phase === "paused") {
@@ -3798,6 +4695,20 @@ export function Game() {
     setScreen("battle");
   }, [stopBattleAudio]);
 
+  const handleLoadLevel = useCallback(
+    (levelCode: string) => {
+      const target = LEVELS.find((item) => item.code === levelCode);
+      setSaveLoadOpen(false);
+      if (target) {
+        enterLevel(target);
+      } else {
+        setNotice(`存档关卡 ${levelCode} 不存在，请重新选择`);
+        setScreen("levels");
+      }
+    },
+    [enterLevel],
+  );
+
   const leaveBattle = useCallback(() => {
     const resetBattle = freshBattle(levelRef.current);
     battleRef.current = resetBattle;
@@ -3840,7 +4751,10 @@ export function Game() {
     // 从蓝门向红门（敌方出生点）方向射出一颗糖果，飞行 5 格后消失
     const battleNow = battleRef.current;
     const candyWave = level.waves[battleNow.currentWave] ?? level.waves[0];
-    const candyPath = candyWave.routes[0].path;
+    const candyRouteId = candyWave.spawns[0]?.route;
+    const candyPath =
+      (candyRouteId ? level.routes.find((route) => route.id === candyRouteId) : level.routes[0])?.path ?? [];
+    if (candyPath.length < 2) return;
     const [spawnX, spawnY] = candyPath[0];
     const gatePath = candyPath[candyPath.length - 1];
     const fromX = gatePath[0];
@@ -3905,6 +4819,8 @@ export function Game() {
 
         const elapsedTime = current.elapsedTime + visualDt;
         const dp = Math.min(MAX_DP, current.dp + visualDt * DP_REGEN_PER_SECOND);
+        // 大肥鱼自动释放回复的 DP 累计（map 回调内不直接改 dp，返回前统一并入）
+        let autoDpGain = 0;
         if (current.routePreview !== null) {
           const routePreview = current.routePreview + visualDt / ROUTE_PREVIEW_DURATION;
           if (routePreview < 1) return { ...current, elapsedTime, dp, routePreview };
@@ -3928,10 +4844,23 @@ export function Game() {
         let violaPhase2Cue = current.violaPhase2Cue;
         let cowComeSpawnCue = current.cowComeSpawnCue;
         let cowComeDeathCue = current.cowComeDeathCue;
+        let naiwuFanCue = current.naiwuFanCue;
+        let penguinDeathCue = current.penguinDeathCue;
+        let penguinSkillCue = current.penguinSkillCue;
+        let naiwuAttackCue = current.naiwuAttackCue;
+        let dafeiyuSkillCue = current.dafeiyuSkillCue;
+        let shieldBreakCue = current.shieldBreakCue;
+        let cowSkillCue = current.cowSkillCue;
         let dingdongSpawnCue = current.dingdongSpawnCue;
         let shuodedaoliSpawnCue = current.shuodedaoliSpawnCue;
         let lanlaoSpawnCue = current.lanlaoSpawnCue;
         let gateBreachCue = current.gateBreachCue;
+        // 对所有敌方伤害的统一入口：结算伤害 + 处理 buff 结束事件（圣盾破碎 → 盾碎音效 cue）
+        const applyHit = (enemy: Enemy, damage: number) => {
+          const hit = damageEnemy(enemy, damage);
+          if (hit.blocked) shieldBreakCue += 1;
+          enemy.hp = Math.max(0, enemy.hp - hit.damage);
+        };
         // 死亡特效：上一帧的 dying 计时递减，到期的移除
         const dying = current.dying
           .map((d) => ({ ...d, timer: d.timer - dt }))
@@ -3942,6 +4871,7 @@ export function Game() {
           attackTimer: Math.max(0, enemy.attackTimer - dt),
           skillTimer: Math.max(0, enemy.skillTimer - dt),
           molotovCooldown: Math.max(0, enemy.molotovCooldown - dt),
+          statusEffects: tickStatusEffects(enemy.statusEffects, dt),
           hitNumbers: enemy.hitNumbers
             .map((hit) => ({ ...hit, timer: hit.timer - dt }))
             .filter((hit) => hit.timer > 0),
@@ -3954,6 +4884,7 @@ export function Game() {
           enemies.push({
             id: enemyId.current++,
             kind: profile.kind,
+            tier: scheduledSpawn.tier ?? ENEMY_STATS[profile.kind].tier,
             waveIndex: currentWave,
             routeId: scheduledSpawn.route,
             progress: 0,
@@ -3978,6 +4909,11 @@ export function Game() {
             phaseTimer: 0,
             hitNumbers: [],
             def: profile.def,
+            // BOSS 等阶敌人出场自带一次圣盾：抵挡下一次受到的伤害（次数型 buff）
+            statusEffects:
+              (scheduledSpawn.tier ?? ENEMY_STATS[profile.kind].tier) === "boss"
+                ? [{ id: "shield", timer: 0, charges: 1 }]
+                : [],
           });
           if (profile.kind === "viola") violaSpawnCue += 1;
           if (profile.kind === "cowcome") cowComeSpawnCue += 1;
@@ -4039,13 +4975,32 @@ export function Game() {
             skillActiveTimer = timeChargeSkill.duration;
             skillNameTimer = SKILL_NAME_LABEL_DURATION;
           }
+          // 大肥鱼【我才没吃白饭】自动开启：充能满且未生效时自动执行【开启技能】动作，
+          // 回复的 DP 是开启动作的结果（与手动开启共用 castDafeiyuSkill，逻辑单一来源）
+          if (
+            unit.kind === "dafeiyu" &&
+            unit.hp > 0 &&
+            timeChargeSkill &&
+            skillActiveTimer <= 0 &&
+            skillCharges >= (timeChargeSkill.maxCharges ?? 1)
+          ) {
+            const castUnit = castDafeiyuSkill(unit);
+            skillCharges = castUnit.skillCharges;
+            skillChargeTimer = castUnit.skillChargeTimer;
+            skillActiveTimer = castUnit.skillActiveTimer;
+            skillNameTimer = castUnit.skillNameTimer;
+            dafeiyuSkillCue += 1; // 释放技能语音
+            autoDpGain += DAFEIYU_SKILL.dpGain;
+          }
           return {
             ...unit,
             cooldown: Math.max(0, unit.cooldown - dt),
             shotTimer: Math.max(0, unit.shotTimer - dt),
             hitTimer: Math.max(0, unit.hitTimer - dt),
             healTimer: Math.max(0, unit.healTimer - dt),
-            defBuffTimer: Math.max(0, unit.defBuffTimer - dt),
+            statusEffects: tickStatusEffects(unit.statusEffects, dt),
+            autoDeathTimer: Math.max(0, unit.autoDeathTimer - dt),
+            cowHammerTimer: Math.max(0, unit.cowHammerTimer - dt),
             skillActiveTimer,
             skillNameTimer,
             skillCharges,
@@ -4102,6 +5057,11 @@ export function Game() {
         }
         burningTiles = burningTiles.filter((fire) => fire.remaining > 0);
 
+        // 寒冰地块：仅递减剩余时间，减速效果在敌人移动时按所在格判定。
+        let iceTiles = current.iceTiles
+          .map((tile) => ({ ...tile, remaining: Math.max(0, tile.remaining - dt) }))
+          .filter((tile) => tile.remaining > 0);
+
         const landedMolotovs: MolotovProjectile[] = [];
         let molotovs = current.molotovs
           .map((projectile) => ({ ...projectile, remaining: Math.max(0, projectile.remaining - dt) }))
@@ -4129,19 +5089,15 @@ export function Game() {
           ];
           for (const [cellX, cellY] of crossCells) {
             if (cellX < 0 || cellX >= level.cols || cellY < 0 || cellY >= level.rows) continue;
-            const existingFire = burningTiles.find((fire) => fire.x === cellX && fire.y === cellY);
-            if (existingFire) {
-              existingFire.remaining = VIOLA_MOLOTOV.burnDuration;
-              existingFire.damageClock = 0;
-            } else {
-              burningTiles.push({
-                x: cellX,
-                y: cellY,
-                atk_type: projectile.atk_type,
-                remaining: VIOLA_MOLOTOV.burnDuration,
-                damageClock: 0,
-              });
-            }
+            // 每团火焰独立存储：同一格允许多团火焰叠加，各自独立计时与结算伤害
+            burningTiles.push({
+              id: effectId.current++,
+              x: cellX,
+              y: cellY,
+              atk_type: projectile.atk_type,
+              remaining: VIOLA_MOLOTOV.burnDuration,
+              damageClock: 0,
+            });
           }
         }
 
@@ -4153,8 +5109,27 @@ export function Game() {
             const target = units.find((unit) => unit.id === proj.targetId);
             if (target && target.hp > 0 && target.hp < target.maxHp) {
               target.hp = Math.min(target.maxHp, target.hp + proj.amount);
-              target.healTimer = 0.35;
-              target.defBuffTimer = TENACITY_BUFF_DURATION;
+              target.healTimer = 0.5;
+              applyStatusEffect(target, {
+                id: "tenacity",
+                timer: TENACITY_BUFF_DURATION,
+                strength: TENACITY_DEF_BONUS,
+              });
+            }
+            return false;
+          });
+        // 野猫抹茶巴菲投掷物：飞行到目标后施加 macha 强化（下 3 次攻击 +100%）。
+        let machaThrows = current.machaThrows
+          .map((proj) => ({ ...proj, remaining: Math.max(0, proj.remaining - dt) }))
+          .filter((proj) => {
+            if (proj.remaining > 0) return true;
+            const target = units.find((unit) => unit.id === proj.targetId);
+            if (target && target.hp > 0) {
+              applyStatusEffect(target, {
+                id: "macha",
+                timer: 0,
+                charges: CAT_MACHA_SKILL.empoweredAttacks,
+              });
             }
             return false;
           });
@@ -4178,7 +5153,122 @@ export function Game() {
             canCharacterTargetEnemy(projectile.sourceKind, target, projectile.atk_type)
           ) {
             const dealt = applyEnemyDamage(projectile.damage, target.def);
-            target.hp = Math.max(0, target.hp - dealt);
+            applyHit(target, dealt);
+            target.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
+          }
+          return [];
+        });
+
+        // 凑企鹅雪球投射物：飞行到目标位置后落地（普通与强化攻击共用）。
+        let snowballBooms = current.snowballBooms
+          .map((boom) => ({ ...boom, remaining: Math.max(0, boom.remaining - dt) }))
+          .filter((boom) => boom.remaining > 0);
+        let iceProjectiles = current.iceProjectiles.flatMap((projectile) => {
+          const target = enemies.find((enemy) => enemy.id === projectile.targetId);
+          const targetPosition = target
+            ? pointAt(enemyPath(level, target), target.progress)
+            : null;
+          const nextProjectile = {
+            ...projectile,
+            toX: targetPosition?.x ?? projectile.toX,
+            toY: target && targetPosition
+              ? enemyProjectileTargetY(target, targetPosition.y)
+              : projectile.toY,
+            remaining: Math.max(0, projectile.remaining - dt),
+          };
+          if (nextProjectile.remaining > 0) return [nextProjectile];
+          // 落地：命中后播爆炸特效；强化攻击命中地面额外生成 2×2 寒冰地块，命中空中改为 200% ATK AOE 并减速。
+          const landingX = Math.floor(projectile.toX);
+          const landingY = Math.floor(projectile.toY);
+          snowballBooms.push({
+            id: effectId.current++,
+            x: projectile.toX,
+            y: projectile.toY,
+            remaining: SNOWBALL_BOOM_DURATION,
+          });
+          if (projectile.empowered && projectile.targetArea === "air") {
+            for (const enemy of enemies) {
+              if (!isEnemyTargetable(enemy)) continue;
+              if (ENEMY_STATS[enemy.kind].character_area !== "air") continue;
+              const pos = pointAt(enemyPath(level, enemy), enemy.progress);
+              if (Math.hypot(pos.x - landingX, pos.y - landingY) > PENGUIN_ICE_SKILL.airAoeRadius + ENEMY_HITBOX_RADIUS) continue;
+              const dealt = applyEnemyDamage(projectile.damage * PENGUIN_ICE_SKILL.airAoeDamageMultiplier, enemy.def);
+              applyHit(enemy, dealt);
+              enemy.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
+              applyStatusEffect(enemy, {
+                id: "slow",
+                timer: PENGUIN_ICE_SKILL.airSlowDuration,
+                strength: PENGUIN_ICE_SKILL.slowMultiplier,
+              });
+            }
+          } else {
+            if (target && isEnemyTargetable(target)) {
+              const dealt = applyEnemyDamage(projectile.damage, target.def);
+              applyHit(target, dealt);
+              target.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
+              if (!projectile.empowered) {
+                // 普通攻击命中额外施加 20% 减速 1 秒
+                applyStatusEffect(target, {
+                  id: "slow",
+                  timer: PENGUIN_NORMAL_SLOW.duration,
+                  strength: PENGUIN_NORMAL_SLOW.multiplier,
+                });
+              }
+            }
+            if (projectile.empowered) {
+              const cells = PENGUIN_ICE_CELLS
+                .map(([dx, dy]) => [landingX + dx, landingY + dy] as const)
+                .filter(([cx, cy]) => cx >= 0 && cx < level.cols && cy >= 0 && cy < level.rows);
+              if (cells.length > 0) {
+                iceTiles.push({
+                  id: effectId.current++,
+                  cells,
+                  remaining: PENGUIN_ICE_SKILL.iceTileDuration,
+                });
+              }
+            }
+          }
+          return [];
+        });
+
+        // 奶舞投掷物：飞行到目标位置后落地；虾为单体命中，扇子对落点 1.5×1.5 格范围造成 250% ATK AOE。
+        let naiwuProjectiles = current.naiwuProjectiles.flatMap((projectile) => {
+          const target = enemies.find((enemy) => enemy.id === projectile.targetId);
+          const targetPosition = target
+            ? pointAt(enemyPath(level, target), target.progress)
+            : null;
+          const nextProjectile = {
+            ...projectile,
+            toX: targetPosition?.x ?? projectile.toX,
+            toY: target && targetPosition
+              ? enemyProjectileTargetY(target, targetPosition.y)
+              : projectile.toY,
+            remaining: Math.max(0, projectile.remaining - dt),
+          };
+          if (nextProjectile.remaining > 0) return [nextProjectile];
+          if (projectile.empowered) {
+            const half = NAIWU_SKILL.aoeHalfSize;
+            for (const enemy of enemies) {
+              if (!isEnemyTargetable(enemy)) continue;
+              if (!canCharacterTargetEnemy(projectile.sourceKind, enemy)) continue;
+              const pos = pointAt(enemyPath(level, enemy), enemy.progress);
+              if (Math.abs(pos.x - projectile.toX) > half || Math.abs(pos.y - projectile.toY) > half) continue;
+              // 被动：对空中目标伤害 +30%
+              const airMultiplier =
+                ENEMY_STATS[enemy.kind].character_area === "air" ? NAIWU_AIR_DAMAGE_MULTIPLIER : 1;
+              const dealt = applyEnemyDamage(
+                projectile.damage * NAIWU_SKILL.aoeDamageMultiplier * airMultiplier,
+                enemy.def,
+              );
+              applyHit(enemy, dealt);
+              enemy.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
+            }
+          } else if (target && isEnemyTargetable(target)) {
+            // 被动：对空中目标伤害 +30%
+            const airMultiplier =
+              projectile.targetArea === "air" ? NAIWU_AIR_DAMAGE_MULTIPLIER : 1;
+            const dealt = applyEnemyDamage(projectile.damage * airMultiplier, target.def);
+            applyHit(target, dealt);
             target.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
           }
           return [];
@@ -4188,6 +5278,35 @@ export function Game() {
           if (unit.hp <= 0 || unit.cooldown > 0) continue;
           const stats = unitStats(unit.kind, unit.level);
           const canTargetGround = canCharacterTargetArea(unit.kind, "ground");
+
+          if (unit.kind === "cat") {
+            // 野猫不攻击：登场倒计时结束后投掷抹茶巴菲给九宫格友方，随后死亡。
+            if (!unit.pendingDeathAfterThrow && unit.autoDeathTimer <= 0) {
+              const targets = units.filter(
+                (other) =>
+                  other.id !== unit.id &&
+                  other.hp > 0 &&
+                  CAT_MACHA_RANGE.some(
+                    ([dx, dy]) => other.x === unit.x + dx && other.y === unit.y + dy,
+                  ),
+              );
+              for (const target of targets) {
+                machaThrows.push({
+                  id: effectId.current++,
+                  fromX: unit.x,
+                  fromY: unit.y + 0.28,
+                  toX: target.x,
+                  toY: target.y + 0.28,
+                  targetId: target.id,
+                  remaining: CAT_MACHA_SKILL.throwDuration,
+                  duration: CAT_MACHA_SKILL.throwDuration,
+                });
+              }
+              unit.pendingDeathAfterThrow = true;
+              unit.skillNameTimer = SKILL_NAME_LABEL_DURATION;
+            }
+            continue;
+          }
 
           if (unit.kind === "elf") {
             if (!canTargetGround) continue;
@@ -4260,12 +5379,69 @@ export function Game() {
             const targetPosition = pointAt(enemyPath(level, target), target.progress);
             const usesSelfBlockMelee =
               unit.kind === "soyo" ||
+              unit.kind === "cow" ||
+              unit.kind === "dafeiyu" ||
               (unit.kind === "korea_army" && target.blockedByUnitId === unit.id);
             const usesKimchiProjectile = unit.kind === "korea_army" && !usesSelfBlockMelee;
-            const dealt = applyEnemyDamage(stats.damage, target.def);
-            if (!usesKimchiProjectile) {
-              target.hp = Math.max(0, target.hp - dealt);
-              target.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
+            // 企鹅：普通攻击与强化攻击均投掷雪球（命中后再结算，不走即时伤害）。
+            // 每 3 次普攻后下一次为强化攻击（empowered=true）。
+            const usesIceProjectile = unit.kind === "penguin";
+            const iceEmpowered =
+              unit.kind === "penguin" &&
+              unit.skillAttackProgress >= PENGUIN_ICE_SKILL.attacksPerCharge;
+            // 奶舞：普通攻击投虾、强化攻击改掷扇子（命中后再结算，不走即时伤害）。
+            const usesNaiwuProjectile = unit.kind === "naiwu";
+            const naiwuEmpowered =
+              unit.kind === "naiwu" &&
+              unit.skillAttackProgress >= NAIWU_SKILL.attacksPerCharge;
+            // 牛牛：每 5 次普攻充能，下一次攻击对攻击范围释放 AOE（250% ATK）并眩晕稳重度不足的敌人。
+            const cowEmpowered =
+              unit.kind === "cow" &&
+              unit.skillAttackProgress >= COW_SKILL.attacksPerCharge;
+            // 抹茶巴菲：下 N 次攻击伤害 ×2；每次发起攻击消耗 1 次。
+            const machaCharges = statusEffectCharges(unit.statusEffects, "macha");
+            const machaActive = machaCharges > 0;
+            const machaMultiplier = machaActive ? CAT_MACHA_SKILL.damageMultiplier : 1;
+            const baseDamage = stats.damage * machaMultiplier;
+            if (machaActive) {
+              unit.statusEffects = consumeMachaCharge(unit.statusEffects);
+            }
+            const dealt = applyEnemyDamage(baseDamage, target.def);
+            if (!usesKimchiProjectile && !usesIceProjectile && !usesNaiwuProjectile) {
+              if (unit.kind === "cow" && cowEmpowered) {
+                // 牛牛强化攻击：对攻击范围内所有敌人造成 250% ATK 的 AOE，眩晕稳重度 < 3 的敌人 1 秒。
+                const aoeDamage = baseDamage * COW_SKILL.aoeDamageMultiplier;
+                for (const enemy of enemies) {
+                  if (!isEnemyTargetable(enemy)) continue;
+                  if (!canCharacterTargetEnemy(unit.kind, enemy)) continue;
+                  const pos = pointAt(enemyPath(level, enemy), enemy.progress);
+                  if (!gridAttackRange || !isEnemyBodyInGridRange(pos, unit.x, unit.y, gridAttackRange)) continue;
+                  const aoeDealt = applyEnemyDamage(aoeDamage, enemy.def);
+                  applyHit(enemy, aoeDealt);
+                  enemy.hitNumbers.push({ id: effectId.current++, value: aoeDealt, timer: DAMAGE_NUMBER_DURATION });
+                  if (ENEMY_STATS[enemy.kind].stability < COW_SKILL.stabilityThreshold) {
+                    applyStatusEffect(enemy, {
+                      id: "stun",
+                      timer: COW_SKILL.stunDuration,
+                      strength: 1,
+                    });
+                  }
+                }
+                unit.skillActiveTimer = COW_SKILL.defBonusDuration; // 释放后自身 DEF+10，持续 3 秒
+                unit.skillAttackProgress = 0;
+                unit.cowHammerTimer = COW_SKILL.hammerDuration; // 头上锤子砸击动画 0.5s
+                cowSkillCue += 1; // 技能释放音效
+              } else {
+                applyHit(target, dealt);
+                target.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
+              }
+            }
+            // 牛牛普通攻击累积充能（强化攻击不累计）
+            if (unit.kind === "cow" && !cowEmpowered) {
+              unit.skillAttackProgress = Math.min(
+                COW_SKILL.attacksPerCharge,
+                unit.skillAttackProgress + 1,
+              );
             }
             let splashTargetPosition: { x: number; y: number } | null = null;
             if (unit.kind === "tower" && unit.level >= 2) {
@@ -4295,10 +5471,10 @@ export function Game() {
                 .sort((a, b) => a.distance - b.distance)[0];
               if (splashTarget) {
                 const splashDealt = applyEnemyDamage(
-                  stats.damage * TOWER_SPLASH_DAMAGE_MULTIPLIER,
+                  baseDamage * TOWER_SPLASH_DAMAGE_MULTIPLIER,
                   splashTarget.enemy.def,
                 );
-                splashTarget.enemy.hp = Math.max(0, splashTarget.enemy.hp - splashDealt);
+                applyHit(splashTarget.enemy, splashDealt);
                 splashTarget.enemy.hitNumbers.push({ id: effectId.current++, value: splashDealt, timer: DAMAGE_NUMBER_DURATION });
                 splashTargetPosition = splashTarget.position;
               }
@@ -4313,7 +5489,7 @@ export function Game() {
             unit.shotTimer = unit.kind === "tower" ? 0.22 : 0.28;
             unit.attackVisualMode = usesSelfBlockMelee
               ? "melee"
-              : usesKimchiProjectile
+              : usesKimchiProjectile || usesIceProjectile || usesNaiwuProjectile
                 ? "ranged"
                 : "none";
             unit.shotX = targetPosition.x;
@@ -4332,10 +5508,68 @@ export function Game() {
                 toY: enemyProjectileTargetY(target, targetPosition.y),
                 remaining: KIMCHI_PROJECTILE_DURATION,
                 duration: KIMCHI_PROJECTILE_DURATION,
-                damage: stats.damage,
+                damage: baseDamage,
                 variant: kimchiVariantRef.current % 3,
               });
               kimchiVariantRef.current += 1;
+            }
+            if (usesIceProjectile) {
+              iceProjectiles.push({
+                id: effectId.current++,
+                sourceKind: unit.kind,
+                targetId: target.id,
+                fromX: unit.x,
+                fromY: unit.y + 0.2,
+                toX: targetPosition.x,
+                toY: enemyProjectileTargetY(target, targetPosition.y),
+                remaining: ICE_PROJECTILE_DURATION,
+                duration: ICE_PROJECTILE_DURATION,
+                damage: baseDamage,
+                targetArea: ENEMY_STATS[target.kind].character_area,
+                empowered: iceEmpowered,
+              });
+              if (iceEmpowered) {
+                penguinSkillCue += 1; // 投掷强化雪球：释放【咕咕嘎嘎】技能音效
+                unit.skillAttackProgress = 0;
+              } else {
+                // 普通攻击命中后累积强化进度
+                unit.skillAttackProgress = Math.min(
+                  PENGUIN_ICE_SKILL.attacksPerCharge,
+                  unit.skillAttackProgress + 1,
+                );
+              }
+            }
+            if (usesNaiwuProjectile) {
+              naiwuProjectiles.push({
+                id: effectId.current++,
+                sourceKind: unit.kind,
+                targetId: target.id,
+                fromX: unit.x,
+                fromY: unit.y + 0.2,
+                toX: targetPosition.x,
+                toY: enemyProjectileTargetY(target, targetPosition.y),
+                remaining: NAIWU_SKILL.throwDuration,
+                duration: NAIWU_SKILL.throwDuration,
+                damage: baseDamage,
+                targetArea: ENEMY_STATS[target.kind].character_area,
+                empowered: naiwuEmpowered,
+              });
+              if (naiwuEmpowered) {
+                naiwuFanCue += 1; // 投掷扇子：释放嘎JO扇技能音效
+                unit.skillAttackProgress = 0;
+              } else {
+                // 普通攻击命中后累积强化进度
+                unit.skillAttackProgress = Math.min(
+                  NAIWU_SKILL.attacksPerCharge,
+                  unit.skillAttackProgress + 1,
+                );
+                // 每 10 次普通攻击触发一次普通攻击音效（计数器到 10 重置）
+                unit.naiwuAttackCounter += 1;
+                if (unit.naiwuAttackCounter >= 10) {
+                  unit.naiwuAttackCounter = 0;
+                  naiwuAttackCue += 1;
+                }
+              }
             }
             if (
               attackSpeedSkill &&
@@ -4379,7 +5613,7 @@ export function Game() {
               CANDY_HIT_RADIUS + ENEMY_HITBOX_RADIUS + GEOMETRY_EPSILON
             ) {
               const dealt = applyEnemyDamage(CANDY_ATTACK.damage, enemy.def);
-              enemy.hp = Math.max(0, enemy.hp - dealt);
+              applyHit(enemy, dealt);
               enemy.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
               candy.hitIds.push(enemy.id);
             }
@@ -4477,10 +5711,8 @@ export function Game() {
         const blockers: Unit[] = [];
         for (const unit of units) {
           if (unit.hp <= 0 || unit.block <= 0) continue;
-          const isOnEnemyRoute = level.waves.some((candidateWave) =>
-            candidateWave.routes.some((route) =>
-              route.path.some(([x, y]) => x === unit.x && y === unit.y),
-            ),
+          const isOnEnemyRoute = level.routes.some((route) =>
+            route.path.some(([x, y]) => x === unit.x && y === unit.y),
           );
           if (isOnEnemyRoute) blockers.push(unit);
         }
@@ -4488,7 +5720,7 @@ export function Game() {
         const blockedBy = new Map<number, { unit: Unit; occupied: number; pathIndex: number }>();
         const blockerCandidates = new Map<number, Array<{ enemy: Enemy; unit: Unit; pathIndex: number }>>();
 
-        // 每个敌人先选择其路径上最靠后的可接敌单位；敌我中心距离进入 0.4 格时触发阻挡。
+        // 每个敌人先选择其路径上最靠后的可接敌单位；敌我中心距离进入 0.5 格时触发阻挡。
         // 容量不在这里先到先占，而是在收集完整组后统一按阻挡占用、当前 HP 和随机仲裁值分配。
         for (const enemy of alive) {
           if (enemy.terrainBlocked) continue;
@@ -4504,7 +5736,9 @@ export function Game() {
             .filter(
               (candidate) =>
                 candidate.pathIndex >= 0 &&
-                enemy.progress <= candidate.pathIndex + GEOMETRY_EPSILON &&
+                // 碰撞体积前后对称：敌人已略过阻挡者格中心（progress 超出 pathIndex 最多一个阻挡距离）仍可被接住，
+                // 否则敌人一过格中心就永远不触发阻挡而漏怪。
+                enemy.progress <= candidate.pathIndex + BLOCK_TRIGGER_DISTANCE + GEOMETRY_EPSILON &&
                 candidate.centerDistance <= BLOCK_TRIGGER_DISTANCE + GEOMETRY_EPSILON,
             )
             .sort((a, b) => b.pathIndex - a.pathIndex);
@@ -4549,21 +5783,48 @@ export function Game() {
         }
 
         let leaked = 0;
+        // 寒冰地块以 debuff 模式生效：给踩在冰地块上的敌人刷新一个短时 50% 减速 buff，
+        // 离开地块后该 buff 很快过期（不再每帧硬判位置）。
+        for (const enemy of alive) {
+          const pos = pointAt(enemyPath(level, enemy), enemy.progress);
+          const gridX = Math.floor(pos.x);
+          const gridY = Math.floor(pos.y);
+          const onIceTile = iceTiles.some((tile) =>
+            tile.cells.some(([cx, cy]) => cx === gridX && cy === gridY),
+          );
+          if (onIceTile) {
+            applyStatusEffect(enemy, {
+              id: "slow",
+              timer: ICE_TILE_SLOW_REFRESH_DURATION,
+              strength: PENGUIN_ICE_SKILL.slowMultiplier,
+            });
+          }
+        }
         const moved = alive.filter((enemy) => {
+          // 眩晕：原地定身，不移动也不攻击（牛牛强化攻击施加）。
+          const stunned = statusEffectStrength(enemy.statusEffects, "stun", 0) > 0;
+          if (stunned) {
+            return enemy.progress < enemyPath(level, enemy).length - 1;
+          }
           const blocker = blockedBy.get(enemy.id);
+          // 减速强度统一从 statusEffects 读取（含寒冰地块与各类减速 buff，取更强）。
+          const slowStrength = statusEffectStrength(enemy.statusEffects, "slow", 1);
+          const moveSpeed = enemy.speed * slowStrength;
           if (enemy.terrainBlocked) {
             enemy.blockedByUnitId = null;
             enemy.blockArrivalOrder = 0;
           } else if (blocker) {
-            const stopProgress = blocker.pathIndex - BLOCK_TRIGGER_DISTANCE;
+            const stopProgress = Math.max(0, blocker.pathIndex - BLOCK_TRIGGER_DISTANCE);
             const newlyBlocked = enemy.blockedByUnitId !== blocker.unit.id;
             if (newlyBlocked) {
-              enemy.progress = stopProgress;
               enemy.blockedByUnitId = blocker.unit.id;
-            } else if (enemy.progress < stopProgress) {
-              enemy.progress = Math.min(stopProgress, enemy.progress + enemy.speed * dt);
+            }
+            // 敌人已在停点之后（如把单位部署在敌人所在格/身后）：就地阻挡不后拉；
+            // 尚未到达停点则自然推进到停点（不做瞬移回拉）。
+            if (enemy.progress < stopProgress) {
+              enemy.progress = Math.min(stopProgress, enemy.progress + moveSpeed * dt);
             } else {
-              enemy.progress = stopProgress;
+              enemy.progress = Math.max(stopProgress, enemy.progress);
             }
 
             const reachedBlocker = enemy.progress >= stopProgress - 0.005;
@@ -4590,7 +5851,7 @@ export function Game() {
             enemy.blockedByUnitId = null;
             enemy.blockArrivalOrder = 0;
             const path = enemyPath(level, enemy);
-            const nextProgress = enemy.progress + enemy.speed * dt;
+            const nextProgress = enemy.progress + moveSpeed * dt;
             const terrainCollision = terrainCollisionProgress(
               path,
               enemy.progress,
@@ -4633,7 +5894,7 @@ export function Game() {
               const pos = pointAt(enemyPath(level, enemy), enemy.progress);
               if (isEnemyBodyInCircularRange(pos, nextStrike.x, nextStrike.y, nextStrike.radius)) {
                 const dealt = applyEnemyDamage(nextStrike.damage, enemy.def);
-                enemy.hp = Math.max(0, enemy.hp - dealt);
+                applyHit(enemy, dealt);
                 enemy.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
               }
             }
@@ -4641,8 +5902,50 @@ export function Game() {
           })
           .filter((strike) => strike.remainingDuration > 0);
 
+        // 野猫：投掷物全部命中后死亡；死亡后触发复活冷却。
+        const catRespawnTimer = Math.max(0, current.catRespawnTimer - dt);
+        let catDied = false;
         const survivingUnits = units.filter((unit) => {
+          if (unit.kind === "cat") {
+            // 被提前打死（非自然释放）：直接死亡、不触发抹茶巴菲。
+            if (unit.hp <= 0) {
+              dying.push({
+                id: unit.id,
+                side: "friendly",
+                kind: unit.kind,
+                x: unit.x,
+                y: unit.y,
+                direction: unit.direction,
+                facing: "front",
+                variant: 0,
+                phase: 0,
+                timer: UNIT_DEATH_FLASH_DURATION,
+              });
+              catDied = true;
+              return false;
+            }
+            // 自然释放：投掷物已全部命中后死亡。
+            if (unit.pendingDeathAfterThrow && machaThrows.length === 0) {
+              dying.push({
+                id: unit.id,
+                side: "friendly",
+                kind: unit.kind,
+                x: unit.x,
+                y: unit.y,
+                direction: unit.direction,
+                facing: "front",
+                variant: 0,
+                phase: 0,
+                timer: UNIT_DEATH_FLASH_DURATION,
+              });
+              catDied = true;
+              return false;
+            }
+            return true;
+          }
           if (unit.hp > 0) return true;
+          // 凑企鹅死亡音效
+          if (unit.kind === "penguin") penguinDeathCue += 1;
           // 死亡特效：立绘在死亡位置保留 0.3s 闪烁
           dying.push({
             id: unit.id,
@@ -4658,13 +5961,24 @@ export function Game() {
           });
           return false;
         });
+        // 野猫死亡时开始复活冷却（15s）。
+        const nextCatRespawnTimer = catDied ? CAT_RESPAWN_DURATION : catRespawnTimer;
 
         const lives = Math.max(0, current.lives - leaked);
         if (leaked > 0) gateBreachCue += 1;
         let phase: Phase = current.phase;
-        if (lives <= 0) phase = "defeat";
-        else if (spawned >= level.enemyCount && moved.length === 0) phase = "victory";
-        else if (spawnedInWave >= wave.spawns.length && moved.length === 0) {
+        let victoryDelayTimer = current.victoryDelayTimer;
+        if (lives <= 0) {
+          phase = "defeat";
+          victoryDelayTimer = 0;
+        } else if (spawned >= level.enemyCount && moved.length === 0) {
+          // 全部敌人清空：延迟 VICTORY_DELAY 秒再弹胜利结算，让玩家看清战场收尾
+          victoryDelayTimer = victoryDelayTimer <= 0
+            ? VICTORY_DELAY
+            : Math.max(0, victoryDelayTimer - dt);
+          if (victoryDelayTimer <= 0) phase = "victory";
+        } else if (spawnedInWave >= wave.spawns.length && moved.length === 0) {
+          victoryDelayTimer = 0;
           waveBreak += dt;
           if (waveBreak >= wave.breakAfter && currentWave < level.waves.length - 1) {
             currentWave += 1;
@@ -4674,8 +5988,14 @@ export function Game() {
             routePreview = 0;
             molotovs = [];
             burningTiles = [];
+            iceTiles = [];
+            iceProjectiles = [];
+            snowballBooms = [];
+            naiwuProjectiles = [];
+            machaThrows = [];
           }
         } else {
+          victoryDelayTimer = 0;
           waveBreak = 0;
         }
 
@@ -4683,7 +6003,7 @@ export function Game() {
           ...current,
           phase,
           elapsedTime,
-          dp,
+          dp: Math.min(MAX_DP, dp + autoDpGain),
           money,
           lives,
           spawned,
@@ -4692,6 +6012,13 @@ export function Game() {
           violaPhase2Cue,
           cowComeSpawnCue,
           cowComeDeathCue,
+          naiwuFanCue,
+          penguinDeathCue,
+          penguinSkillCue,
+          naiwuAttackCue,
+          dafeiyuSkillCue,
+          shieldBreakCue,
+          cowSkillCue,
           dingdongSpawnCue,
           shuodedaoliSpawnCue,
           lanlaoSpawnCue,
@@ -4705,10 +6032,17 @@ export function Game() {
           enemies: moved,
           molotovs,
           burningTiles,
+          iceTiles,
+          iceProjectiles,
+          snowballBooms,
+          naiwuProjectiles,
           candies,
           heals,
           kimchiProjectiles,
           skillStrikes,
+          machaThrows,
+          catRespawnTimer: nextCatRespawnTimer,
+          victoryDelayTimer,
           dying,
         };
       });
@@ -4791,18 +6125,21 @@ export function Game() {
       return;
     }
     if (!isValidPlacement(level, battle, selectedKind, x, y, maxDeployments)) {
-      const isSea = level.sea.has(keyOf(x, y));
-      const isHigh = level.high.has(keyOf(x, y));
+      const key = keyOf(x, y);
+      const isSea = level.sea.has(key);
+      const isHigh = level.high.has(key);
       setNotice(
-        battle.units.length >= maxDeployments
-          ? `已达到本地图最大部署量 ${maxDeployments}`
-          : battle.dp < UNIT_DATA[selectedKind].cost
-          ? "部署点不足，请等待 DP 恢复"
-          : isSea
-            ? "海面为不可部署障碍地块"
-            : isHigh
-            ? "此处仅能预部署高台单位"
-            : "此处仅能预部署地面单位",
+        battle.units.some((unit) => unit.kind === selectedKind)
+          ? "该角色已在场上，无法重复部署"
+          : battle.units.length >= maxDeployments
+            ? `已达到本地图最大部署量 ${maxDeployments}`
+            : battle.dp < UNIT_DATA[selectedKind].cost
+              ? "部署点不足，请等待 DP 恢复"
+              : isSea
+                ? "该单位无法部署于海面"
+                : isHigh
+                  ? "该单位无法部署于高台"
+                  : "该单位无法部署于低地",
       );
       return;
     }
@@ -4824,9 +6161,11 @@ export function Game() {
     if (!isValidPlacement(level, battle, kind, x, y, maxDeployments)) {
       setPendingDeployment(null);
       setNotice(
-        battle.units.length >= maxDeployments
-          ? `已达到本地图最大部署量 ${maxDeployments}`
-          : "该位置已失效或 DP 不足，请重新拖拽部署",
+        battle.units.some((unit) => unit.kind === kind)
+          ? "该角色已在场上，无法重复部署"
+          : battle.units.length >= maxDeployments
+            ? `已达到本地图最大部署量 ${maxDeployments}`
+            : "该位置已失效或 DP 不足，请重新拖拽部署",
       );
       return;
     }
@@ -4836,6 +6175,8 @@ export function Game() {
       return {
         ...current,
         dp: current.dp - UNIT_DATA[kind].cost,
+        catSpawnCue: kind === "cat" ? current.catSpawnCue + 1 : current.catSpawnCue,
+        penguinSpawnCue: kind === "penguin" ? current.penguinSpawnCue + 1 : current.penguinSpawnCue,
         units: [
           ...current.units,
           {
@@ -4852,11 +6193,20 @@ export function Game() {
             healTimer: 0,
             skillCharges: UNIT_DATA[kind].skill?.initialCharges ?? 0,
             skillAttackProgress: 0,
-            skillChargeTimer: 0,
+            cowHammerTimer: 0,
+            naiwuAttackCounter: 0,
+            skillChargeTimer:
+              kind === "cat"
+                ? CAT_MACHA_SKILL.chargeDuration
+                : kind === "dafeiyu"
+                  ? DAFEIYU_SKILL.initialChargeInterval
+                  : 0,
             skillActiveTimer: 0,
             skillNameTimer: 0,
             skillHealClock: 0,
-            defBuffTimer: 0,
+            statusEffects: [],
+            autoDeathTimer: kind === "cat" ? CAT_MACHA_SKILL.chargeDuration : 0,
+            pendingDeathAfterThrow: false,
             attackVisualMode: "none",
             cooldown: 0,
             shotTimer: 0,
@@ -4872,6 +6222,20 @@ export function Game() {
     setNotice(`${UNIT_DATA[kind].name}部署完成`);
     setPendingDeployment(null);
     setSelectedKind(null);
+  };
+
+  const beginDockScroll = (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    // 卡片上的按下交给部署拖拽（beginDragCandidate），仅 dock 空白/间隙区域触发横向滚动
+    if ((event.target as HTMLElement).closest(".unit-card")) return;
+    const dock = dockScrollRef.current;
+    if (!dock) return;
+    dockDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startScrollLeft: dock.scrollLeft,
+    };
+    event.preventDefault();
   };
 
   const beginDragCandidate = (event: ReactPointerEvent<HTMLButtonElement>, kind: UnitKind) => {
@@ -4983,6 +6347,19 @@ export function Game() {
     };
 
     const onPointerMove = (event: PointerEvent) => {
+      // 底部待部署区拖动：横向明显占优 = 列表滚动；转为纵向（拖向战场）= 结束滚动走部署判定。
+      const dockDrag = dockDragRef.current;
+      if (dockDrag && dockDrag.pointerId === event.pointerId) {
+        const dx = event.clientX - dockDrag.startX;
+        const dy = event.clientY - dockDrag.startY;
+        if (Math.abs(dx) > Math.abs(dy) * 1.5) {
+          const dock = dockScrollRef.current;
+          if (dock) dock.scrollLeft = dockDrag.startScrollLeft - dx;
+          return;
+        }
+        dockDragRef.current = null;
+      }
+
       const origin = dragOriginRef.current;
       const pending = pendingDeploymentRef.current;
 
@@ -5012,6 +6389,24 @@ export function Game() {
         const distance = Math.hypot(event.clientX - origin.x, event.clientY - origin.y);
         if (distance < 4) return;
 
+        const dx = event.clientX - origin.x;
+        const dy = event.clientY - origin.y;
+        // 横向拖动明显占优（|dx| > 1.5×|dy| 且超过 8px）：视为列表滚动，不启动部署拖拽。
+        if (Math.abs(dx) > Math.abs(dy) * 1.5 && Math.abs(dx) > 8) {
+          if (dockDragRef.current?.pointerId !== event.pointerId) {
+            dockDragRef.current = {
+              pointerId: event.pointerId,
+              startX: event.clientX,
+              startScrollLeft: dockScrollRef.current?.scrollLeft ?? 0,
+            };
+          }
+          const currentDrag = dockDragRef.current;
+          const dock = dockScrollRef.current;
+          if (dock) dock.scrollLeft = currentDrag.startScrollLeft - (event.clientX - currentDrag.startX);
+          event.preventDefault();
+          return;
+        }
+
         const snapshot = battleRef.current;
         if (!canDeployDuring(snapshot.phase)) {
           setNotice("行动尚未开始，不能部署单位");
@@ -5029,6 +6424,8 @@ export function Game() {
           return;
         }
 
+        // 纵向/斜向拖动（拖向战场）：清除横向滚动状态，正式启动部署拖拽
+        dockDragRef.current = null;
         draggingKindRef.current = origin.kind;
         setDraggingKind(origin.kind);
         setSelectedKind(origin.kind);
@@ -5042,6 +6439,11 @@ export function Game() {
     };
 
     const onPointerUp = (event: PointerEvent) => {
+      if (dockDragRef.current?.pointerId === event.pointerId) {
+        dockDragRef.current = null;
+        if (dragOriginRef.current?.pointerId === event.pointerId) dragOriginRef.current = null;
+        return;
+      }
       if (directionPointerIdRef.current === event.pointerId) {
         directionPointerIdRef.current = null;
         return;
@@ -5069,12 +6471,20 @@ export function Game() {
         });
         setNotice("落位成功；查看攻击范围并点击确认部署");
       } else {
-        setNotice("未落在合法地形，未进行部署");
+        setNotice(
+          snapshot.units.some((unit) => unit.kind === kind)
+            ? "该角色已在场上，无法重复部署"
+            : "未落在合法地形，未进行部署",
+        );
       }
       clearDrag();
     };
 
     const onPointerCancel = (event: PointerEvent) => {
+      if (dockDragRef.current?.pointerId === event.pointerId) {
+        dockDragRef.current = null;
+        if (dragOriginRef.current?.pointerId === event.pointerId) dragOriginRef.current = null;
+      }
       if (directionPointerIdRef.current === event.pointerId) {
         directionPointerIdRef.current = null;
       }
@@ -5156,24 +6566,33 @@ export function Game() {
         healAmount: number;
         chargeInterval: number;
       };
-      setBattle((current) => ({
-        ...current,
-        units: current.units.map((item) =>
-          item.id === unit.id && item.skillCharges > 0
-            ? {
-                ...item,
-                skillCharges: Math.max(0, item.skillCharges - 1),
-                skillChargeTimer: healSkill.chargeInterval,
-                skillActiveTimer: healSkill.duration,
-                skillHealClock: healSkill.healInterval,
-                skillNameTimer: SKILL_NAME_LABEL_DURATION,
-              }
-            : item,
-        ),
-      }));
+      setBattle((current) => {
+        const opened = current.units.some((item) => item.id === unit.id && item.skillCharges > 0);
+        return {
+          ...current,
+          soyoSkillCue: opened ? current.soyoSkillCue + 1 : current.soyoSkillCue, // 技能开启音效
+          units: current.units.map((item) =>
+            item.id === unit.id && item.skillCharges > 0
+              ? {
+                  ...item,
+                  skillCharges: Math.max(0, item.skillCharges - 1),
+                  skillChargeTimer: healSkill.chargeInterval,
+                  skillActiveTimer: healSkill.duration,
+                  skillHealClock: healSkill.healInterval,
+                  skillNameTimer: SKILL_NAME_LABEL_DURATION,
+                }
+              : item,
+          ),
+        };
+      });
       setNotice(
         `【${healSkill.name}】已开启：每 ${healSkill.healInterval} 秒回复 ${healSkill.healAmount} HP，持续 ${healSkill.duration} 秒`,
       );
+      return;
+    }
+    // 大肥鱼【我才没吃白饭】：充能满自动释放，无需手动点击
+    if (unit.kind === "dafeiyu") {
+      setNotice("【我才没吃白饭】充能满自动释放，无需手动开启");
       return;
     }
     // 精灵奶妈【坚毅祝福】：充能满自动释放，无需手动点击
@@ -5331,12 +6750,21 @@ export function Game() {
       <GameViewport>
         <MainMenu
           onNewGame={() => setScreen("hub")}
+          onContinue={() => setSaveLoadOpen(true)}
           onArchive={() => setScreen("archive")}
           onSettings={() => {
             setSettingsReturnTo("menu");
             setScreen("settings");
           }}
         />
+        {saveLoadOpen && (
+          <SaveScreen
+            mode="load"
+            currentLevelCode={level.code}
+            onClose={() => setSaveLoadOpen(false)}
+            onLoad={handleLoadLevel}
+          />
+        )}
       </GameViewport>
     );
   }
@@ -5344,7 +6772,12 @@ export function Game() {
   if (screen === "hub") {
     return (
       <GameViewport>
-        <HubScreen onEnterBattle={() => setScreen("levels")} onBack={() => setScreen("menu")} />
+        <HubScreen
+          onEnterBattle={() => setScreen("levels")}
+          onBack={() => setScreen("menu")}
+          currentLevelCode={level.code}
+          onLoad={handleLoadLevel}
+        />
       </GameViewport>
     );
   }
@@ -5565,9 +6998,9 @@ export function Game() {
               <button
                 className="skill-cast-btn"
                 onClick={activateSkill}
-                disabled={selectedUnitData.kind === "elf" || selectedUnitData.skillCharges <= 0 || selectedUnitData.skillActiveTimer > 0}
+                disabled={selectedUnitData.kind === "elf" || selectedUnitData.kind === "penguin" || selectedUnitData.kind === "cat" || selectedUnitData.kind === "naiwu" || selectedUnitData.kind === "cow" || selectedUnitData.kind === "dafeiyu" || selectedUnitData.skillCharges <= 0 || selectedUnitData.skillActiveTimer > 0}
               >
-                {selectedUnitData.kind === "elf"
+                {selectedUnitData.kind === "elf" || selectedUnitData.kind === "penguin" || selectedUnitData.kind === "cat" || selectedUnitData.kind === "naiwu" || selectedUnitData.kind === "cow" || selectedUnitData.kind === "dafeiyu"
                   ? selectedUnitData.skillActiveTimer > 0
                     ? `技能生效中（${selectedUnitData.skillActiveTimer.toFixed(1)}s）`
                     : "自动释放"
@@ -5614,6 +7047,7 @@ export function Game() {
                 <span><i>HP</i>{unitStats(selectedKind).maxHp}</span>
                 <span><i>ATK</i>{unitStats(selectedKind).damage}</span>
                 <span><i>DEF</i>{unitStats(selectedKind).def}</span>
+                <span><i>攻速</i>{(1 / unitStats(selectedKind).interval).toFixed(2)}/s</span>
                 <span><i>攻击类型</i>{attackTypeLabel(UNIT_DATA[selectedKind].atk_type)}</span>
                 <span><i>生命恢复</i>{FRIENDLY_HP_REGEN}/s</span>
                 <span><i>阻挡</i>{unitStats(selectedKind).block}</span>
@@ -5637,6 +7071,13 @@ export function Game() {
                     {ELF_DUAL_HEAL_DESCRIPTION}
                   </p>
                 </div>
+              )}
+              {UNIT_DATA[selectedKind].skill && (
+                <section className="unit-skill-note">
+                  <span>UNIT SKILL</span>
+                  <strong>【{UNIT_DATA[selectedKind].skill.name}】</strong>
+                  <p>{UNIT_DATA[selectedKind].skill.description}</p>
+                </section>
               )}
               {pendingDeployment ? (
                 <button
@@ -5664,7 +7105,7 @@ export function Game() {
               <div className="inspector-stats">
                 <span><i>HP</i>{Math.round(selectedUnitData.hp)} / {selectedUnitData.maxHp}</span>
                 <span><i>ATK</i>{selectedUnitStats.damage}</span>
-                <span><i>DEF</i>{selectedUnitData.def}</span>
+                <span><i>DEF</i>{unitEffectiveDef(selectedUnitData)}</span>
                 <span><i>攻击类型</i>{attackTypeLabel(UNIT_DATA[selectedUnitData.kind].atk_type)}</span>
                 <span><i>生命恢复</i>{FRIENDLY_HP_REGEN}/s</span>
                 <span><i>阻挡</i>{selectedUnitData.block}</span>
@@ -5689,6 +7130,13 @@ export function Game() {
                     {ELF_DUAL_HEAL_DESCRIPTION}
                   </p>
                 </div>
+              )}
+              {UNIT_DATA[selectedUnitData.kind].skill && (
+                <section className="unit-skill-note">
+                  <span>UNIT SKILL</span>
+                  <strong>【{UNIT_DATA[selectedUnitData.kind].skill.name}】</strong>
+                  <p>{UNIT_DATA[selectedUnitData.kind].skill.description}</p>
+                </section>
               )}
               <div className="inspector-info">
                 <span>UNIT INFO</span>
@@ -5726,21 +7174,37 @@ export function Game() {
             className="brief-toggle"
             onClick={() => setBriefOpen((open) => !open)}
             aria-expanded={briefOpen}
-            aria-label={briefOpen ? "收起任务" : "展开任务"}
+            aria-label={briefOpen ? "收起详细信息" : "展开详细信息"}
           >
-            任务
+            详细信息
           </button>
-          {briefOpen && <p>阻止敌人进入蓝色防线</p>}
+          {briefOpen && <p>点击场上的我方单位，查看该角色的详细属性与技能。</p>}
         </aside>
         <div className="battle-notice" data-battle-hud="battle-notice" role="status" aria-live="polite">
           <p>{notice}</p>
         </div>
       </div>
 
-      <section className="deploy-dock" data-battle-hud="deployment-dock" aria-label="可部署单位">
-        {(Object.keys(UNIT_DATA) as UnitKind[]).map((kind) => {
+      <section
+        className="deploy-dock"
+        data-battle-hud="deployment-dock"
+        aria-label="可部署单位"
+        ref={dockScrollRef}
+        onPointerDown={beginDockScroll}
+      >
+        {/* 待部署区按 DP 升序排列：费用最小的在左；卡片过多时可按住空白/间隙左右拖动滚动 */}
+        {(Object.keys(UNIT_DATA) as UnitKind[])
+          .sort((a, b) => UNIT_DATA[a].cost - UNIT_DATA[b].cost)
+          .map((kind) => {
           const data = UNIT_DATA[kind];
-          const disabled = battle.dp < data.cost || battle.units.length >= maxDeployments;
+          // 每个角色同屏最多部署 1 个：该角色已在场时卡片禁用（含野猫原有的重复部署限制）
+          const kindOnField = battle.units.some((unit) => unit.kind === kind);
+          const catCooling = kind === "cat" && battle.catRespawnTimer > 0;
+          const disabled =
+            battle.dp < data.cost ||
+            battle.units.length >= maxDeployments ||
+            kindOnField ||
+            catCooling;
           const locked = !canDeployDuring(battle.phase);
           return (
             <button
@@ -5767,9 +7231,15 @@ export function Game() {
               </span>
               <span className="unit-card-copy">
                 <strong>{data.name}</strong>
-                <small>{data.role}</small>
+                <small>DP {data.cost}</small>
               </span>
-              <b className="unit-cost"><i>DP</i>{data.cost}</b>
+              {kind === "cat" && catCooling && (
+                <span
+                  className="unit-card-respawn-veil"
+                  data-respawn-progress={(1 - battle.catRespawnTimer / CAT_RESPAWN_DURATION).toFixed(3)}
+                  style={{ "--respawn-progress": (1 - battle.catRespawnTimer / CAT_RESPAWN_DURATION) } as CSSProperties}
+                />
+              )}
             </button>
           );
         })}

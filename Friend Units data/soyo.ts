@@ -3,7 +3,7 @@ import type { UnitCombatStats, UnitLevel } from "./types";
 // soyo：低地阻挡单位，负责拦住敌人；攻击范围固定为自身格与朝向正前方 1 格。
 export const SOYO_LEVEL_STATS: Record<UnitLevel, UnitCombatStats> = {
   1: { maxHp: 654, damage: 25, range: 1, interval: 0.56, block: 2, def: 5, upgradeCost: 40 },
-  2: { maxHp: 810, damage: 30, range: 1, interval: 0.5, block: 3, def: 10, upgradeCost: 75 },
+  2: { maxHp: 810, damage: 30, range: 1, interval: 0.5, block: 3, def: 10, upgradeCost: 80 },
   3: { maxHp: 1014, damage: 35, range: 1, interval: 0.44, block: 3, def: 15, upgradeCost: null },
 };
 

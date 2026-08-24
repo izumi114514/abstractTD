@@ -121,7 +121,7 @@
 }
 
 .friendly-melee-sprite { position: absolute; z-index: 2; background-repeat: no-repeat; transform: scale(var(--melee-art-scale, 1)); transform-origin: 50% 88%; filter: drop-shadow(0 5px 4px rgba(0,0,0,.72)) var(--melee-skill-glow, drop-shadow(0 0 0 transparent)); }
-.soyo-sprite { left: 17.5%; right: 17.5%; top: calc(-50% + 10px); bottom: calc(20% - 10px); background-position: 0 center; background-size: 400% 100%; }
+.soyo-sprite { left: 17.5%; right: 17.5%; top: calc(-50% + 10px); bottom: calc(20% - 10px); background-position: 0 center; background-size: 400% 100%; --melee-art-scale: 0.9; }
 .korea-army-sprite { left: 8%; right: 8%; top: -55%; bottom: 15%; background-position: center bottom; background-size: contain; }
 .unit-korea_army.unit-skill-active {
   --melee-art-scale: 1.5;
@@ -152,13 +152,14 @@
 .unit-melee[data-facing="left"].unit-melee-firing.unit-skill-active .soyo-sprite {
   --attack-glow: brightness(1.08) drop-shadow(0 0 10px rgba(150, 255, 190, .85));
 }
-/* soyo 右视图攻击帧动画：直接复用左攻击帧图并水平镜像（scaleX(-1)），帧时序/尺寸/站位一致 */
+/* soyo 右视图攻击帧动画：直接复用左攻击帧图并水平镜像（scaleX(-1)），帧时序/尺寸/站位一致；
+   镜像时叠加 --melee-art-scale（0.9 缩小），保证与平时缩放一致 */
 .unit-melee[data-facing="right"].unit-melee-firing .soyo-sprite {
   left: -5%;
   right: -5%;
   top: -70px;
   bottom: -20px;
-  transform: scaleX(-1);
+  transform: scaleX(-1) scale(var(--melee-art-scale, 1));
   animation: soyo-left-strike 600ms steps(1, end);
 }
 .unit-melee[data-facing="right"].unit-melee-firing.unit-skill-active .soyo-sprite {
@@ -206,6 +207,116 @@
 .unit-elf.unit-firing .elf-sprite { animation: elf-cast 300ms cubic-bezier(.2,.75,.25,1); }
 @keyframes elf-cast { 45% { transform: translateY(-7%) scale(1.07); filter: brightness(1.35) drop-shadow(0 0 12px rgba(150,255,190,.9)); } }
 
+/* 凑企鹅：海陆范围攻击单位，四方向独立立绘（penguin_front/back/left/right） */
+.penguin-sprite { position: absolute; z-index: 2; left: -2%; right: -2%; top: -93%; bottom: 16%; background-position: center bottom; background-repeat: no-repeat; background-size: contain; transform-origin: 50% 88%; filter: drop-shadow(0 5px 4px rgba(0,0,0,.72)) drop-shadow(0 0 7px rgba(126,205,255,.4)); }
+.unit-penguin.unit-firing .penguin-sprite { animation: penguin-cast 260ms cubic-bezier(.2,.75,.25,1); }
+@keyframes penguin-cast { 45% { transform: translateY(-6%) scale(1.06); filter: brightness(1.3) drop-shadow(0 0 12px rgba(140,215,255,.9)); } }
+.unit-penguin.unit-ranged-firing .penguin-sprite { animation: penguin-ice-throw 320ms cubic-bezier(.2,.75,.25,1); }
+@keyframes penguin-ice-throw { 40% { transform: translateY(-9%) scale(1.08) rotate(-4deg); filter: brightness(1.4) drop-shadow(0 0 14px rgba(160,225,255,.95)); } }
+
+.portrait-penguin { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 34%, rgba(126,205,255,.22), transparent 43%), linear-gradient(145deg, #3a4d5c, #1c2730); }
+
+/* 神秘野猫：快速复活增益单位，四方向独立立绘。
+   素材内容占比约 35%（左右大量透明边），定位盒放大补偿（比 penguin 更宽更高） */
+.cat-sprite { position: absolute; z-index: 2; left: -23%; right: -23%; top: -102%; bottom: 30%; background-position: center bottom; background-repeat: no-repeat; background-size: contain; transform-origin: 50% 88%; filter: drop-shadow(0 5px 4px rgba(0,0,0,.72)) drop-shadow(0 0 7px rgba(190,255,210,.4)); }
+.unit-cat.unit-firing .cat-sprite { animation: cat-cast 260ms cubic-bezier(.2,.75,.25,1); }
+@keyframes cat-cast { 45% { transform: translateY(-6%) scale(1.06); filter: brightness(1.3) drop-shadow(0 0 12px rgba(180,255,205,.9)); } }
+
+.portrait-cat { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 34%, rgba(180,255,205,.2), transparent 43%), linear-gradient(145deg, #3a5545, #1c2722); }
+
+/* 勇敢牛牛：低地阻挡单位，四方向独立立绘（lajie_front/back/left/right）；近战撞击表现沿用 melee 帧动画 */
+.cow-sprite { left: 8%; right: 8%; top: -55%; bottom: 15%; background-position: center bottom; background-size: contain; --melee-art-scale: 1.3; }
+.unit-cow.unit-skill-active .cow-sprite { animation: cow-skill-breathe 1.4s ease-in-out infinite; }
+/* 技能 buff 期间攻击：攻击动作（transform 往前震）与呼吸辉光（filter）同时播放，互不覆盖 */
+.unit-cow.unit-skill-active.unit-melee-firing .cow-sprite {
+  animation: friendly-melee-strike 280ms cubic-bezier(.2,.75,.25,1), cow-skill-breathe 1.4s ease-in-out infinite;
+}
+@keyframes cow-skill-breathe {
+  0%, 100% { filter: brightness(1.06) drop-shadow(0 0 6px rgba(120, 200, 255, .55)) drop-shadow(0 0 16px rgba(90, 160, 240, .4)); }
+  50% { filter: brightness(1.25) drop-shadow(0 0 10px rgba(140, 210, 255, .9)) drop-shadow(0 0 26px rgba(90, 160, 240, .75)); }
+}
+/* 声波击退特效：开启技能且攻击时，从单位向外扩散的声波圆环 */
+.cow-sound-wave {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 45%;
+  width: 34%;
+  aspect-ratio: 1;
+  border: 2px solid rgba(140, 210, 255, .9);
+  border-radius: 50%;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(.3);
+  pointer-events: none;
+  box-shadow: 0 0 10px rgba(140, 210, 255, .7), inset 0 0 8px rgba(140, 210, 255, .5);
+}
+.cow-sound-wave::before {
+  content: "";
+  position: absolute;
+  inset: -36%;
+  border: 1px solid rgba(160, 220, 255, .6);
+  border-radius: 50%;
+}
+.unit-cow.unit-skill-active.unit-melee-firing .cow-sound-wave { animation: cow-sound-wave 360ms ease-out both; }
+@keyframes cow-sound-wave {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.3); }
+  30% { opacity: .9; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.9); }
+}
+/* 牛牛强化攻击：头上半透明锤子（70% 不透明度）往前砸下，0.5s 共 5 帧。
+   锤子素材为正向；以图片底边中点为轴，朝左逆时针 90°、朝右顺时针 90°，攻击上方/下方固定逆时针 90°。 */
+.cow-hammer {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: -58%;
+  width: 69px;
+  height: 69px;
+  background: var(--art-effect-hammer) center / contain no-repeat;
+  opacity: 0.7;
+  transform: translate(-50%, 0);
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 3px rgba(0,0,0,.55));
+}
+.cow-hammer[data-dir="left"] { --hammer-dir: -90deg; }
+.cow-hammer[data-dir="right"] { --hammer-dir: 90deg; }
+.cow-hammer[data-dir="front"],
+.cow-hammer[data-dir="back"] { --hammer-dir: -90deg; }
+.unit-cow .cow-hammer { animation: cow-hammer-swing 800ms cubic-bezier(.25,.6,.3,1) both; }
+/* 连续旋转：锤子从正着的图（0°）一路转到位（--hammer-dir = ±90°），同时从头上抬起位置砸向前下方 */
+@keyframes cow-hammer-swing {
+  0% { transform: translate(-50%, -34%) rotate(0deg); opacity: 0; }
+  15% { opacity: .7; }
+  85% { opacity: .7; }
+  100% { transform: translate(-50%, 24%) rotate(var(--hammer-dir)); opacity: 0; }
+}
+
+.portrait-cow { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 34%, rgba(120, 200, 255, .22), transparent 43%), linear-gradient(145deg, #3a4d5c, #1c2730); }
+
+/* 奶舞：高台范围攻击单位，四方向独立立绘（naiwu_front/back/left/right），投掷虾/扇子 */
+.naiwu-sprite { position: absolute; z-index: 2; left: -5%; right: -5%; top: -93%; bottom: 16%; background-position: center bottom; background-repeat: no-repeat; background-size: contain; transform-origin: 50% 88%; filter: drop-shadow(0 5px 4px rgba(0,0,0,.72)) drop-shadow(0 0 7px rgba(255,170,120,.4)); }
+.unit-naiwu.unit-ranged-firing .naiwu-sprite { animation: naiwu-throw 320ms cubic-bezier(.2,.75,.25,1); }
+@keyframes naiwu-throw { 40% { transform: translateY(-9%) scale(1.06) rotate(-3deg); filter: brightness(1.4) drop-shadow(0 0 12px rgba(255,180,130,.95)); } }
+
+.portrait-naiwu { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 34%, rgba(255,170,120,.22), transparent 43%), linear-gradient(145deg, #5c4a3a, #27221c); }
+
+/* 大肥鱼：海陆阻挡单位，四方向独立立绘（ds_f/b/l/r）；近战撞击表现沿用 melee 帧动画。
+   1254×1254 方图立绘统一采用「方图大盒子」基准（同奶舞：left/right -5%、top -93%），
+   避免套用窄条素材调优的 korea 盒子导致宽度被锁死而显小。 */
+.dafeiyu-sprite { left: -5%; right: -5%; top: -93%; bottom: 16%; background-position: center bottom; background-size: contain; }
+.unit-dafeiyu.unit-skill-active .dafeiyu-sprite { animation: dafeiyu-skill-breathe 1.4s ease-in-out infinite; }
+/* 技能 buff 期间攻击：攻击动作（transform 往前震）与呼吸辉光（filter）同时播放，互不覆盖 */
+.unit-dafeiyu.unit-skill-active.unit-melee-firing .dafeiyu-sprite {
+  animation: friendly-melee-strike 280ms cubic-bezier(.2,.75,.25,1), dafeiyu-skill-breathe 1.4s ease-in-out infinite;
+}
+@keyframes dafeiyu-skill-breathe {
+  0%, 100% { filter: brightness(1.06) drop-shadow(0 0 6px rgba(255,210,120,.55)) drop-shadow(0 0 16px rgba(240,170,80,.4)); }
+  50% { filter: brightness(1.25) drop-shadow(0 0 10px rgba(255,220,140,.9)) drop-shadow(0 0 26px rgba(240,170,80,.75)); }
+}
+
+.portrait-dafeiyu { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 34%, rgba(255,210,120,.22), transparent 43%), linear-gradient(145deg, #5c5440, #27231c); }
+
 .portrait-elf { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 34%, rgba(150,255,190,.22), transparent 43%), linear-gradient(145deg, #3e5548, #1d2722); }
 
 /* 部署卡立绘（图像地址由 UNIT_DATA[kind].portrait 内联传入） */
@@ -245,8 +356,8 @@
   to { transform: translate(-50%, -50%) rotate(360deg); }
 }
 
-/* 受到治疗：短暂绿色治愈闪光 */
-.unit-heal > i { animation: friendly-heal-flash 350ms ease both; }
+/* 受到治疗：短暂绿色治愈闪光（0.5s） */
+.unit-heal > i { animation: friendly-heal-flash 500ms ease both; }
 @keyframes friendly-heal-flash {
   0% { filter: brightness(1) drop-shadow(0 0 0 rgba(159,232,112,0)); }
   35% { filter: brightness(1.9) drop-shadow(0 0 12px rgba(159,232,112,.95)); }

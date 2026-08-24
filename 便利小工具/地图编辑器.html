@@ -42,6 +42,28 @@
     padding: 14px;
   }
   .left { display: flex; flex-direction: column; gap: 12px; }
+  .route-filter {
+    position: fixed;
+    left: 30px;
+    top: 120px;
+    width: 400px;
+    max-height: 40vh;
+    overflow-y: auto;
+  }
+  .route-filter-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .route-filter-btns button { border-color: var(--purple); color: var(--purple); }
+  .route-filter-btns button.active { background: var(--purple); color: #111; border-color: var(--purple); }
+  .wave-filter {
+    position: fixed;
+    left: 30px;
+    top: 480px;
+    width: 400px;
+    max-height: 40vh;
+    overflow-y: auto;
+  }
+  .wave-filter-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .wave-filter-btns button { border-color: var(--blue); color: var(--blue); }
+  .wave-filter-btns button.active { background: var(--blue); color: #111; border-color: var(--blue); }
   .settings { display: grid; grid-template-columns: repeat(4, auto); gap: 8px 14px; align-items: center; }
   .settings label { color: var(--muted); font-size: 12px; }
   .settings input { width: 92px; background: #0e1214; border: 1px solid var(--line); color: var(--text); border-radius: 4px; padding: 5px 7px; font-size: 13px; }
@@ -107,6 +129,16 @@
 
   <div class="layout">
     <div class="left">
+      <div class="panel route-filter">
+        <p class="section-title">路线筛选</p>
+        <p class="hint" style="margin:4px 0 8px;">切换只显示某条路线的红线与对应波次；默认显示全部。</p>
+        <div class="route-filter-btns" id="route-filter"></div>
+      </div>
+      <div class="panel wave-filter">
+        <p class="section-title">波次筛选</p>
+        <p class="hint" style="margin:4px 0 8px;">按波次切换显示；可与路线筛选叠加。</p>
+        <div class="wave-filter-btns" id="wave-filter"></div>
+      </div>
       <div class="panel settings">
         <label>id <input id="f-id" type="number"></label>
         <label>code <input id="f-code"></label>
@@ -146,7 +178,12 @@
 
     <div class="right">
       <div class="panel">
-        <p class="section-title">波次 / 路线 / 出兵</p>
+        <p class="section-title">路线（全局）</p>
+        <p class="hint" style="margin:4px 0 8px;">所有波次共享；点「编辑」后在网格绘制。点不相邻格子会自动新建路线。</p>
+        <div id="routes"></div>
+      </div>
+      <div class="panel">
+        <p class="section-title">波次 / 出兵</p>
         <div id="waves"></div>
         <button id="btn-add-wave">＋ 添加波次</button>
       </div>
@@ -166,6 +203,13 @@
 "use strict";
 
 const ENEMY_KINDS = ["cowcome", "dingdong", "dagou", "viola", "shuodedaoli", "shuodedaoli_stone", "lanlao"];
+// 怪物等阶：空 = 跟随敌人种类默认；grunt/elite/boss 为强制指定（仅程序判定，不对外显示）
+const TIERS = [
+  { value: "", label: "等阶·默认" },
+  { value: "grunt", label: "杂兵" },
+  { value: "elite", label: "精英" },
+  { value: "boss", label: "BOSS" },
+];
 
 // 内部状态
 const state = {
@@ -182,18 +226,19 @@ const state = {
   sea: new Set(),
   red: new Set(),
   blue: new Set(),
+  routes: [{ id: "route1", path: [] }],
   waves: [
     {
       name: "第一波",
       breakAfter: 2.4,
-      routes: [{ id: "route1", path: [] }],
       spawns: [],
     },
   ],
   tool: "low",           // "low" | "high" | "sea" | "red" | "blue" | "route"
   pending: null,         // { tool, cells: Set } 未提交的绘制标记
-  activeWave: 0,         // 波次索引（路线绘制目标）
-  activeRoute: 0,        // 路线索引（路线绘制目标）
+  activeRoute: 0,        // 全局路线索引（路线绘制目标）
+  selectedRoute: null,   // 路线筛选：null=全部，否则为路线 id
+  selectedWave: null,    // 波次筛选：null=全部，否则为波次索引
 };
 
 const key = (x, y) => `${x},${y}`;
@@ -207,16 +252,13 @@ function clearCellMarks(k) {
 }
 
 function activeRoutePath() {
-  const wave = state.waves[state.activeWave];
-  if (!wave) return null;
-  const route = wave.routes[state.activeRoute];
-  return route ? route : null;
+  return state.routes[state.activeRoute] ?? null;
 }
 
-// 生成当前波次内不重复的路线 id（route1、route2、route3…）
-function nextRouteId(wave) {
+// 生成地图内不重复的路线 id（route1、route2、route3…）
+function nextRouteId() {
   let i = 1;
-  while (wave.routes.some((r) => r.id === `route${i}`)) i += 1;
+  while (state.routes.some((r) => r.id === `route${i}`)) i += 1;
   return `route${i}`;
 }
 
@@ -251,7 +293,7 @@ function setTool(tool) {
     document.getElementById(id).classList.toggle("active", t === tool);
   }
   routeHint.innerHTML = tool === "route"
-    ? `当前工具：<b>路线绘制</b>。正在编辑 波次${state.activeWave + 1} / 路线「${activeRoutePath() ? activeRoutePath().id : ""}」。点击格子追加路径点（需与上一点正交相邻）；点击路径末点可撤销。`
+    ? `当前工具：<b>路线绘制</b>。正在编辑路线「${activeRoutePath() ? activeRoutePath().id : ""}」。点击格子追加路径点（需与上一点正交相邻）；点击路径末点可撤销。`
     : `当前工具：<b>${toolNames[tool]}</b>。点击格子标记（可多点），再按「✓ 确认绘制」提交；「取消绘制」清除未提交标记。`;
   renderGrid();
 }
@@ -311,7 +353,14 @@ function renderRoutesOverlay() {
   const cy = (y) => (state.rows - 1 - y) * 31 + 17;
   const routes = state.tool === "route"
     ? (activeRoutePath() ? [activeRoutePath()] : [])
-    : state.waves.flatMap((wave) => wave.routes);
+    : state.routes.filter((route) => {
+        if (state.selectedRoute !== null && route.id !== state.selectedRoute) return false;
+        if (state.selectedWave !== null) {
+          const wave = state.waves[state.selectedWave];
+          if (!wave || !wave.spawns.some((s) => s.route === route.id)) return false;
+        }
+        return true;
+      });
   for (const route of routes) {
     for (let i = 0; i + 1 < route.path.length; i++) {
       const [x1, y1] = route.path[i];
@@ -342,15 +391,10 @@ function onCellClick(x, y) {
     return;
   }
   // 路线绘制
-  const wave = state.waves[state.activeWave];
-  if (!wave) { alert("请先选择波次"); return; }
   const route = activeRoutePath();
   if (!route) { alert("请先在右侧添加路线"); return; }
   const path = route.path;
   const k = key(x, y);
-  if (state.high.has(k) || state.sea.has(k)) {
-    alert("路线不能经过高台或海面格"); return;
-  }
   if (path.length === 0) {
     path.push([x, y]);
   } else {
@@ -361,17 +405,17 @@ function onCellClick(x, y) {
       const step = Math.abs(x - last[0]) + Math.abs(y - last[1]);
       if (step !== 1) {
         // 与上一点不相邻：自动开始一条新路线（以该点为起点）
-        wave.routes.push({ id: nextRouteId(wave), path: [[x, y]] });
-        state.activeRoute = wave.routes.length - 1;
+        state.routes.push({ id: nextRouteId(), path: [[x, y]] });
+        state.activeRoute = state.routes.length - 1;
         setTool("route");
-        renderWaves();
+        renderRoutes();
         return;
       }
       path.push([x, y]);
     }
   }
   renderGrid();
-  renderWaves();
+  renderRoutes();
 }
 
 function applyPending() {
@@ -400,7 +444,13 @@ const wavesEl = document.getElementById("waves");
 
 function renderWaves() {
   wavesEl.innerHTML = "";
-  state.waves.forEach((wave, wi) => {
+  let visibleWaves = state.waves.filter((wave, wi) =>
+    state.selectedWave === null || wi === state.selectedWave);
+  if (state.selectedRoute !== null) {
+    visibleWaves = visibleWaves.filter((wave) => wave.spawns.some((s) => s.route === state.selectedRoute));
+  }
+  visibleWaves.forEach((wave) => {
+    const wi = state.waves.indexOf(wave);
     const box = document.createElement("div");
     box.className = "wave";
 
@@ -426,57 +476,10 @@ function renderWaves() {
     delWave.addEventListener("click", () => {
       if (state.waves.length <= 1) { alert("至少保留一个波次"); return; }
       state.waves.splice(wi, 1);
-      if (state.activeWave >= state.waves.length) state.activeWave = state.waves.length - 1;
       renderWaves(); renderGrid();
     });
     head.append(delWave);
     box.append(head);
-
-    // 路线
-    const routeTitle = document.createElement("p");
-    routeTitle.className = "muted";
-    routeTitle.style.margin = "6px 0 2px";
-    routeTitle.textContent = "路线：";
-    box.append(routeTitle);
-
-    wave.routes.forEach((route, ri) => {
-      const row = document.createElement("div");
-      row.className = "route-row";
-      const idInput = document.createElement("input");
-      idInput.value = route.id;
-      idInput.placeholder = "路线 id";
-      idInput.addEventListener("input", () => { route.id = idInput.value.trim(); });
-      const info = document.createElement("span");
-      info.className = "path-info";
-      info.textContent = route.path.length ? `${route.path.length} 格：${route.path.map((p) => `(${p[0]},${p[1]})`).join(" → ")}` : "（空，请在网格上绘制）";
-      const editBtn = document.createElement("button");
-      editBtn.className = "edit";
-      editBtn.textContent = "编辑";
-      if (state.tool === "route" && state.activeWave === wi && state.activeRoute === ri) editBtn.classList.add("active");
-      editBtn.addEventListener("click", () => {
-        state.activeWave = wi; state.activeRoute = ri; setTool("route");
-      });
-      const delRoute = document.createElement("button");
-      delRoute.className = "danger";
-      delRoute.textContent = "删";
-      delRoute.addEventListener("click", () => {
-        if (wave.routes.length <= 1) { alert("每波至少保留一条路线"); return; }
-        wave.routes.splice(ri, 1);
-        if (state.activeWave === wi && state.activeRoute >= wave.routes.length) state.activeRoute = wave.routes.length - 1;
-        renderWaves(); renderGrid();
-      });
-      row.append(idInput, info, editBtn, delRoute);
-      box.append(row);
-    });
-
-    const addRoute = document.createElement("button");
-    addRoute.textContent = "＋ 添加路线";
-    addRoute.style.margin = "4px 0 8px";
-    addRoute.addEventListener("click", () => {
-      wave.routes.push({ id: nextRouteId(wave), path: [] });
-      renderWaves();
-    });
-    box.append(addRoute);
 
     // spawns
     const spawnTitle = document.createElement("p");
@@ -503,8 +506,16 @@ function renderWaves() {
         enemySel.append(opt);
       }
       enemySel.addEventListener("change", () => { spawn.enemy = enemySel.value; });
+      const tierSel = document.createElement("select");
+      for (const t of TIERS) {
+        const opt = document.createElement("option");
+        opt.value = t.value; opt.textContent = t.label;
+        if ((spawn.tier ?? "") === t.value) opt.selected = true;
+        tierSel.append(opt);
+      }
+      tierSel.addEventListener("change", () => { spawn.tier = tierSel.value || undefined; });
       const routeSel = document.createElement("select");
-      for (const r of wave.routes) {
+      for (const r of state.routes) {
         const opt = document.createElement("option");
         opt.value = r.id; opt.textContent = r.id;
         if (r.id === spawn.route) opt.selected = true;
@@ -515,7 +526,7 @@ function renderWaves() {
       del.className = "danger";
       del.textContent = "删";
       del.addEventListener("click", () => { wave.spawns.splice(si, 1); renderWaves(); });
-      row.append(atInput, enemySel, routeSel, del);
+      row.append(atInput, enemySel, tierSel, routeSel, del);
       box.append(row);
     });
 
@@ -523,17 +534,125 @@ function renderWaves() {
     addSpawn.textContent = "＋ 添加出兵";
     addSpawn.style.margin = "4px 0";
     addSpawn.addEventListener("click", () => {
-      wave.spawns.push({ at: 0.5, enemy: "cowcome", route: wave.routes[0] ? wave.routes[0].id : "route1" });
+      wave.spawns.push({ at: 0.5, enemy: "cowcome", route: state.routes[0] ? state.routes[0].id : "route1" });
       renderWaves();
     });
     box.append(addSpawn);
 
     wavesEl.append(box);
   });
+  renderRouteFilter();
+  renderWaveFilter();
+}
+
+// 收集全局路线 id
+function allRouteIds() {
+  return state.routes.map((r) => r.id);
+}
+
+// 渲染全局路线列表（右侧）
+const routesEl = document.getElementById("routes");
+function renderRoutes() {
+  routesEl.innerHTML = "";
+  state.routes.forEach((route, ri) => {
+    const row = document.createElement("div");
+    row.className = "route-row";
+    const idInput = document.createElement("input");
+    idInput.value = route.id;
+    idInput.placeholder = "路线 id";
+    idInput.addEventListener("input", () => { route.id = idInput.value.trim(); renderRouteFilter(); });
+    const info = document.createElement("span");
+    info.className = "path-info";
+    info.textContent = route.path.length ? `${route.path.length} 格：${route.path.map((p) => `(${p[0]},${p[1]})`).join(" → ")}` : "（空，请在网格上绘制）";
+    const editBtn = document.createElement("button");
+    editBtn.className = "edit";
+    editBtn.textContent = "编辑";
+    if (state.tool === "route" && state.activeRoute === ri) editBtn.classList.add("active");
+    editBtn.addEventListener("click", () => {
+      state.activeRoute = ri; setTool("route");
+    });
+    const delRoute = document.createElement("button");
+    delRoute.className = "danger";
+    delRoute.textContent = "删";
+    delRoute.addEventListener("click", () => {
+      if (state.routes.length <= 1) { alert("至少保留一条路线"); return; }
+      state.routes.splice(ri, 1);
+      if (state.activeRoute >= state.routes.length) state.activeRoute = state.routes.length - 1;
+      renderRoutes(); renderGrid(); renderRouteFilter();
+    });
+    row.append(idInput, info, editBtn, delRoute);
+    routesEl.append(row);
+  });
+
+  const addRoute = document.createElement("button");
+  addRoute.textContent = "＋ 添加路线";
+  addRoute.style.margin = "4px 0";
+  addRoute.addEventListener("click", () => {
+    state.routes.push({ id: nextRouteId(), path: [] });
+    renderRoutes(); renderRouteFilter();
+  });
+  routesEl.append(addRoute);
+}
+
+// 渲染路线筛选按钮（全部路线 + 各路线 id）
+function renderRouteFilter() {
+  const box = document.getElementById("route-filter");
+  if (!box) return;
+  box.innerHTML = "";
+  const makeBtn = (label, value) => {
+    const b = document.createElement("button");
+    b.textContent = label;
+    if (state.selectedRoute === value) b.classList.add("active");
+    b.addEventListener("click", () => {
+      state.selectedRoute = value;
+      if (value === null) {
+        // 查看全部：若正处在路线绘制，退回低地笔刷，让网格显示全部路线
+        if (state.tool === "route") setTool("low");
+      } else {
+        // 选中某条路线：同时激活为当前编辑路线，可直接继续绘制
+        const ri = state.routes.findIndex((r) => r.id === value);
+        if (ri >= 0) {
+          state.activeRoute = ri;
+          setTool("route");
+        }
+      }
+      renderRouteFilter();
+      renderRoutes();
+      renderGrid();
+      renderWaves();
+    });
+    box.appendChild(b);
+  };
+  makeBtn("全部路线", null);
+  for (const id of allRouteIds()) makeBtn(id, id);
+}
+
+// 渲染波次筛选按钮（全部波次 + 各波次）
+function renderWaveFilter() {
+  const box = document.getElementById("wave-filter");
+  if (!box) return;
+  box.innerHTML = "";
+  if (state.selectedWave !== null && (state.selectedWave < 0 || state.selectedWave >= state.waves.length)) {
+    state.selectedWave = null;
+  }
+  const makeBtn = (label, value) => {
+    const b = document.createElement("button");
+    b.textContent = label;
+    if (state.selectedWave === value) b.classList.add("active");
+    b.addEventListener("click", () => {
+      state.selectedWave = value;
+      renderWaveFilter();
+      renderGrid();
+      renderWaves();
+    });
+    box.appendChild(b);
+  };
+  makeBtn("全部波次", null);
+  for (let i = 0; i < state.waves.length; i++) makeBtn(`波次${i + 1}`, i);
 }
 
 document.getElementById("btn-add-wave").addEventListener("click", () => {
-  state.waves.push({ name: `第${state.waves.length + 1}波`, breakAfter: 2.4, routes: [{ id: "main", path: [] }], spawns: [] });
+  state.waves.push({ name: `第${state.waves.length + 1}波`, breakAfter: 2.4, spawns: [] });
   renderWaves();
 });
 
@@ -554,6 +673,10 @@ function terrainBlock() {
   const blueList = [...state.blue].map((k) => k.split(",").map(Number)).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
   const redStr = redList.length ? redList.map((p) => `    [${p[0]}, ${p[1]}]`).join(",\n") + ",\n  " : "";
   const blueStr = blueList.length ? blueList.map((p) => `    [${p[0]}, ${p[1]}]`).join(",\n") + ",\n  " : "";
+  const routesStr = state.routes.map((route) => `    {
+      id: "${route.id}",
+      path: ${fmtPoints(route.path)},
+    }`).join(",\n");
   return `  id: ${state.id},
   code: "${state.code}",
   name: "${state.name}",
@@ -573,22 +696,22 @@ function terrainBlock() {
   ${redStr}],
   // 蓝门（终点）
   blueGates: [
-  ${blueStr}],`;
+  ${blueStr}],
+  // 全局路线表：所有波次共享
+  routes: [
+${routesStr},
+  ],`;
 }
 
 function wavesBlock() {
   return state.waves.map((wave, wi) => {
-    const routes = wave.routes.map((route) => `      {
-        id: "${route.id}",
-        path: ${fmtPoints(route.path)},
-      }`).join(",\n");
-    const spawns = wave.spawns.map((s) => `        { at: ${s.at}, enemy: "${s.enemy}", route: "${s.route}" }`).join(",\n");
+    const spawns = wave.spawns.map((s) => {
+      const tierPart = s.tier ? `, tier: "${s.tier}"` : "";
+      return `        { at: ${s.at}, enemy: "${s.enemy}", route: "${s.route}"${tierPart} }`;
+    }).join(",\n");
     return `    {
       name: "${wave.name}",
       breakAfter: ${wave.breakAfter},
-      routes: [
-${routes}
-      ],
       spawns: [
 ${spawns}
       ],
@@ -713,19 +836,27 @@ function importMap() {
   state.sea = new Set((obj.seaTiles ?? []).map((p) => key(p[0], p[1])));
   state.red = new Set((obj.redGates ?? []).map((p) => key(p[0], p[1])));
   state.blue = new Set((obj.blueGates ?? []).map((p) => key(p[0], p[1])));
+  const rawRoutes = obj.routes
+    ? obj.routes
+    : (obj.waves ?? []).flatMap((w) => (w.routes ?? []).map((r) => ({ id: r.id, path: r.path })));
+  state.routes = rawRoutes.map((r) => ({ id: r.id, path: (r.path ?? []).map((p) => [p[0], p[1]]) }));
   state.waves = (obj.waves ?? []).map((w) => ({
     name: w.name ?? "波次",
     breakAfter: w.breakAfter ?? 0,
-    routes: (w.routes ?? []).map((r) => ({ id: r.id, path: (r.path ?? []).map((p) => [p[0], p[1]]) })),
-    spawns: (w.spawns ?? []).map((s) => ({ at: s.at, enemy: s.enemy, route: s.route })),
+    spawns: (w.spawns ?? []).map((s) => ({ at: s.at, enemy: s.enemy, route: s.route, tier: s.tier })),
   }));
-  if (state.waves.length === 0) {
-    state.waves = [{ name: "第一波", breakAfter: 2.4, routes: [{ id: "route1", path: [] }], spawns: [] }];
+  if (state.routes.length === 0) {
+    state.routes = [{ id: "route1", path: [] }];
   }
-  state.activeWave = 0;
+  if (state.waves.length === 0) {
+    state.waves = [{ name: "第一波", breakAfter: 2.4, spawns: [] }];
+  }
   state.activeRoute = 0;
+  state.selectedRoute = null;
+  state.selectedWave = null;
   syncFormFields();
   rebuildGrid();
+  renderRoutes();
   renderWaves();
   setTool("low");
   alert("导入成功");
@@ -734,6 +865,7 @@ document.getElementById("btn-import").addEventListener("click", importMap);
 
 // 初始化
 rebuildGrid();
+renderRoutes();
 renderWaves();
 setTool("low");
 </script>

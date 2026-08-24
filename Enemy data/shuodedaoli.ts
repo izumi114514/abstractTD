@@ -9,16 +9,16 @@ export const SHUODEDAOLI_STATS = {
   blockCost: 1,
   def: 20,
   baseHp: 175,
-  hpPerMapLevel: 20,
   attack: 38,
   baseSpeed: 0.7,
-  speedPerMapLevel: 0,
   attackInterval: 1.18,
   attackAnimationDuration: 0.3,
   reward: 10,
   skillEveryAttacks: 0,
   skillDamageMultiplier: 1,
   skillAnimationDuration: 0,
+  stability: 2,
+  tier: "grunt",
   portrait: shuodedaoliPortraitUrl,
 } satisfies EnemyStats;
 

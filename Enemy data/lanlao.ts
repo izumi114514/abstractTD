@@ -10,16 +10,16 @@ export const LANLAO_STATS = {
   blockCost: 0,
   def: 5,
   baseHp: 250,
-  hpPerMapLevel: 0,
   attack: 0,
   baseSpeed: 1.5,
-  speedPerMapLevel: 0.039,
   attackInterval: 0,
   attackAnimationDuration: 0,
   reward: 20,
   skillEveryAttacks: 0,
   skillDamageMultiplier: 1,
   skillAnimationDuration: 0,
+  stability: 2,
+  tier: "grunt",
   portrait: lanlaoPortraitUrl,
 } satisfies EnemyStats;
 

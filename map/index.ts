@@ -50,37 +50,37 @@ function validateMap(config: MapConfig) {
       `${config.code} 的红门/蓝门不能放在高台或海面上，收到 (${gateOnBlocked[0]}, ${gateOnBlocked[1]})`,
     );
   }
-  config.waves.forEach((wave, waveIndex) => {
-    if (wave.routes.length === 0) {
-      throw new Error(`${config.code}.waves[${waveIndex}] 至少需要一条路线`);
+  if (config.routes.length === 0) {
+    throw new Error(`${config.code} 至少需要一条路线`);
+  }
+  const routeIds = new Set<string>();
+  config.routes.forEach((route, routeIndex) => {
+    if (!route.id || routeIds.has(route.id)) {
+      throw new Error(`${config.code}.routes 的路线 id 必须非空且唯一，收到 ${route.id}`);
     }
-    const routeIds = new Set<string>();
-    wave.routes.forEach((route, routeIndex) => {
-      if (!route.id || routeIds.has(route.id)) {
-        throw new Error(`${config.code}.waves[${waveIndex}] 的路线 id 必须非空且唯一，收到 ${route.id}`);
-      }
-      routeIds.add(route.id);
-      if (route.path.length === 0) {
-        throw new Error(`${config.code}.waves[${waveIndex}].routes[${routeIndex}] 路线不能为空`);
-      }
-      route.path.forEach((point, pathIndex) => {
-        assertMapPoint(
-          point,
-          `${config.code}.waves[${waveIndex}].routes[${routeIndex}].path[${pathIndex}]`,
-          config.cols,
-          config.rows,
+    routeIds.add(route.id);
+    if (route.path.length === 0) {
+      throw new Error(`${config.code}.routes[${routeIndex}] 路线不能为空`);
+    }
+    route.path.forEach((point, pathIndex) => {
+      assertMapPoint(
+        point,
+        `${config.code}.routes[${routeIndex}].path[${pathIndex}]`,
+        config.cols,
+        config.rows,
+      );
+      if (pathIndex === 0) return;
+      const previous = route.path[pathIndex - 1];
+      const stepLength = Math.abs(point[0] - previous[0]) + Math.abs(point[1] - previous[1]);
+      if (stepLength !== 1) {
+        throw new Error(
+          `${config.code}.routes[${routeIndex}].path 必须按每格长度 1 正交相邻，` +
+          `收到 (${previous[0]}, ${previous[1]}) → (${point[0]}, ${point[1]})`,
         );
-        if (pathIndex === 0) return;
-        const previous = route.path[pathIndex - 1];
-        const stepLength = Math.abs(point[0] - previous[0]) + Math.abs(point[1] - previous[1]);
-        if (stepLength !== 1) {
-          throw new Error(
-            `${config.code}.waves[${waveIndex}].routes[${routeIndex}].path 必须按每格长度 1 正交相邻，` +
-            `收到 (${previous[0]}, ${previous[1]}) → (${point[0]}, ${point[1]})`,
-          );
-        }
-      });
+      }
     });
+  });
+  config.waves.forEach((wave, waveIndex) => {
     wave.spawns.forEach((spawn, spawnIndex) => {
       if (!routeIds.has(spawn.route)) {
         throw new Error(

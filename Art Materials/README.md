@@ -12,9 +12,9 @@
   - `enemy.css`：机器人敌军、Viola、大狗、敌军血条与动画样式。
   - `references/`：角色参考图，不直接进入游戏。
 - `environment/`：地图、地块和场景资源。
-  - `tile-high-metal.png`：游戏用 512×512 金属高台。
+  - `high_block_3d.png`：游戏用高地地块（替换原 `tile-high-metal.png`）。
   - `sea_main.png`：不可部署、地面敌军不可进入但空中敌军可飞越的海面障碍地块。
-  - `tile-low-concrete.png`：游戏用 512×512 水泥低地。
+  - `low_earth_block_3d.png`：游戏用低地土块地块（替换原 `earth_low_2.png`）。
   - `environment.css`：高台、低地和路线地块样式。
   - `source/`：高分辨率原始素材，用于以后重新裁切和导出。
 - `Friend Units/`：我方单位资源。

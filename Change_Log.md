@@ -21,6 +21,26 @@
 - 涉及：`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
 - 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 2/2 通过；`vinext build` 与桌面端 Vite 生产构建通过。
 
+### 03:33:00｜版本升级 1.4 → 1.5 并打包 Windows 便携版
+
+- `package.json` version 1.4.0 → 1.5.0；productName / artifactName 同步为「抽象塔防demo v1.5」；`desktop/electron-main.cjs` 窗口标题 `APP_TITLE` 同步 v1.5。
+- 执行 `npm run pack:win`（`build:desktop-web` + electron-builder portable x64）产出 v1.5 便携版。
+- 涉及：`package.json`、`desktop/electron-main.cjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：打包结果见任务输出。
+
+### 03:25:00｜大肥鱼技能图标替换为 eat_rice.png
+
+- 大肥鱼技能【我才没吃白饭】图标由一空输电棍占位图 `Art Materials/skills/diangun.png` 替换为用户提供的 `Art Materials/skills/eat_rice.png`（`dafeiyuSkillIconUrl` 引用更新）。
+- 涉及：`Friend Units data/index.ts`、`tests/rendered-html.test.mjs`、`Change_Log.md`；引用新素材 `Art Materials/skills/eat_rice.png`（用户提供）。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 与 `vinext build` 见测试结果。
+
+### 03:22:00｜牛牛技能充能次数 3→4，技能音效音量 30%→25%
+
+- 勇敢牛牛技能【勇敢牛牛tm是个啥啊？】充能次数由 3 次普攻调整为 4 次普攻（`COW_SKILL.attacksPerCharge` 3→4，index.ts 技能对象同步；trait 与 description 文案"每命中 3 次/3 次攻击充满"改为 4 次）。
+- 牛牛技能释放音效【勇敢牛牛】单独音量倍率由 0.3 调为 0.25（角色音量的 25%）；按默认音量设置（主音量 30%、角色音量 100%）实际振幅约 0.075，相对满音量约 -22.5 dB（较之前再低约 1.9 dB）。
+- 涉及：`Friend Units data/cow.ts`、`Friend Units data/index.ts`、`app/Game.tsx`、`tests/rendered-html.test.mjs`、`Change_Log.md`；未新增或移动素材。
+- 验证：ESLint 通过；`node --test tests/rendered-html.test.mjs` 与 `vinext build` 见测试结果。
+
 ### 03:12:00｜一空输技能音效音量调大（100% → 120%）
 
 - 一空输【电棍过载】循环技能音效【一秒6棍】单独音量倍率由默认 1.0 调为 `KOREA_ARMY_SKILL_VOLUME_SCALE = 1.2`（角色音量的 120%）；按默认音量设置（主音量 30%、角色音量 100%）实际振幅约 0.36，相对满音量约 -8.9 dB（较之前高约 1.6 dB），跟随主音量/角色音量设置调整。

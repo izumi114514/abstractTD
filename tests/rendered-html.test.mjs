@@ -408,16 +408,16 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(friendlyIndex, /cat_left\.png\?url/);
   assert.match(friendlyIndex, /cat_right\.png\?url/);
   assert.match(friendlyIndex, /export \{ CAT_MACHA_RANGE, CAT_MACHA_SKILL \} from "\.\/cat"/);
-  // 勇敢牛牛：数值照抄 soyo + 脚下与面前 2 格范围（攻速 2/s）+ 3 攻充能 AOE/眩晕技能常量
+  // 勇敢牛牛：数值照抄 soyo + 脚下与面前 2 格范围（攻速 2/s）+ 4 攻充能 AOE/眩晕技能常量
   assert.match(cowData, /1: \{ maxHp: 654, damage: 25, range: 2, interval: 0\.5, block: 2, def: 5, upgradeCost: 40 \}/);
   assert.match(cowData, /2: \{ maxHp: 810, damage: 30, range: 2, interval: 0\.5, block: 3, def: 10, upgradeCost: 80 \}/);
   assert.match(cowData, /3: \{ maxHp: 1014, damage: 35, range: 2, interval: 0\.5, block: 3, def: 15, upgradeCost: null \}/);
   assert.match(cowData, /COW_ATTACK_RANGE:[\s\S]*?\[0, 0\],[\s\S]*?\[-1, 0\],[\s\S]*?\[-2, 0\]/);
-  assert.match(cowData, /COW_SKILL = \{[\s\S]*?attacksPerCharge: 3,[\s\S]*?aoeDamageMultiplier: 2\.5,[\s\S]*?stabilityThreshold: 3,[\s\S]*?stunDuration: 1,[\s\S]*?defBonus: 10,[\s\S]*?defBonusDuration: 3,[\s\S]*?hammerDuration: 0\.8,\s*\}/);
+  assert.match(cowData, /COW_SKILL = \{[\s\S]*?attacksPerCharge: 4,[\s\S]*?aoeDamageMultiplier: 2\.5,[\s\S]*?stabilityThreshold: 3,[\s\S]*?stunDuration: 1,[\s\S]*?defBonus: 10,[\s\S]*?defBonusDuration: 3,[\s\S]*?hammerDuration: 0\.8,\s*\}/);
   assert.match(friendlyIndex, /name: "勇敢牛牛"/);
   assert.match(friendlyIndex, /name: "勇敢牛牛tm是个啥啊？"/);
   assert.match(friendlyIndex, /cow: \{[\s\S]*?character_dep_area: \["low"\],[\s\S]*?cost: 10/);
-  assert.match(friendlyIndex, /brave_cow\.png\?url/);
+  assert.match(friendlyIndex, /attacksPerCharge: 4,/);
   assert.match(friendlyIndex, /lajie_front\.png\?url/);
   assert.match(friendlyIndex, /lajie_back\.png\?url/);
   assert.match(friendlyIndex, /lajie_left\.png\?url/);
@@ -450,6 +450,7 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(dafeiyuData, /DAFEIYU_SKILL = \{[\s\S]*?duration: 10,[\s\S]*?defBonus: 10,[\s\S]*?dpGain: 20,[\s\S]*?initialChargeInterval: 5,[\s\S]*?chargeInterval: 20,\s*\}/);
   assert.match(friendlyIndex, /name: "大肥鱼"/);
   assert.match(friendlyIndex, /name: "我才没吃白饭"/);
+  assert.match(friendlyIndex, /eat_rice\.png\?url/);
   assert.match(friendlyIndex, /dafeiyu: \{[\s\S]*?character_dep_area: \["low", "sea"\],[\s\S]*?cost: 10/);
   assert.match(friendlyIndex, /dafeiyu: \{[\s\S]*?dpGain: 20/);
   assert.match(friendlyIndex, /ds_f\.png\?url/);

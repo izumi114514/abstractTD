@@ -765,8 +765,8 @@ function setAudioPlaybackRateSafely(audio: HTMLAudioElement, playbackRate: numbe
 const SHUODEDAOLI_VOLUME_SCALE = 0.6;
 // 叮咚鸡语音单独音量倍率：降为角色音量的 80%
 const DINGDONG_VOLUME_SCALE = 0.8;
-// 勇敢牛牛技能语音单独音量倍率：降为角色音量的 30%（先 50%，用户要求再调小）
-const COW_SKILL_VOLUME_SCALE = 0.3;
+// 勇敢牛牛技能语音单独音量倍率：降为角色音量的 25%（先 50% → 30%，用户要求再调小）
+const COW_SKILL_VOLUME_SCALE = 0.25;
 // 一空输电棍过载循环音效单独音量倍率：调大为角色音量的 120%
 const KOREA_ARMY_SKILL_VOLUME_SCALE = 1.2;
 const DEFAULT_DISPLAY_RESOLUTION: DisplayResolution = "1920x1080";

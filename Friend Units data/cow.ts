@@ -14,11 +14,11 @@ export const COW_ATTACK_RANGE: ReadonlyArray<readonly [number, number]> = [
   [-2, 0],
 ];
 
-// 技能【勇敢牛牛tm是个啥啊？】：每 3 次普通攻击充能，下一次攻击对攻击范围（自身+面前 2 格）释放
+// 技能【勇敢牛牛tm是个啥啊？】：每 4 次普通攻击充能，下一次攻击对攻击范围（自身+面前 2 格）释放
 // 250% ATK 的 AOE 伤害，并将稳重度低于 3 的敌人眩晕 1 秒；释放后自身防御力 +10，持续 3 秒。
 export const COW_SKILL = {
   /** 每多少次普通攻击后下一次为强化攻击（AOE） */
-  attacksPerCharge: 3,
+  attacksPerCharge: 4,
   /** 强化攻击 AOE 伤害倍率（250%） */
   aoeDamageMultiplier: 2.5,
   /** 眩晕判定的稳重度阈值：稳重度低于该值的敌人被眩晕 */

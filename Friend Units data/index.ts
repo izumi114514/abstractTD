@@ -42,8 +42,8 @@ import iceballThrowIconUrl from "../Art Materials/skills/iceball_throw.png?url";
 import machaParfaitIconUrl from "../Art Materials/skills/macha_parfait.png?url";
 import braveCowIconUrl from "../Art Materials/skills/brave_cow.png?url";
 import naiwuKachousenIconUrl from "../Art Materials/skills/kachousen.png?url";
-// 大肥鱼技能图标暂未制作，先用一空输电棍图标占位，后续用户提供正式图标后替换。
-import dafeiyuSkillIconUrl from "../Art Materials/skills/diangun.png?url";
+// 大肥鱼技能图标：用户提供的 eat_rice.png
+import dafeiyuSkillIconUrl from "../Art Materials/skills/eat_rice.png?url";
 import { TOWER_LEVEL_STATS } from "./tower";
 import { SOYO_LEVEL_STATS } from "./soyo";
 import { KOREA_ARMY_LEVEL_STATS } from "./korea_army";
@@ -253,14 +253,14 @@ export const UNIT_DATA = {
     tachie_left: cowLeftUrl,
     tachie_right: cowRightUrl,
     tachie_back: cowBackUrl,
-    trait: "低地阻挡单位，攻击自身脚下与面前 2 格；可以拦住多名敌人并持续反击。技能【勇敢牛牛tm是个啥啊？】普通攻击每命中 3 次，下一次攻击对攻击范围内所有敌人造成 250% ATK 的 AOE 伤害，将稳重度低于 3 的敌人眩晕 1 秒，并使自己获得防御力 +10 持续 3 秒。",
+    trait: "低地阻挡单位，攻击自身脚下与面前 2 格；可以拦住多名敌人并持续反击。技能【勇敢牛牛tm是个啥啊？】普通攻击每命中 4 次，下一次攻击对攻击范围内所有敌人造成 250% ATK 的 AOE 伤害，将稳重度低于 3 的敌人眩晕 1 秒，并使自己获得防御力 +10 持续 3 秒。",
     skill: {
       name: "勇敢牛牛tm是个啥啊？",
       atk_type: "melee",
       icon: braveCowIconUrl,
-      description: "自动开启：普通攻击每次积攒 1 点进度，3 次攻击充满；下一次攻击对攻击范围（自身格与面前 2 格）内所有敌人造成 250% ATK 的 AOE 伤害，并将稳重度低于 3 的敌人眩晕 1 秒；释放后自身防御力 +10，持续 3 秒。",
+      description: "自动开启：普通攻击每次积攒 1 点进度，4 次攻击充满；下一次攻击对攻击范围（自身格与面前 2 格）内所有敌人造成 250% ATK 的 AOE 伤害，并将稳重度低于 3 的敌人眩晕 1 秒；释放后自身防御力 +10，持续 3 秒。",
       chargeMode: "empower",
-      attacksPerCharge: 3,
+      attacksPerCharge: 4,
       hudSegments: 10,
       maxCharges: 1,
       initialCharges: 0,

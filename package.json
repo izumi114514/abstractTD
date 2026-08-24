@@ -1,6 +1,6 @@
 {
   "name": "abstract-tower-defence-demo",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "main": "desktop/electron-main.cjs",
   "engines": {
@@ -50,9 +50,9 @@
   "type": "module",
   "build": {
     "appId": "com.abstracttowerdefence.demo",
-    "productName": "抽象塔防demo v1.4",
+    "productName": "抽象塔防demo v1.5",
     "asar": true,
-    "artifactName": "抽象塔防demo v1.4.${ext}",
+    "artifactName": "抽象塔防demo v1.5.${ext}",
     "electronDist": "node_modules/electron/dist",
     "directories": {
       "output": "release"

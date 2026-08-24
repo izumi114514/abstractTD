@@ -234,6 +234,7 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /return !isGate && isUnitTerrainValid\(kind, terrain\)/);
   // 全部角色部署上限 1：同种角色已在场时禁止重复部署（参考野猫）
   assert.match(game, /battle\.units\.some\(\(unit\) => unit\.kind === kind\)\) return false;/);
+  assert.match(game, /if \(kind === "cat" && battle\.catRespawnTimer > 0\) return false;/);
   assert.match(game, /const kindOnField = battle\.units\.some\(\(unit\) => unit\.kind === kind\)/);
   assert.match(game, /该角色已在场上，无法重复部署/);
   assert.match(game, /const valid = selectedKind && placementEnabled\s*\? isValidPlacement\(level, battle, selectedKind, x, y, maxDeployments\)\s*: false/s);
@@ -308,6 +309,7 @@ test("contains two maps and all deployable unit classes", async () => {
   assert.match(game, /const BGM_VOLUME_SCALE = 10 \*\* \(-BGM_ATTENUATION_DB \/ 20\)/);
   assert.match(game, /const mixedAudioVolume = \(channel: number, master: number, scale = 1\)/);
   assert.match(game, /\(channel \/ 100\) \* \(master \/ 100\) \* scale/);
+  assert.match(game, /Math\.max\(0, Math\.min\(1, \(channel \/ 100\) \* \(master \/ 100\) \* scale\)\)/);
   assert.match(game, /battleBgmAudioRef\.current\.volume = bgmVolumeFromSettings\(audioSettings\)/);
   assert.match(game, /audio\.volume = mixedAudioVolume\(audioSettings\.character, audioSettings\.master\)/);
   assert.match(game, /const DP_REGEN_PER_SECOND = 1/);
@@ -1265,6 +1267,9 @@ test("contains two maps and all deployable unit classes", async () => {
       beginDragCandidateSource.indexOf("dragOriginRef.current ="),
   );
   assert.match(game, /aria-disabled=\{disabled\}/);
+  assert.match(game, /kind === "cat" && battleRef\.current\.catRespawnTimer > 0/);
+  assert.match(game, /神秘野猫复活冷却中，还需/);
+  assert.match(game, /unit\.kind === "cat" \? CAT_RESPAWN_DURATION : current\.catRespawnTimer/);
   assert.match(game, /const supportsDirection = UNIT_DATA\[pending\.kind\]\.tachie_left !== null/);
   assert.match(game, /supportsDirection && cell\?\.x === pending\.x && cell\.y === pending\.y/);
   assert.match(game, /origin\.pointerId !== event\.pointerId/);
@@ -1621,7 +1626,9 @@ test("contains two maps and all deployable unit classes", async () => {
   // 圣盾：BOSS 等阶敌人出场自带一次（抵挡一次伤害），所有伤害入口统一经 applyHit/damageEnemy 拦截；
   // 圣盾破碎视为 buff 结束事件，触发盾碎音效 cue
   assert.match(game, /function damageEnemy\(enemy: Enemy, damage: number\): EnemyHit[\s\S]*?shield\.charges = 0;[\s\S]*?return \{ damage: 0, blocked: true \};/);
-  assert.match(game, /const applyHit = \(enemy: Enemy, damage: number\) => \{[\s\S]*?if \(hit\.blocked\) shieldBreakCue \+= 1;[\s\S]*?enemy\.hp = Math\.max\(0, enemy\.hp - hit\.damage\);/);
+  assert.match(game, /const applyHit = \(enemy: Enemy, damage: number\) => \{[\s\S]*?if \(hit\.blocked\) shieldBreakCue \+= 1;[\s\S]*?enemy\.hp = Math\.max\(0, enemy\.hp - hit\.damage\);[\s\S]*?if \(hit\.damage > 0\)[\s\S]*?value: hit\.damage/);
+  assert.match(game, /effect\.charges !== undefined \? effect\.charges > 0 : effect\.timer > 0/);
+  assert.equal((game.match(/hitNumbers\.push/g) ?? []).length, 1);
   assert.match(game, /shieldBreakCue/);
   assert.match(game, /shieldBreakAudioRef/);
   assert.match(game, /Sound Materials\/破碎\.MP3\?url/);

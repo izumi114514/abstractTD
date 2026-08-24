@@ -651,7 +651,9 @@ function tickStatusEffects(effects: readonly StatusEffect[], dt: number): Status
       ...effect,
       timer: effect.charges !== undefined ? effect.timer : Math.max(0, effect.timer - dt),
     }))
-    .filter((effect) => effect.charges !== undefined || effect.timer > 0);
+    .filter((effect) =>
+      effect.charges !== undefined ? effect.charges > 0 : effect.timer > 0,
+    );
 }
 
 /**
@@ -742,7 +744,7 @@ const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
 const BGM_ATTENUATION_DB = 10;
 const BGM_VOLUME_SCALE = 10 ** (-BGM_ATTENUATION_DB / 20);
 const mixedAudioVolume = (channel: number, master: number, scale = 1) =>
-  (channel / 100) * (master / 100) * scale;
+  Math.max(0, Math.min(1, (channel / 100) * (master / 100) * scale));
 const bgmVolumeFromSettings = (settings: Pick<AudioSettings, "bgm" | "master">) =>
   mixedAudioVolume(settings.bgm, settings.master, BGM_VOLUME_SCALE);
 function setAudioPlaybackRateSafely(audio: HTMLAudioElement, playbackRate: number) {
@@ -1660,6 +1662,7 @@ function isValidPlacement(
   if (!canDeployDuring(battle.phase)) return false;
   if (battle.dp < UNIT_DATA[kind].cost) return false;
   if (battle.units.length >= maxDeployments) return false;
+  if (kind === "cat" && battle.catRespawnTimer > 0) return false;
   // 每个角色同屏最多部署 1 个（参考野猫：不允许重复部署同一种角色）
   if (battle.units.some((unit) => unit.kind === kind)) return false;
   if (x < 0 || x >= level.cols || y < 0 || y >= level.rows) return false;
@@ -4860,6 +4863,14 @@ export function Game() {
           const hit = damageEnemy(enemy, damage);
           if (hit.blocked) shieldBreakCue += 1;
           enemy.hp = Math.max(0, enemy.hp - hit.damage);
+          if (hit.damage > 0) {
+            enemy.hitNumbers.push({
+              id: effectId.current++,
+              value: hit.damage,
+              timer: DAMAGE_NUMBER_DURATION,
+            });
+          }
+          return hit;
         };
         // 死亡特效：上一帧的 dying 计时递减，到期的移除
         const dying = current.dying
@@ -5154,7 +5165,6 @@ export function Game() {
           ) {
             const dealt = applyEnemyDamage(projectile.damage, target.def);
             applyHit(target, dealt);
-            target.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
           }
           return [];
         });
@@ -5194,7 +5204,6 @@ export function Game() {
               if (Math.hypot(pos.x - landingX, pos.y - landingY) > PENGUIN_ICE_SKILL.airAoeRadius + ENEMY_HITBOX_RADIUS) continue;
               const dealt = applyEnemyDamage(projectile.damage * PENGUIN_ICE_SKILL.airAoeDamageMultiplier, enemy.def);
               applyHit(enemy, dealt);
-              enemy.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
               applyStatusEffect(enemy, {
                 id: "slow",
                 timer: PENGUIN_ICE_SKILL.airSlowDuration,
@@ -5205,7 +5214,6 @@ export function Game() {
             if (target && isEnemyTargetable(target)) {
               const dealt = applyEnemyDamage(projectile.damage, target.def);
               applyHit(target, dealt);
-              target.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
               if (!projectile.empowered) {
                 // 普通攻击命中额外施加 20% 减速 1 秒
                 applyStatusEffect(target, {
@@ -5261,7 +5269,6 @@ export function Game() {
                 enemy.def,
               );
               applyHit(enemy, dealt);
-              enemy.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
             }
           } else if (target && isEnemyTargetable(target)) {
             // 被动：对空中目标伤害 +30%
@@ -5269,7 +5276,6 @@ export function Game() {
               projectile.targetArea === "air" ? NAIWU_AIR_DAMAGE_MULTIPLIER : 1;
             const dealt = applyEnemyDamage(projectile.damage * airMultiplier, target.def);
             applyHit(target, dealt);
-            target.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
           }
           return [];
         });
@@ -5418,7 +5424,6 @@ export function Game() {
                   if (!gridAttackRange || !isEnemyBodyInGridRange(pos, unit.x, unit.y, gridAttackRange)) continue;
                   const aoeDealt = applyEnemyDamage(aoeDamage, enemy.def);
                   applyHit(enemy, aoeDealt);
-                  enemy.hitNumbers.push({ id: effectId.current++, value: aoeDealt, timer: DAMAGE_NUMBER_DURATION });
                   if (ENEMY_STATS[enemy.kind].stability < COW_SKILL.stabilityThreshold) {
                     applyStatusEffect(enemy, {
                       id: "stun",
@@ -5433,7 +5438,6 @@ export function Game() {
                 cowSkillCue += 1; // 技能释放音效
               } else {
                 applyHit(target, dealt);
-                target.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
               }
             }
             // 牛牛普通攻击累积充能（强化攻击不累计）
@@ -5475,7 +5479,6 @@ export function Game() {
                   splashTarget.enemy.def,
                 );
                 applyHit(splashTarget.enemy, splashDealt);
-                splashTarget.enemy.hitNumbers.push({ id: effectId.current++, value: splashDealt, timer: DAMAGE_NUMBER_DURATION });
                 splashTargetPosition = splashTarget.position;
               }
             }
@@ -5614,7 +5617,6 @@ export function Game() {
             ) {
               const dealt = applyEnemyDamage(CANDY_ATTACK.damage, enemy.def);
               applyHit(enemy, dealt);
-              enemy.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
               candy.hitIds.push(enemy.id);
             }
           }
@@ -5895,7 +5897,6 @@ export function Game() {
               if (isEnemyBodyInCircularRange(pos, nextStrike.x, nextStrike.y, nextStrike.radius)) {
                 const dealt = applyEnemyDamage(nextStrike.damage, enemy.def);
                 applyHit(enemy, dealt);
-                enemy.hitNumbers.push({ id: effectId.current++, value: dealt, timer: DAMAGE_NUMBER_DURATION });
               }
             }
             return nextStrike;
@@ -6052,6 +6053,13 @@ export function Game() {
 
   const chooseKind = (kind: UnitKind) => {
     if (battle.phase === "victory" || battle.phase === "defeat") return;
+    if (kind === "cat" && battle.catRespawnTimer > 0) {
+      setSelectedKind(null);
+      setPendingDeployment(null);
+      setNotice(`神秘野猫复活冷却中，还需 ${Math.ceil(battle.catRespawnTimer)} 秒`);
+      playDeploymentError();
+      return;
+    }
     if (battle.units.length >= maxDeployments) {
       setSelectedUnit(null);
       setSelectedKind(null);
@@ -6240,6 +6248,9 @@ export function Game() {
 
   const beginDragCandidate = (event: ReactPointerEvent<HTMLButtonElement>, kind: UnitKind) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (!canDeployDuring(battleRef.current.phase)) return;
+    if (kind === "cat" && battleRef.current.catRespawnTimer > 0) return;
+    if (battleRef.current.units.some((unit) => unit.kind === kind)) return;
     if (battleRef.current.dp < UNIT_DATA[kind].cost) return;
     if (battleRef.current.units.length >= maxDeployments) return;
     dragOriginRef.current = {
@@ -6515,6 +6526,8 @@ export function Game() {
     setBattle((current) => ({
       ...current,
       dp: Math.min(MAX_DP, current.dp + UNIT_DATA[unit.kind].cost * 0.5),
+      catRespawnTimer:
+        unit.kind === "cat" ? CAT_RESPAWN_DURATION : current.catRespawnTimer,
       units: current.units.filter((item) => item.id !== selectedUnit),
     }));
     setSelectedUnit(null);
